@@ -97,7 +97,7 @@ The house still accepts `steer` and `answer` as aliases of `mission` for older c
 | `work_status` | `status` (object | null) |
 <!-- socket-types:end -->
 
-vault.items is a list of logins `{ id, name, website, purpose, usedBy, lastUsedAt, fields: [{ id, label, secret, value? }] }`. A secret field never carries `value`; the page asks for it with `vault_reveal`. `credential_save.fields` is `[{ label, secret, value }]`. `credential_request.request` is `{ id, site, domain, portal, purpose, fields: [{ label, secret }] }`, or null when no sign-in is pending.
+`vault.items` is a list of logins `{ id, name, website, purpose, usedBy, lastUsedAt, fields: [{ id, label, secret, value? }] }`. A secret field never carries `value`; the page asks for it with `vault_reveal`. `credential_save.fields` is `[{ label, secret, value }]`. `credential_request.request` is `{ id, site, domain, portal, purpose, fields: [{ label, secret }] }`, or null when no sign-in is pending.
 
 On connect the house sends, in order of current practice: `settings`, `ready`, `vault`, `thread`, and `plan` when a mission exists (live or last). It does **not** send `labels`.
 
