@@ -17,6 +17,31 @@
     },
     { "type": "vault_remove", "fields": [{ "name": "description", "shape": "string", "required": true }] },
     {
+      "type": "vault_upsert",
+      "fields": [
+        { "name": "id", "shape": "string", "required": false },
+        { "name": "name", "shape": "string", "required": true },
+        { "name": "website", "shape": "string", "required": true },
+        { "name": "fields", "shape": "array", "required": true }
+      ]
+    },
+    { "type": "vault_delete", "fields": [{ "name": "id", "shape": "string", "required": true }] },
+    {
+      "type": "vault_reveal",
+      "fields": [
+        { "name": "id", "shape": "string", "required": true },
+        { "name": "fieldId", "shape": "string", "required": true }
+      ]
+    },
+    {
+      "type": "credential_save",
+      "fields": [
+        { "name": "requestId", "shape": "string", "required": true },
+        { "name": "fields", "shape": "array", "required": true }
+      ]
+    },
+    { "type": "credential_skip", "fields": [{ "name": "requestId", "shape": "string", "required": true }] },
+    {
       "type": "click",
       "fields": [
         { "name": "x", "shape": "number", "required": true },
@@ -109,6 +134,15 @@
         { "name": "message", "shape": "string", "required": true }
       ]
     },
+    {
+      "type": "vault_reveal",
+      "fields": [
+        { "name": "id", "shape": "string", "required": true },
+        { "name": "fieldId", "shape": "string", "required": true },
+        { "name": "value", "shape": "string", "required": true }
+      ]
+    },
+    { "type": "credential_request", "fields": [{ "name": "request", "shape": "object | null", "required": true }] },
     { "type": "work_status", "fields": [{ "name": "status", "shape": "object | null", "required": true }] }
   ]
 }

@@ -62,6 +62,11 @@ Generated from `frontend/socket-contract.json`. Edit the JSON, then run `node sc
 | `vault_list` | _(none)_ |
 | `vault_save` | `description` (string), `value` (string) |
 | `vault_remove` | `description` (string) |
+| `vault_upsert` | `id` (string, optional), `name` (string), `website` (string), `fields` (array) |
+| `vault_delete` | `id` (string) |
+| `vault_reveal` | `id` (string), `fieldId` (string) |
+| `credential_save` | `requestId` (string), `fields` (array) |
+| `credential_skip` | `requestId` (string) |
 | `click` | `x` (number), `y` (number) |
 | `scroll` | `direction` ("up" | "down") |
 | `press` | `key` (string) |
@@ -87,8 +92,12 @@ The house still accepts `steer` and `answer` as aliases of `mission` for older c
 | `driver` | `driver` ("user" | "agent") |
 | `vault` | `items` (array) |
 | `vault_result` | `ok` (boolean), `message` (string) |
+| `vault_reveal` | `id` (string), `fieldId` (string), `value` (string) |
+| `credential_request` | `request` (object | null) |
 | `work_status` | `status` (object | null) |
 <!-- socket-types:end -->
+
+vault.items is a list of logins `{ id, name, website, purpose, usedBy, lastUsedAt, fields: [{ id, label, secret, value? }] }`. A secret field never carries `value`; the page asks for it with `vault_reveal`. `credential_save.fields` is `[{ label, secret, value }]`. `credential_request.request` is `{ id, site, domain, portal, purpose, fields: [{ label, secret }] }`, or null when no sign-in is pending.
 
 On connect the house sends, in order of current practice: `settings`, `ready`, `vault`, `thread`, and `plan` when a mission exists (live or last). It does **not** send `labels`.
 
