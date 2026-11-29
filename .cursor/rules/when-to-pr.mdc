@@ -1,0 +1,33 @@
+---
+description: When to open a pull request, and what the pull request must contain.
+alwaysApply: true
+---
+
+# When to open a pull request
+
+Zones and the contract live in [split-ownership](split-ownership.mdc). This rule is only the timing and the pull request itself.
+
+Open one pull request when the change is finished, `npm run lanes` passes, and the suite for that zone passes. A house change runs `npm test`. A page change runs `npm test --prefix frontend`. Branch from `main`.
+
+Open it at these moments:
+
+- A house change is ready and touches only the house zone.
+- A page change is ready and touches only the page zone.
+- A new socket message or optional field is needed. That contract pull request comes first. The house pull request and the page pull request come after it, in either order.
+- A removal or a shape change is ready only after both sides have stopped depending on the old message.
+
+Do not open a pull request while the change is still in progress, for a one-line save, or to hold unrelated work. Do not put a page file and a house file in the same pull request. Do not edit the contract inside a feature pull request.
+
+The body has a class and claims. Wording a person reads is `behavior`.
+
+```
+## Class
+behavior
+
+## Claims
+- The house still answers on 8787 after a bad socket frame.
+```
+
+Class is `behavior`, `contract`, `style`, or `refactor`.
+
+Then stop. Do not review your own diff, do not post `review-pass` or `verify-pass`, and do not merge. A fresh local session does that from the pull request number, the diff, and the body.
