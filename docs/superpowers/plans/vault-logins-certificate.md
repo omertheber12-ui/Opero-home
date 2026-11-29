@@ -1,7 +1,7 @@
 # Vault logins — lane certificate
 
 **Contract branch:** `contract/vault-logins`
-**Contract SHA / PR:** _(fill after open)_
+**Contract SHA / PR:** `435d1d7` / https://github.com/omertheber12-ui/Opero-home/pull/1
 
 ## Locked shapes
 See the Needs from contract sections in the house and page plans, and the Locked shapes below. Do not diverge.
@@ -9,7 +9,7 @@ See the Needs from contract sections in the house and page plans, and the Locked
 ## Status
 | Lane | Status | PR | Notes for the other lane |
 | --- | --- | --- | --- |
-| Contract | in progress | | |
+| Contract | open | #1 | House and page rebase onto `contract/vault-logins` |
 | House | not started | | Keep `vault_save` / `vault_remove` |
 | Page | not started | | Ignore unknown types until house ships |
 
