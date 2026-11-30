@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 import { HouseLoop, type LoopEvent } from "../src/agent/loop.js"
 import { createStatusBoard, type StatusBoard } from "../src/agent/work-status.js"
 import type { Planner, PlanResult, Steer } from "../src/agent/planner.js"
@@ -24,6 +24,12 @@ import { mkdtemp, readFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { executor, fakeDeps, planner, sampleStep } from "./helpers/loop-fakes.js"
+
+const cleanups: Array<() => void> = []
+
+afterEach(() => {
+  while (cleanups.length) cleanups.pop()?.()
+})
 
 function blankMissionLike(): Mission {
   return {
@@ -54,6 +60,7 @@ async function run(
     status: options.status,
     onClick: options.onClick,
   })
+  cleanups.push(deps.cleanup)
   const { computer, planner: plan } = deps
   const order: string[] = []
   const loop = new HouseLoop(deps)

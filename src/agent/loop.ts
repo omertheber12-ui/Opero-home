@@ -688,10 +688,15 @@ export class HouseLoop {
       this.working = false
     }
     if (result === "again") {
+      // Something inside the round already queued its own step: keep only that chain.
+      if (this.roundScheduled) return "stop"
       this.roundScheduled = true
       return "again"
     }
     await this.drain()
+    // A chat line that arrived during this step has no round left to read it. Answer it now,
+    // as occupy() does locally. A "drive" answer reaches pursue(), which queues one round.
+    if (this.pendingLine) await this.occupy(async () => {})
     return "stop"
   }
 

@@ -131,4 +131,53 @@ describe("HouseLoop.step", () => {
     expect(loop.mission?.status).toBe("blocked")
     expect(events).toContainEqual({ type: "message", role: "agent", text: "browser went away" })
   })
+
+  it("answers a line queued before a budget stop, after the budget question", async () => {
+    const scheduled: number[] = []
+    const events: LoopEvent[] = []
+    const deps = cloudDeps({ schedule: (delayMs = 0) => scheduled.push(delayMs), events })
+    let converses = 0
+    const converse = deps.planner.converse.bind(deps.planner)
+    deps.planner.converse = async (input) => {
+      converses += 1
+      return converse(input)
+    }
+    const loop = new HouseLoop(deps)
+    await loop.acceptMission("open example.com")
+    loop.mission = { ...loop.mission!, modelCalls: loop.mission!.budget }
+    await loop.acceptMission("how is it going?")
+    expect(converses).toBe(0)
+
+    expect(await loop.step()).toBe("stop")
+    expect(converses).toBe(1)
+    const question = events.findIndex((event) => event.type === "question" && event.question === BUDGET_STOP_QUESTION)
+    const reply = events.findIndex((event) => event.type === "message" && event.role === "agent" && event.text === "stub")
+    expect(question).toBeGreaterThanOrEqual(0)
+    expect(reply).toBeGreaterThan(question)
+    expect(scheduled).toEqual([0])
+  })
+
+  it("answers a line that arrives during a round that ends with stop", async () => {
+    const events: LoopEvent[] = []
+    const deps = cloudDeps({ schedule: () => undefined, events, pageTextAfterGoto: "a page without the end" })
+    let converses = 0
+    const converse = deps.planner.converse.bind(deps.planner)
+    deps.planner.converse = async (input) => {
+      converses += 1
+      return converse(input)
+    }
+    const loop = new HouseLoop(deps)
+    deps.executor.next = async () => {
+      await loop.acceptMission("are you stuck?")
+      return { type: "ask", question: "Which account should I use?", reason: "fact" }
+    }
+    await loop.acceptMission("open example.com")
+    expect(await loop.step()).toBe("again")
+    expect(converses).toBe(0)
+
+    expect(await loop.step()).toBe("stop")
+    expect(loop.mission?.status).toBe("waiting_on_user")
+    expect(converses).toBe(1)
+    expect(events).toContainEqual({ type: "message", role: "agent", text: "stub" })
+  })
 })
