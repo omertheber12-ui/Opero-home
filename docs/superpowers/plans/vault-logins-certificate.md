@@ -10,7 +10,7 @@ See the Needs from contract sections in the house and page plans, and the Locked
 | Lane | Status | PR | Notes for the other lane |
 | --- | --- | --- | --- |
 | Contract | open | #1 | House and page rebase onto `contract/vault-logins` |
-| House | not started | | Keep `vault_save` / `vault_remove` |
+| House | open | #2 | Still accepts `vault_save` / `vault_remove`. `vault.items` are login objects. Pending card resent on connect. |
 | Page | not started | | Ignore unknown types until house ships |
 
 ## Compatibility
