@@ -40,7 +40,7 @@ describe("house page", () => {
       expect(manifest.display).toBe("standalone")
       expect(manifest.start_url).toBe("./#home")
       expect(manifest.scope).toBe("./")
-      expect(manifest.theme_color).toBe("#293754")
+      expect(manifest.theme_color).toBe("#FFFFFF")
       expect(manifest.background_color).toBe("#F5F7FA")
       expect(manifest.icons.map((icon: { purpose?: string }) => icon.purpose)).toContain("maskable")
       for (const icon of manifest.icons) expect(await exists(icon.src)).toBe(true)
@@ -65,6 +65,19 @@ describe("house page", () => {
       expect(sw).not.toContain("mp4")
       expect(sw).toContain("url.origin !== self.location.origin")
       expect(sw).toContain('request.method !== "GET"')
+    })
+
+    it("pre-caches only files that exist", async () => {
+      const sw = await read("sw.js")
+      const shell = sw.match(/const SHELL = \[([\s\S]*?)\]/)?.[1] ?? ""
+      const paths = [...shell.matchAll(/"([^"]+)"/g)].map((m) => m[1])
+      expect(paths.length).toBeGreaterThan(5)
+      for (const p of paths) expect(await exists(p === "./" ? "index.html" : p)).toBe(true)
+    })
+
+    it("keeps phone inputs at 16px with the base rule's specificity", async () => {
+      const html = await read("index.html")
+      expect(html).toMatch(/input\[type="text"\][^{]*\{ font-size: 16px; \}/)
     })
   })
 })

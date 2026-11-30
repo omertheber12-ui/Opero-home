@@ -1101,9 +1101,10 @@
           z-index: 30;
           border-inline-start: 0;
           padding-block-start: env(safe-area-inset-top);
-          padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+          padding-left: env(safe-area-inset-left);
+          padding-right: env(safe-area-inset-right);
         }
-        input, textarea, select { font-size: 16px; }
+        select, input:not([type]), input[type="password"], input[type="text"], input[type="search"], textarea { font-size: 16px; }
         .home { overflow: visible; }
         .home-inner { padding: 40px calc(16px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
         .vault-page { overflow: visible; }

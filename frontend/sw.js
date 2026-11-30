@@ -1,4 +1,4 @@
-const CACHE = "opero-shell-v1"
+const CACHE = "opero-shell-v2"
 const SHELL = [
   "./",
   "./index.html",
@@ -29,30 +29,41 @@ self.addEventListener("activate", (event) => {
   )
 })
 
+// skipWaiting and clients.claim are safe here: scripts and pages are network-first,
+// so a new worker never serves stale code to an open page.
 self.addEventListener("fetch", (event) => {
   const { request } = event
   if (request.method !== "GET") return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
-  if (request.headers.get("upgrade") === "websocket") return
   if (request.destination === "video" || request.headers.has("range")) return
 
-  if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("./index.html")))
+  if (request.destination === "image") {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok && response.type === "basic") {
+              const copy = response.clone()
+              event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)))
+            }
+            return response
+          }),
+      ),
+    )
     return
   }
 
   event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((response) => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone()
-            caches.open(CACHE).then((cache) => cache.put(request, copy))
-          }
-          return response
-        }),
-    ),
+    fetch(request)
+      .then((response) => {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone()
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)))
+        }
+        return response
+      })
+      .catch(() => caches.match(request).then((cached) => cached || (request.mode === "navigate" ? caches.match("./index.html") : undefined))),
   )
 })
