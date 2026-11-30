@@ -39,6 +39,11 @@ export type InboundCtx = {
   persist(): void | Promise<void>
   /** Check and store a model key. Absent in the cloud, where the key is a project env var. */
   saveKey?(key: string): Promise<void>
+  /**
+   * The cloud house has no vault yet: vault messages answer an empty vault and change
+   * nothing, and sign-in card answers are ignored (the cloud loop shows no card).
+   */
+  cloud?: boolean
 }
 
 export type InboundEvent = {
@@ -62,6 +67,9 @@ export type InboundEvent = {
 }
 
 export const CLOUD_KEY_MESSAGE = "Set XAI_API_KEY in the deployment's environment."
+export const CLOUD_VAULT_MESSAGE = "The vault is not available in the cloud yet."
+
+const VAULT_WRITES = new Set(["vault_save", "vault_remove", "vault_upsert", "vault_delete"])
 
 export function vaultState(vault: Pick<Vault, "list">): { type: "vault"; items: VaultEntryView[] } {
   return { type: "vault", items: vault.list() }
@@ -94,6 +102,7 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
     await ctx.saveKey(event.key.trim())
     return
   }
+  if (ctx.cloud && handleCloudVault(ctx, event)) return
   if (event.type === "vault_list") {
     ctx.reply(vaultState(vault))
     return
@@ -205,4 +214,20 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
       text: error instanceof Error ? error.message : "The computer did not take that input.",
     })
   }
+}
+
+/** The cloud answers for vault and sign-in card messages. True when `event` was one of them. */
+function handleCloudVault(ctx: InboundCtx, event: InboundEvent): boolean {
+  if (event.type === "vault_list") {
+    ctx.reply({ type: "vault", items: [] })
+    return true
+  }
+  if (VAULT_WRITES.has(event.type)) {
+    ctx.reply({ type: "vault", items: [] })
+    ctx.reply({ type: "vault_result", ok: false, message: CLOUD_VAULT_MESSAGE })
+    return true
+  }
+  // Same as a missing id today: no reply.
+  if (event.type === "vault_reveal") return true
+  return event.type === "credential_save" || event.type === "credential_skip"
 }

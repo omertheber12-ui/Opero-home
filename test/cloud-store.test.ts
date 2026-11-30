@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
 import { Redis } from "@upstash/redis"
 import { EVENT_KEEP, memoryStore, redisStore, type CloudStore } from "../src/cloud/store.js"
 
@@ -171,13 +171,25 @@ describe.skipIf(!liveUrl)("redisStore (live)", () => {
 })
 
 describe("redisStore config", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it("throws a clear error without credentials", () => {
-    const saved = { ...process.env }
-    for (const key of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"]) delete process.env[key]
-    try {
-      expect(() => redisStore()).toThrow(/UPSTASH_REDIS_REST_URL/)
-    } finally {
-      process.env = saved
+    for (const key of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"]) {
+      vi.stubEnv(key, undefined)
     }
+    expect(() => redisStore()).toThrow(/UPSTASH_REDIS_REST_URL/)
+  })
+})
+
+describe("memoryStore", () => {
+  it("loadState returns a copy, so a caller cannot change the stored state", async () => {
+    const s = memoryStore()
+    const tok = (await s.lock(5000))!
+    await s.saveState({ n: 1 }, tok)
+    const loaded = (await s.loadState<{ n: number }>())!
+    loaded.n = 2
+    expect(await s.loadState()).toEqual({ n: 1 })
   })
 })

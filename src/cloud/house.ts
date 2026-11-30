@@ -312,6 +312,8 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         recentThread: () => conversation.recentThread(),
         schedule: (delayMs) => requestRound(delayMs ?? 0),
         now: clock,
+        // No vault in the cloud yet: a missing detail is asked for in chat.
+        credentialCards: false,
       })
       current = loop
       return { saved, status, houseEmit, loop }
@@ -373,6 +375,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         broadcast: reply,
         touchActivity,
         persist: () => undefined,
+        cloud: true,
       }
       if (job.unclaimKick) await env.store.unclaim("kick-pending")
       drained = await env.store.drainInbox()

@@ -187,4 +187,52 @@ describe("applyInbound", () => {
     expect(broadcast).toHaveBeenLastCalledWith({ type: "driver", driver: "agent" })
     expect(resume).toHaveBeenCalledTimes(1)
   })
+
+  describe("in the cloud", () => {
+    it("vault_list answers an empty vault", async () => {
+      const { ctx, reply, deps } = setup({ cloud: true })
+      await deps.vault.save("Kept locally", "secret")
+      await applyInbound(ctx, { type: "vault_list" })
+      expect(reply).toHaveBeenCalledWith({ type: "vault", items: [] })
+    })
+
+    it("vault writes keep nothing and answer an empty vault", async () => {
+      const { ctx, reply, broadcast, deps } = setup({ cloud: true })
+      await applyInbound(ctx, { type: "vault_save", description: "pin", value: "1234" })
+      await applyInbound(ctx, {
+        type: "vault_upsert",
+        name: "Site",
+        website: "site.example",
+        fields: [{ label: "Password", secret: true, value: "pa55" }],
+      })
+      await applyInbound(ctx, { type: "vault_remove", description: "pin" })
+      await applyInbound(ctx, { type: "vault_delete", id: "x" })
+      expect(deps.vault.list()).toEqual([])
+      expect(reply).toHaveBeenCalledWith({ type: "vault", items: [] })
+      expect(reply).toHaveBeenCalledWith(expect.objectContaining({ type: "vault_result", ok: false }))
+      for (const [event] of [...reply.mock.calls, ...broadcast.mock.calls]) {
+        if ((event as { type: string }).type === "vault") expect(event).toEqual({ type: "vault", items: [] })
+      }
+    })
+
+    it("vault_reveal answers nothing, as for a missing id", async () => {
+      const { ctx, reply, deps } = setup({ cloud: true })
+      await deps.vault.upsert({ name: "Site", website: "site.example", fields: [{ label: "Password", secret: true, value: "pa55" }] })
+      const [item] = deps.vault.list()
+      await applyInbound(ctx, { type: "vault_reveal", id: item.id, fieldId: item.fields[0].id })
+      expect(reply).not.toHaveBeenCalled()
+    })
+
+    it("credential_save and credential_skip do nothing", async () => {
+      const { ctx, loop, reply, broadcast } = setup({ cloud: true })
+      const save = vi.spyOn(loop, "saveCredentials")
+      const skip = vi.spyOn(loop, "skipCredentials")
+      await applyInbound(ctx, { type: "credential_save", requestId: "r", fields: [{ label: "Password", value: "x" }] })
+      await applyInbound(ctx, { type: "credential_skip", requestId: "r" })
+      expect(save).not.toHaveBeenCalled()
+      expect(skip).not.toHaveBeenCalled()
+      expect(reply).not.toHaveBeenCalled()
+      expect(broadcast).not.toHaveBeenCalled()
+    })
+  })
 })

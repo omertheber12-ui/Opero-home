@@ -140,6 +140,11 @@ type Deps = {
   schedule?: (delayMs?: number) => void
   /** The clock for saved state (activity, mission start, status). Defaults to `Date.now`. */
   now?: () => number
+  /**
+   * Show the sign-in card when a detail is missing. Defaults to true. The cloud house has no
+   * vault yet, so it passes false and the loop asks for the detail in chat instead.
+   */
+  credentialCards?: boolean
 }
 
 export type RoundResult = "again" | "stop"
@@ -1508,6 +1513,10 @@ export class HouseLoop {
   private requestCredentials(text: string, request: CredentialRequest): void {
     if (!this.mission) return
     if (text.trim()) this.say(text)
+    if (this.deps.credentialCards === false) {
+      this.ask(NEED_VAULT_DETAIL, "secret")
+      return
+    }
     this.pendingCredential = request
     this.mission = { ...this.mission, status: "waiting_on_user", question: request.purpose, questionReason: "secret" }
     this.deps.emit({ type: "credential_request", request })

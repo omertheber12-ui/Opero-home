@@ -46,7 +46,7 @@ export function memoryStore(): CloudStore {
   const kv = new Map<string, string>()
   const claims = new Map<string, number>()
   return {
-    async loadState<T>() { return (state as T) ?? null },
+    async loadState<T>() { return state === null ? null : (structuredClone(state) as T) },
     async saveState(s, token) {
       if (!lockToken || token !== lockToken || Date.now() >= lockUntil) return false
       state = structuredClone(s)

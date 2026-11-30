@@ -23,11 +23,16 @@ function digest(value: string): Buffer {
   return createHash("sha256").update(value).digest()
 }
 
+/** Constant-time compare of two codes (hashed first, so their lengths do not leak). */
+export function sameCode(given: string, expected: string): boolean {
+  return timingSafeEqual(digest(given), digest(expected))
+}
+
 export function accessAllowed(header: string | undefined, expected: string | undefined): boolean {
   if (!expected) return true
   const given = codeFromProtocols(header)
   if (given === null) return false
-  return timingSafeEqual(digest(given), digest(expected))
+  return sameCode(given, expected)
 }
 
 export function startupProblem(host: string, code: string | undefined): string | null {

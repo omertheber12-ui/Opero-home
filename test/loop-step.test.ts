@@ -180,4 +180,25 @@ describe("HouseLoop.step", () => {
     expect(converses).toBe(1)
     expect(events).toContainEqual({ type: "message", role: "agent", text: "stub" })
   })
+
+  it("with credential cards off, a missing detail asks in chat instead of showing a card", async () => {
+    const events: LoopEvent[] = []
+    const deps = cloudDeps({
+      schedule: () => undefined,
+      events,
+      pageTextAfterGoto: "Sign in. Password",
+      executorActions: [{ type: "fill_detail", description: "Site Password" }],
+    })
+    const loop = new HouseLoop({ ...deps, credentialCards: false })
+    await loop.acceptMission("sign in to example.com")
+    while ((await loop.step()) === "again") {
+      // one round at a time
+    }
+    expect(events.some((event) => event.type === "credential_request")).toBe(false)
+    expect(loop.pendingCredential).toBeNull()
+    expect(loop.mission?.status).toBe("waiting_on_user")
+    expect(loop.mission?.questionReason).toBe("secret")
+    expect(events.some((event) => event.type === "question" && event.reason === "secret")).toBe(true)
+  })
 })
+

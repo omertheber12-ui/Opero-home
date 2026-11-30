@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "outputDirectory": "frontend",
+  "cleanUrls": false,
+  "functions": {
+    "api/send.ts": { "maxDuration": 300 },
+    "api/events.ts": { "maxDuration": 10 },
+    "api/health.ts": { "maxDuration": 5 },
+    "api/step.ts": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        { "type": "queue/v2beta", "topic": "opero-step", "retryAfterSeconds": 5, "maxDeliveries": 3 }
+      ]
+    }
+  },
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ]
+}
