@@ -1,5 +1,6 @@
 import { createServer } from "node:http"
 import { readSocketFrame } from "./frame.js"
+import { guardConnection, selectAccessProtocol, startupProblem } from "./access.js"
 import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
 import { HouseLoop, type LoopEvent } from "../agent/loop.js"
@@ -40,6 +41,13 @@ import { loadKey, Vault, type VaultEntryView, type VaultFieldInput } from "../va
 await loadEnvFile()
 
 const port = Number(process.env.PORT ?? DEFAULT_PORT)
+const accessCode = process.env.OPERO_ACCESS_CODE?.trim() || undefined
+const bindHost = process.env.HOST?.trim() || BIND_HOST
+const problem = startupProblem(bindHost, accessCode)
+if (problem) {
+  console.error(problem)
+  process.exit(1)
+}
 const dataDir = process.env.OPERO_DATA_DIR ?? join(process.cwd(), "data")
 const mode = process.env.MODEL ?? "live"
 const plannerModel = process.env.OPERO_PLANNER_MODEL ?? DEFAULT_MODEL
@@ -253,8 +261,9 @@ const server = createServer((_request, response) => {
   response.end(JSON.stringify(HOUSE_HEALTH))
 })
 
-const wss = new WebSocketServer({ server })
-wss.on("connection", (socket) => {
+const wss = new WebSocketServer({ server, handleProtocols: selectAccessProtocol })
+wss.on("connection", (socket, request) => {
+  if (!guardConnection(socket, request, accessCode)) return
   sockets.add(socket)
   send(socket, {
     type: "settings",
@@ -496,12 +505,12 @@ process.on("SIGTERM", () => {
   void shutdown().finally(() => process.exit(0))
 })
 
-server.listen(port, BIND_HOST, () => {
+server.listen(port, bindHost, () => {
   const waiting = [
     xaiKey || mode === "fake" ? "" : "waiting for Grok key",
     browserbaseKey || mode === "fake" ? "" : "waiting for Browserbase key",
   ].filter(Boolean)
-  console.log(`Opero Home → http://${BIND_HOST}:${port} (${mode}${waiting.length ? `, ${waiting.join(", ")}` : ""})`)
+  console.log(`Opero Home → http://${bindHost}:${port} (${mode}, ${accessCode ? "access code required" : "no access code"}${waiting.length ? `, ${waiting.join(", ")}` : ""})`)
 })
 
 export { server }
