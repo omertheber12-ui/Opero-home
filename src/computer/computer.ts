@@ -39,6 +39,7 @@ export type Computer = {
   fill(selector: string, text: string): Promise<void>
   cookies(): Promise<Array<{ name: string; value: string }>>
   liveView(): string
+  /** Must be synchronous and side-effect-free; called on restore before wake. */
   setDriver(driver: "agent" | "user"): void
 }
 

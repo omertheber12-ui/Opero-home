@@ -2,7 +2,7 @@ import type { Computer } from "../computer/computer.js"
 import { isBotChallenge } from "../computer/challenge.js"
 import { pageReading } from "../computer/snapshot.js"
 import type { StatusBoard, WorkPhase } from "./work-status.js"
-import type { LoopSnapshot } from "./loop-state.js"
+import { emptyLoopSnapshot, type LoopSnapshot } from "./loop-state.js"
 import {
   ACTION_WAIT_DEFAULT_MS,
   ACTION_WAIT_MAX_MS,
@@ -44,6 +44,7 @@ import {
   MISSION_ABORT_MS,
   RECENT_ACTIONS,
   RECENT_RESULTS,
+  SAVED_LIST_CAP,
   RECOVERY_LIMIT,
   RECOVERY_UNAVAILABLE_PREFIX,
   REPLAN_INCOMPLETE,
@@ -187,16 +188,21 @@ export class HouseLoop {
     return this.deps.now ? this.deps.now() : Date.now()
   }
 
-  /** Every persistent field, JSON-safe. Guards (`working`, `reviewing`, `clickInFlight`) are left out. */
+  /**
+   * Every persistent field, JSON-safe. Guards (`working`, `reviewing`, `clickInFlight`) are left out.
+   * `notes` and `mission.failedDetails` keep only the last SAVED_LIST_CAP entries.
+   */
   snapshot(): LoopSnapshot {
     return structuredClone({
       v: 1 as const,
-      mission: this.mission,
+      mission: this.mission
+        ? { ...this.mission, failedDetails: this.mission.failedDetails.slice(-SAVED_LIST_CAP) }
+        : null,
       pendingCredential: this.pendingCredential,
       queue: this.queue,
       driver: this.driver,
       lastActivityMs: this.lastActivityMs,
-      notes: this.notes,
+      notes: this.notes.slice(-SAVED_LIST_CAP),
       carryNotes: this.carryNotes,
       level: this.level,
       language: this.language,
@@ -219,10 +225,21 @@ export class HouseLoop {
     })
   }
 
-  /** Load a snapshot into this loop. The driver goes through `setDriver` so the computer follows. */
-  restore(saved: LoopSnapshot): void {
-    const s = structuredClone(saved)
+  /**
+   * Load a snapshot into this loop. Missing fields take their empty values, and a mission's
+   * missing fields come from a blank mission. A snapshot of another version is rejected.
+   * The driver goes through `setDriver` so the computer follows.
+   */
+  restore(saved: Partial<LoopSnapshot> & { v?: number }): void {
+    if (saved.v !== undefined && saved.v !== 1) throw new Error(`unsupported loop snapshot v${saved.v}`)
+    const s: LoopSnapshot = {
+      ...emptyLoopSnapshot(this.language, this.level, this.now()),
+      ...structuredClone(saved),
+      v: 1,
+    }
     this.mission = s.mission
+      ? { ...blankMission(s.mission.id ?? "", s.mission.request ?? "", s.level, this.now()), ...s.mission }
+      : null
     this.pendingCredential = s.pendingCredential
     this.queue = s.queue
     this.setDriver(s.driver)
@@ -623,7 +640,7 @@ export class HouseLoop {
     this.carryNotes = []
     this.setDriver("agent")
     this.deps.emit({ type: "driver", driver: "agent" })
-    this.mission = { ...blankMission(`m${this.id++}`, request, this.level), startedAt: this.now() }
+    this.mission = blankMission(`m${this.id++}`, request, this.level, this.now())
     this.think(THINKING_PLANNING)
     this.noteStatus("planning", STATUS_PLANNING)
     let planned: Awaited<ReturnType<Planner["plan"]>>
@@ -1169,6 +1186,7 @@ export class HouseLoop {
       recent: this.recentResults,
       failure,
       screenshot,
+      nowMs: this.now(),
     })
     await this.trace("rescue", {
       reason,

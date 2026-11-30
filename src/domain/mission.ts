@@ -3,7 +3,7 @@ import { missionBudget } from "./progress.js"
 import { decidePolicy } from "./policy.js"
 import type { AgentAction, Level, Mission, Outcome, Step } from "./types.js"
 
-export function blankMission(id: string, request: string, level: Level): Mission {
+export function blankMission(id: string, request: string, level: Level, startedAt = Date.now()): Mission {
   return {
     id,
     request,
@@ -20,7 +20,7 @@ export function blankMission(id: string, request: string, level: Level): Mission
     lastCommit: null,
     budget: BUDGET_MIN,
     modelCalls: 0,
-    startedAt: Date.now(),
+    startedAt,
     recoveryAttempts: 0,
     stagnantActions: 0,
     strategyId: "s0",

@@ -32,16 +32,18 @@ describe("rescue", () => {
       budget: 24,
       modelCalls: 4,
       recoveryAttempts: 1,
-      startedAt: Date.now() - 1000,
+      startedAt: 5_000,
     }
     const packet = buildRescuePacket({
       mission,
       url: "https://example.com",
       recent: [{ action: { type: "click", ref: 1, commit: false }, result: "ok" }],
       failure: "stuck",
+      nowMs: 6_000,
     })
     expect(packet.remainingBudget).toBe(20)
     expect(packet.recent).toHaveLength(1)
     expect(packet.failure).toBe("stuck")
+    expect(packet.elapsedMs).toBe(1_000)
   })
 })

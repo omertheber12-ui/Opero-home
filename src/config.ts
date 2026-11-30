@@ -50,6 +50,8 @@ export const BUDGET_MIN = 16
 export const BUDGET_MAX = 48
 export const RECENT_ACTIONS = 2
 export const RECENT_RESULTS = 5
+/** Saved loop state keeps at most this many notes and failed details. */
+export const SAVED_LIST_CAP = 50
 export const SPARSE_CONTROLS = 3
 export const SPARSE_PAGE_TEXT = 80
 
