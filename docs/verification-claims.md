@@ -2,6 +2,30 @@
 
 User-facing behaviors named by the specs for the current branch. Each claim is what a person should see, how they reach it on http://127.0.0.1:8788, and what proves it. Network routing is not a claim. The house stays on 8787 (one process); the page is on 8788.
 
+## Before you claim done
+
+Use [verification-before-completion](../.cursor/skills/verification-before-completion/SKILL.md). Run the proof, read the output, then claim. No evidence → no pass.
+
+| Claim | Run this | Pass looks like |
+|-------|----------|-----------------|
+| House tests pass | `npm test` | exit 0, 0 failures |
+| Page tests pass | `npm test --prefix frontend` | exit 0, 0 failures |
+| Lanes clean | `npm run lanes` | exit 0 |
+| Page ready to drive | `node .cursor/skills/verify-opero/bin/drive.mjs doctor` | exit 0, evidence under `evidence/doctor/` |
+| Spec claim holds | doctor, then drive that claim | matching `evidence/<name>/` (action + state) |
+| Build accepted | verification-agent report | Verdict: **pass** |
+
+```
+✅ npm test → 0 failures → "house tests pass"
+❌ "should pass now"
+
+✅ doctor exit 0 + drive evidence → "claim holds"
+❌ screenshot alone / "looks fine"
+
+✅ verification-agent Verdict: pass → "build done"
+❌ green unit tests alone → "done"
+```
+
 ## This build — Split the house page into `frontend/` package
 
 Drive these five first on branch `feat/challenge-takeover-status` (or whatever is checked out). Fake house (`npm run dev:fake`) is OK. Reuse house on 8787 and page on 8788 when already healthy. Doctor and drives use 8788.
