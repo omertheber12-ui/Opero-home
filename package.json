@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@browserbasehq/sdk": "^2.29.0",
+    "@upstash/redis": "^1.41.1",
     "playwright": "^1.56.1",
     "tsx": "^4.20.6",
     "ws": "^8.18.3"
