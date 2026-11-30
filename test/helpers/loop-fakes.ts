@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { mkdtempSync } from "node:fs"
+import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { LoopEvent } from "../../src/agent/loop.js"
@@ -10,7 +10,8 @@ import { FakeComputer } from "../../src/computer/computer.js"
 import type { AgentAction, Step, Verdict } from "../../src/domain/types.js"
 import { Vault, loadKey } from "../../src/vault/vault.js"
 
-export const step = (): Step => ({
+/** A one-step plan fixture: open example.com and read the heading. */
+export const sampleStep = (): Step => ({
   id: "s1",
   text: "Open the site and read the heading",
   site: "https://example.com",
@@ -27,7 +28,7 @@ export function planner(reviewQueue: Verdict[]): Planner & { plans: number; revi
     reviews: 0,
     async plan() {
       this.plans += 1
-      return { type: "plan" as const, end: "heading visible", outcome: "read" as const, steps: [step()] }
+      return { type: "plan" as const, end: "heading visible", outcome: "read" as const, steps: [sampleStep()] }
     },
     async review() {
       this.reviews += 1
@@ -49,18 +50,21 @@ export function executor(actions: AgentAction[]): Executor {
 
 /**
  * The deps the mission-loop tests build: a fake planner, a fake executor that returns
- * `executorActions` in order, and a FakeComputer whose page text becomes `pageText`
- * after a goto.
+ * `executorActions` in order, and a FakeComputer whose page text becomes
+ * `pageTextAfterGoto` after a goto. Call `cleanup()` to remove the temp dir.
  */
 export function fakeDeps(
   options: {
+    /** Cloud mode: passed to HouseLoop as its `schedule` dep. Omit for the local loop. */
     schedule?: (delayMs?: number) => void
     executorActions?: AgentAction[]
-    pageText?: string
+    /** Page text after any goto. Defaults to "heading visible", the plan's end. */
+    pageTextAfterGoto?: string
     reviews?: Verdict[]
     level?: 1 | 2
     events?: LoopEvent[]
     status?: StatusBoard
+    /** Runs after every successful clickRef, e.g. to change the page. */
     onClick?: (computer: FakeComputer) => void
   } = {},
 ) {
@@ -68,7 +72,7 @@ export function fakeDeps(
   const computer = new FakeComputer(dir)
   computer.text = ""
   computer.controls = [{ ref: 1, role: "button", name: "Go" }]
-  const pageText = options.pageText ?? "heading visible"
+  const pageText = options.pageTextAfterGoto ?? "heading visible"
   const goto = computer.goto.bind(computer)
   computer.goto = async (url: string) => {
     await goto(url)
@@ -89,5 +93,6 @@ export function fakeDeps(
     status: options.status,
     emit: (event: LoopEvent) => options.events?.push(event),
     ...(options.schedule ? { schedule: options.schedule } : {}),
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
   }
 }

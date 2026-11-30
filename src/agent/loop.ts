@@ -131,7 +131,10 @@ type Deps = {
   status?: StatusBoard
   trace?: TraceWriter
   recentThread?: () => Array<{ role: "user" | "agent"; text: string }>
-  /** Cloud mode: queue the next round instead of looping in-process. */
+  /**
+   * Cloud mode: queue the next round instead of looping in-process. The caller later runs
+   * `step()`. `delayMs` is reserved for wait actions; today every round is queued with 0.
+   */
   schedule?: (delayMs?: number) => void
 }
 
@@ -165,6 +168,12 @@ export class HouseLoop {
   private working = false
   private reviewing = false
   private pendingLine: string | null = null
+  /**
+   * Cloud mode: a round is queued and its `step()` has not run yet. Chat lines wait in
+   * `pendingLine` for that round instead of starting their own work.
+   * TODO(Task 2): roundScheduled must be part of the saved loop state.
+   */
+  private roundScheduled = false
 
   constructor(private readonly deps: Deps) {
     this.level = deps.level
@@ -280,7 +289,7 @@ export class HouseLoop {
   }
 
   private async hear(text: string): Promise<void> {
-    if (this.working) {
+    if (this.working || (this.deps.schedule && this.roundScheduled)) {
       this.pendingLine = text
       return
     }
@@ -660,24 +669,50 @@ export class HouseLoop {
     }
   }
 
-  /** Run one round of the mission (cloud). Drains the queue when the mission stops. */
+  /**
+   * Run one queued round of the mission (cloud).
+   * Returns `again` when the caller should queue another step. Never calls `schedule` itself
+   * for the current mission. `drain()` may start, and schedule, the next queued mission.
+   */
   async step(): Promise<RoundResult> {
+    // This call consumes the queued round. Anything the round starts may queue a new one.
+    this.roundScheduled = false
+    let result: RoundResult
+    this.working = true
+    try {
+      result = await this.stepBody()
+    } catch (error) {
+      this.block(error instanceof Error ? error.message : MISSION_STOPPED)
+      result = "stop"
+    } finally {
+      this.working = false
+    }
+    if (result === "again") {
+      this.roundScheduled = true
+      return "again"
+    }
+    await this.drain()
+    return "stop"
+  }
+
+  private async stepBody(): Promise<RoundResult> {
     if (!this.mission) return "stop"
     if (this.mission.modelCalls >= this.mission.budget) {
       await this.budgetExhausted()
-      await this.drain()
       return "stop"
     }
-    const result = await this.round()
-    if (result === "stop") await this.drain()
-    return result
+    if (!this.shouldDrive() && !this.pendingLine) return "stop"
+    return this.round()
   }
 
   private async pursue(): Promise<void> {
     if (!this.mission) return
     if (this.mission.modelCalls >= this.mission.budget) return
     if (this.deps.schedule) {
-      if (this.shouldDrive()) this.deps.schedule(0)
+      if (this.shouldDrive() && !this.roundScheduled) {
+        this.roundScheduled = true
+        this.deps.schedule(0)
+      }
       return
     }
     while (this.mission && this.mission.modelCalls < this.mission.budget) {
@@ -686,7 +721,10 @@ export class HouseLoop {
     await this.budgetExhausted()
   }
 
-  /** One round: the former body of the pursue() while loop. */
+  /**
+   * One round: answer a waiting chat line, read the page, choose one action (or finish,
+   * ask, or rescue), apply it, and record progress. `again` means the mission still drives.
+   */
   private async round(): Promise<RoundResult> {
     this.think(THINKING_PROGRESS)
     if (this.pendingLine) {

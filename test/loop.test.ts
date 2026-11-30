@@ -23,14 +23,14 @@ import { randomBytes } from "node:crypto"
 import { mkdtemp, readFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { executor, fakeDeps, planner, step } from "./helpers/loop-fakes.js"
+import { executor, fakeDeps, planner, sampleStep } from "./helpers/loop-fakes.js"
 
 function blankMissionLike(): Mission {
   return {
     ...blankMission("m1", "Open the site and stop when the heading is visible", 2),
     end: "heading visible",
     status: "running",
-    steps: [step()],
+    steps: [sampleStep()],
   }
 }
 
@@ -49,7 +49,7 @@ async function run(
     level,
     executorActions: actions,
     reviews,
-    pageText: options.pageTextAfterGoto,
+    pageTextAfterGoto: options.pageTextAfterGoto,
     events: options.events,
     status: options.status,
     onClick: options.onClick,
@@ -198,7 +198,7 @@ describe("mission loop", () => {
           type: "plan",
           end: "dated headlines copied from the page",
           outcome: "read",
-          steps: [{ ...step(), site: "https://news.example/search", doneWhen: "Israel Iran latest" }],
+          steps: [{ ...sampleStep(), site: "https://news.example/search", doneWhen: "Israel Iran latest" }],
         }
       },
       async review() {
@@ -248,7 +248,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "dated headlines copied from the page",
             outcome: "read",
-            steps: [{ ...step(), doneWhen: "facts copied into chat", site: "https://news.example" }],
+            steps: [{ ...sampleStep(), doneWhen: "facts copied into chat", site: "https://news.example" }],
           }
         },
         async review() {
@@ -288,7 +288,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "dated headlines about the Israel-Iran war copied from the page",
             outcome: "read",
-            steps: [{ ...step(), doneWhen: "facts in chat", site: "https://news.example" }],
+            steps: [{ ...sampleStep(), doneWhen: "facts in chat", site: "https://news.example" }],
           }
         },
         async review() {
@@ -334,7 +334,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "dated war headlines copied from the page",
             outcome: "read",
-            steps: [{ ...step(), doneWhen: "facts in chat", site: "https://food.example" }],
+            steps: [{ ...sampleStep(), doneWhen: "facts in chat", site: "https://food.example" }],
           }
         },
         async review() {
@@ -377,7 +377,7 @@ describe("mission loop", () => {
     loop.setBrain(
       {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -410,7 +410,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "heading visible",
             outcome: "read",
-            steps: [step()],
+            steps: [sampleStep()],
           }
         },
         async review() {
@@ -472,7 +472,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "appointment booked",
             outcome: "navigate",
-            steps: [step()],
+            steps: [sampleStep()],
           }
         },
         async review() {
@@ -512,10 +512,10 @@ describe("mission loop", () => {
       2,
       [same, same, same, same, same],
       [
-        { type: "replan", steps: [step()] },
-        { type: "replan", steps: [step()] },
-        { type: "replan", steps: [step()] },
-        { type: "replan", steps: [step()] },
+        { type: "replan", steps: [sampleStep()] },
+        { type: "replan", steps: [sampleStep()] },
+        { type: "replan", steps: [sampleStep()] },
+        { type: "replan", steps: [sampleStep()] },
       ],
       { pageTextAfterGoto: "welcome" },
     )
@@ -734,7 +734,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "Payment confirmed",
             outcome: "transact",
-            steps: [{ ...step(), site: "https://shop.example", doneWhen: "Payment confirmed", commit: true }],
+            steps: [{ ...sampleStep(), site: "https://shop.example", doneWhen: "Payment confirmed", commit: true }],
           }
         },
         async review() {
@@ -769,7 +769,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "Order number visible",
             outcome: "transact",
-            steps: [{ ...step(), site: "https://shop.example", doneWhen: "Order number", commit: true }],
+            steps: [{ ...sampleStep(), site: "https://shop.example", doneWhen: "Order number", commit: true }],
           }
         },
         async review() {
@@ -799,7 +799,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "Order number visible",
             outcome: "transact",
-            steps: [{ ...step(), site: "https://shop.example", doneWhen: "Order number", commit: true }],
+            steps: [{ ...sampleStep(), site: "https://shop.example", doneWhen: "Order number", commit: true }],
           }
         },
         async review() {
@@ -830,7 +830,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "heading visible",
             outcome: "read",
-            steps: [{ ...step(), pause: true, userPause: true }],
+            steps: [{ ...sampleStep(), pause: true, userPause: true }],
           }
         },
         async review() {
@@ -872,7 +872,7 @@ describe("mission loop", () => {
       status: "running",
       end: "heading visible",
       lastCommit: { fingerprint: "pay", outcome: "started" },
-      steps: [step()],
+      steps: [sampleStep()],
     })
     await loop.reconcileAfterRestart()
     expect(computer.calls.filter((call) => call.startsWith("clickRef"))).toEqual([])
@@ -919,7 +919,7 @@ describe("mission loop", () => {
     loop.setBrain(
       {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -948,7 +948,7 @@ describe("mission loop", () => {
     loop.setBrain(
       {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -957,7 +957,7 @@ describe("mission loop", () => {
           return {
             type: "replan",
             text: "Updated the steps.",
-            steps: [{ ...step(), text: "Open the booking page", doneWhen: "booking form" }],
+            steps: [{ ...sampleStep(), text: "Open the booking page", doneWhen: "booking form" }],
           }
         },
       },
@@ -979,7 +979,7 @@ describe("mission loop", () => {
     loop.setBrain(
       {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -1008,7 +1008,7 @@ describe("mission loop", () => {
     loop.setBrain(
       {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -1037,7 +1037,7 @@ describe("mission loop", () => {
     loop = new HouseLoop({
       planner: {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -1089,7 +1089,7 @@ describe("mission loop", () => {
             type: "plan",
             end: "Order number visible",
             outcome: "transact",
-            steps: [{ ...step(), site: "https://shop.example", doneWhen: "Order number", commit: true }],
+            steps: [{ ...sampleStep(), site: "https://shop.example", doneWhen: "Order number", commit: true }],
           }
         },
         async review() {
@@ -1122,7 +1122,7 @@ describe("mission loop", () => {
     const loop = new HouseLoop({
       planner: {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -1149,7 +1149,7 @@ describe("mission loop", () => {
     await loop.acceptMission("What is happening?")
     expect(heard).toEqual(["מה המצב", "What is happening?"])
     expect(loop.mission?.end).toBe("heading visible")
-    expect(loop.mission?.steps[0]?.text).toBe(step().text)
+    expect(loop.mission?.steps[0]?.text).toBe(sampleStep().text)
     expect(events.some((event) => event.type === "message" && event.text === "Heard מה המצב")).toBe(true)
     expect(events.some((event) => event.type === "message" && event.text === "Heard What is happening?")).toBe(true)
   })
@@ -1160,7 +1160,7 @@ describe("mission loop", () => {
     const loop = new HouseLoop({
       planner: {
         async plan() {
-          return { type: "plan", end: "new heading", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "new heading", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -1190,7 +1190,7 @@ describe("mission loop", () => {
     const loop = new HouseLoop({
       planner: {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
@@ -1199,7 +1199,7 @@ describe("mission loop", () => {
           return {
             type: "replan",
             text: "Updated the steps.",
-            steps: [{ ...step(), text: "Open the booking page", doneWhen: "booking form" }],
+            steps: [{ ...sampleStep(), text: "Open the booking page", doneWhen: "booking form" }],
           }
         },
       },
@@ -1225,7 +1225,7 @@ describe("mission loop", () => {
     const loop = new HouseLoop({
       planner: {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           reviews += 1
@@ -1350,7 +1350,7 @@ describe("mission loop", () => {
     expect(replyAt).toBeGreaterThan(readingAt)
     expect(events.some((event) => event.type === "question")).toBe(false)
     expect(loop.mission?.end).toBe("heading visible")
-    expect(loop.mission?.steps[0]?.text).toBe(step().text)
+    expect(loop.mission?.steps[0]?.text).toBe(sampleStep().text)
     expect(loop.mission?.status).toBe("waiting_on_user")
   })
 
@@ -1387,7 +1387,7 @@ describe("mission loop", () => {
     expect(events.some((event) => event.type === "message" && event.text === "Stay on this page.")).toBe(true)
     expect(events.some((event) => event.type === "question")).toBe(false)
     expect(loop.mission?.end).toBe("heading visible")
-    expect(loop.mission?.steps[0]?.text).toBe(step().text)
+    expect(loop.mission?.steps[0]?.text).toBe(sampleStep().text)
     expect(loop.mission?.status).toBe("waiting_on_user")
   })
 
@@ -1406,7 +1406,7 @@ describe("mission loop", () => {
           return {
             type: "replan",
             text: "Updated the steps.",
-            steps: [{ ...step(), text: "Copy the page heading", doneWhen: "heading visible" }],
+            steps: [{ ...sampleStep(), text: "Copy the page heading", doneWhen: "heading visible" }],
           }
         },
       },
@@ -1437,7 +1437,7 @@ describe("mission loop", () => {
     const loop = new HouseLoop({
       planner: {
         async plan() {
-          return { type: "plan", end: "main heading", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "main heading", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "stop", question: "How should I continue?" }
@@ -1474,7 +1474,7 @@ describe("mission loop", () => {
     const loop = new HouseLoop({
       planner: {
         async plan() {
-          return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+          return { type: "plan", end: "heading visible", outcome: "read", steps: [sampleStep()] }
         },
         async review() {
           return { type: "approve" }
