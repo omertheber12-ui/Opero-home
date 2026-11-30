@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import Browserbase from "@browserbasehq/sdk"
-import type { Browser } from "playwright"
+import type { Browser } from "playwright-core"
 
 export type BrowserbaseSessionBody = {
   keepAlive: true
@@ -16,6 +16,7 @@ export type BrowserbaseSessionBody = {
 export type BrowserbaseApi = {
   createContext(projectId?: string): Promise<{ id: string }>
   createSession(body: BrowserbaseSessionBody): Promise<{ id: string; connectUrl: string }>
+  retrieve(sessionId: string): Promise<{ id: string; status: string; connectUrl: string }>
   liveView(sessionId: string): Promise<string>
   release(sessionId: string): Promise<void>
 }
@@ -44,6 +45,10 @@ export function browserbaseApi(apiKey: string, fetchImpl?: typeof fetch): Browse
       const session = await client.sessions.create(body)
       return { id: session.id, connectUrl: session.connectUrl }
     },
+    async retrieve(sessionId) {
+      const s = await client.sessions.retrieve(sessionId)
+      return { id: s.id, status: String(s.status), connectUrl: s.connectUrl ?? "" }
+    },
     async liveView(sessionId) {
       const urls = await client.sessions.debug(sessionId)
       return urls.debuggerFullscreenUrl || urls.debuggerUrl
@@ -54,7 +59,10 @@ export function browserbaseApi(apiKey: string, fetchImpl?: typeof fetch): Browse
   }
 }
 
-export async function ensureContext(dataDir: string, api: BrowserbaseApi, projectId?: string): Promise<string> {
+/** The calls a fresh-session open needs; `retrieve` is only for reattaching. */
+export type SessionCreateApi = Pick<BrowserbaseApi, "createContext" | "createSession" | "liveView" | "release">
+
+export async function ensureContext(dataDir: string, api: Pick<BrowserbaseApi, "createContext">, projectId?: string): Promise<string> {
   await mkdir(dataDir, { recursive: true })
   const path = join(dataDir, "browserbase-context.id")
   try {
@@ -70,7 +78,7 @@ export async function ensureContext(dataDir: string, api: BrowserbaseApi, projec
 
 export async function openCloudSession(
   dataDir: string,
-  api: BrowserbaseApi,
+  api: SessionCreateApi,
   connect: (url: string) => Promise<Browser>,
   projectId?: string,
 ): Promise<{ browser: Browser; liveView: string; release: () => Promise<void> }> {
