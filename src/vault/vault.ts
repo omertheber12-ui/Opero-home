@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { dirname } from "node:path"
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises"
+import { basename, dirname, join } from "node:path"
 
 type Cipher = { valueCipher: string; iv: string; tag: string }
 type StoredField = Cipher & { id: string; label: string; secret: boolean }
@@ -76,6 +76,7 @@ function detailName(entry: StoredEntry, field: StoredField): string {
 
 export class Vault {
   private entries: StoredEntry[] = []
+  private persistChain: Promise<void> = Promise.resolve()
 
   constructor(
     private readonly filePath: string,
@@ -85,7 +86,13 @@ export class Vault {
   async load(): Promise<void> {
     try {
       const raw = JSON.parse(await readFile(this.filePath, "utf8")) as unknown
-      this.entries = Array.isArray(raw) ? (raw as FlatEntry[]).map((flat) => this.fromFlat(flat)) : (raw as { entries: StoredEntry[] }).entries
+      if (Array.isArray(raw)) {
+        this.entries = (raw as FlatEntry[]).map((flat) => this.fromFlat(flat))
+        this.entries.forEach((entry) => entry.fields.forEach((field) => this.decrypt(field)))
+        await this.persist()
+        return
+      }
+      this.entries = (raw as { entries: StoredEntry[] }).entries
       this.entries.forEach((entry) => entry.fields.forEach((field) => this.decrypt(field)))
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
@@ -94,6 +101,10 @@ export class Vault {
       }
       throw error
     }
+  }
+
+  whenIdle(): Promise<void> {
+    return this.persistChain
   }
 
   list(): VaultEntryView[] {
@@ -114,6 +125,7 @@ export class Vault {
 
   async upsert(input: VaultEntryInput): Promise<string> {
     const existing = input.id ? this.entries.find((entry) => entry.id === input.id) : undefined
+    if (input.id && !existing) throw new Error("Unknown login id.")
     const fields: StoredField[] = []
     for (const field of input.fields) {
       const label = field.label.trim()
@@ -122,7 +134,7 @@ export class Vault {
       if (typeof field.value === "string" && field.value !== "") {
         fields.push({ id: before?.id ?? newId(), label, secret: field.secret, ...this.encrypt(field.value) })
       } else if (before) {
-        fields.push({ ...before, label, secret: field.secret })
+        fields.push({ ...before, label })
       }
     }
     if (fields.length === 0) throw new Error("A login needs at least one field with a value.")
@@ -174,7 +186,7 @@ export class Vault {
     const found = this.match(description, url)
     if (!found) return null
     found.entry.lastUsedAt = Date.now()
-    void this.persist()
+    void this.persist().catch(() => {})
     return this.decrypt(found.field)
   }
 
@@ -210,9 +222,22 @@ export class Vault {
     return { valueCipher: encrypted.toString("base64"), iv: iv.toString("base64"), tag: cipher.getAuthTag().toString("base64") }
   }
 
-  private async persist(): Promise<void> {
-    await mkdir(dirname(this.filePath), { recursive: true })
-    await writeFile(this.filePath, JSON.stringify({ version: 2, entries: this.entries }, null, 2))
+  private persist(): Promise<void> {
+    const run = this.persistChain.then(async () => {
+      const body = JSON.stringify({ version: 2, entries: this.entries }, null, 2)
+      const dir = dirname(this.filePath)
+      await mkdir(dir, { recursive: true })
+      const tmp = join(dir, `.${basename(this.filePath)}.${randomBytes(6).toString("hex")}.tmp`)
+      try {
+        await writeFile(tmp, body)
+        await rename(tmp, this.filePath)
+      } catch (error) {
+        await unlink(tmp).catch(() => {})
+        throw error
+      }
+    })
+    this.persistChain = run.catch(() => {})
+    return run
   }
 
   private decrypt(field: Cipher): string {
