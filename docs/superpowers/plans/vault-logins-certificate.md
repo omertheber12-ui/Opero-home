@@ -11,7 +11,7 @@ See the Needs from contract sections in the house and page plans, and the Locked
 | --- | --- | --- | --- |
 | Contract | open | #1 | House and page rebase onto `contract/vault-logins` |
 | House | not started | | Keep `vault_save` / `vault_remove` |
-| Page | not started | | Ignore unknown types until house ships |
+| Page | open | #3 | Sends `credential_save`, `credential_skip`, `vault_upsert`, `vault_delete`, `vault_reveal`. Handles `credential_request` and login-shaped `vault`. |
 
 ## Compatibility
 - House accepts old vault messages until the page PR merges.
