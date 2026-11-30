@@ -103,3 +103,12 @@ export function fakeDeps(
     cleanup: () => rmSync(dir, { recursive: true, force: true }),
   }
 }
+
+/**
+ * A planner and executor for the cloud house, from the same fakes `fakeDeps` uses.
+ * The executor shifts from `actions` itself, so one array shared across calls plays
+ * the actions in order over several rounds (one `brain()` per function call).
+ */
+export function fakeBrain(actions: AgentAction[]): { planner: Planner; executor: Executor } {
+  return { planner: planner([]), executor: executor(actions) }
+}
