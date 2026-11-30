@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { loadContract } from "../frontend/contract.mjs"
 import { bearerOk } from "../src/cloud/access.js"
-import { MAX_BODY, PAGE_TO_HOUSE_TYPES, handleEvents, handleSend, type HttpEnv } from "../src/cloud/http.js"
+import { MAX_BODY, PAGE_TO_HOUSE_TYPES, handleEvents, handleSend, lazyRoute, type HttpEnv } from "../src/cloud/http.js"
 import { memoryScheduler } from "../src/cloud/queue.js"
 import { memoryStore } from "../src/cloud/store.js"
 import { CloudFakeComputer } from "./helpers/cloud-fakes.js"
@@ -182,6 +182,61 @@ describe("cloud http", () => {
       throw new Error("redis down")
     }
     expect((await handleEvents(e, req("GET", "/api/events?after=0"))).status).toBe(200)
+  })
+})
+
+describe("send when the kick fails", () => {
+  it("still answers 202: the line waits in the inbox for recovery", async () => {
+    const e = env()
+    e.store.lock = async () => {
+      throw new Error("redis down")
+    }
+    const res = await handleSend(e, req("POST", "/api/send", { type: "mission", text: "x" }))
+    expect(res.status).toBe(202)
+    expect(await e.store.inboxLength()).toBe(1)
+  })
+})
+
+describe("lazyRoute", () => {
+  const ok = async () => new Response("ok")
+
+  it("builds the env on the first request and keeps it", async () => {
+    let built = 0
+    const route = lazyRoute(() => {
+      built += 1
+      return env()
+    }, ok)
+    expect(built).toBe(0)
+    await route(req("GET", "/api/events"))
+    await route(req("GET", "/api/events"))
+    expect(built).toBe(1)
+  })
+
+  it("answers 503 without the reason when the env cannot be built, after the code check", async () => {
+    vi.stubEnv("OPERO_ACCESS_CODE", CODE)
+    let built = 0
+    const route = lazyRoute(() => {
+      built += 1
+      throw new Error("redisStore: set UPSTASH_REDIS_REST_URL secret-detail")
+    }, ok)
+    const res = await route(req("GET", "/api/events"))
+    expect(res.status).toBe(503)
+    const text = await res.text()
+    expect(JSON.parse(text)).toEqual({ error: "not configured" })
+    expect(text).not.toContain("secret-detail")
+    // A later request tries again.
+    await route(req("GET", "/api/events"))
+    expect(built).toBe(2)
+  })
+
+  it("answers 401, not 503, to a wrong code when the env cannot be built", async () => {
+    vi.stubEnv("OPERO_ACCESS_CODE", CODE)
+    const route = lazyRoute(() => {
+      throw new Error("not configured")
+    }, ok)
+    expect((await route(req("GET", "/api/events", undefined, "wrong"))).status).toBe(401)
+    vi.stubEnv("OPERO_ACCESS_CODE", "")
+    expect((await route(req("GET", "/api/events"))).status).toBe(401)
   })
 })
 

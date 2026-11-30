@@ -55,8 +55,36 @@ export async function handleSend(env: HttpEnv, request: Request): Promise<Respon
   // The cloud key is a project env var: never park a pasted key in the inbox. The house still
   // answers save_key with the "set it in the environment" line.
   await env.store.pushInbox(event.type === "save_key" ? { type: "save_key", key: "" } : event)
-  await kick(env)
+  try {
+    await kick(env)
+  } catch {
+    // The line is already in the inbox: recoverIfStale (run on every poll) kicks it later.
+  }
   return json(202, { ok: true })
+}
+
+/**
+ * A route that builds its env on the first request and keeps it. If the env cannot be built
+ * (missing Redis env vars, say), it answers 503 without the reason, and only to a caller with
+ * the right code; the code is then read straight from OPERO_ACCESS_CODE. A later request tries again.
+ */
+export function lazyRoute(
+  make: () => HttpEnv,
+  handler: (env: HttpEnv, request: Request) => Promise<Response>,
+): (request: Request) => Promise<Response> {
+  let env: HttpEnv | undefined
+  const getEnv = () => (env ??= make())
+  return async (request) => {
+    let current: HttpEnv
+    try {
+      current = getEnv()
+    } catch {
+      const code = process.env.OPERO_ACCESS_CODE?.trim() || undefined
+      if (!bearerOk(request, code)) return json(401, { error: "unauthorized" })
+      return json(503, { error: "not configured" })
+    }
+    return handler(current, request)
+  }
 }
 
 function readAfter(request: Request): number {

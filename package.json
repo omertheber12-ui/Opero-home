@@ -7,6 +7,7 @@
   },
   "scripts": {
     "test": "vitest run && npm test --prefix frontend",
+    "typecheck": "tsc --noEmit -p . && tsc -p tsconfig.api.json",
     "lanes": "node scripts/check-lanes.mjs",
     "start": "tsx src/chat/server.ts",
     "dev": "tsx src/chat/server.ts",
