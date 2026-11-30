@@ -14,6 +14,8 @@ const TYPES = {
   ".md": "text/markdown; charset=utf-8",
   ".svg": "image/svg+xml",
   ".mp4": "video/mp4",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
 }
 
 function safePath(urlPath) {
