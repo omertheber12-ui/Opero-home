@@ -3,7 +3,7 @@ import { readSocketFrame } from "./frame.js"
 import { guardConnection, selectAccessProtocol, startupProblem } from "./access.js"
 import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
-import { HouseLoop, type LoopEvent } from "../agent/loop.js"
+import { HouseLoop } from "../agent/loop.js"
 import { createStatusBoard } from "../agent/work-status.js"
 import { createExecutor, type Executor } from "../agent/executor.js"
 import { createPlanner, type Planner } from "../agent/planner.js"
@@ -34,6 +34,7 @@ import {
   VIEWPORT_WIDTH,
   WORK_STATUS_POLL_MS,
 } from "../config.js"
+import { createHouseEmit } from "../house/emit.js"
 import { helloEvents } from "../house/hello.js"
 import { applyInbound, type InboundCtx } from "../house/inbound.js"
 import { openConversation } from "../store/conversation-store.js"
@@ -201,6 +202,15 @@ function restoreSavedMission(savedMission: Mission | null): void {
   })
 }
 
+// The local house never awaits flush(): writes land in the background as before.
+const houseEmit = createHouseEmit({
+  conversation,
+  broadcast,
+  touchActivity,
+  persist,
+  getMission: () => loop.mission,
+})
+
 const loop = new HouseLoop({
   planner: brain.planner,
   executor: brain.executor,
@@ -211,20 +221,7 @@ const loop = new HouseLoop({
   status: workStatus,
   trace,
   recentThread: () => conversation.recentThread(),
-  emit(event: LoopEvent) {
-    touchActivity()
-    if (event.type === "message") {
-      void conversation.appendMessage(event.role, event.text, loop.mission?.id ?? null)
-    }
-    if (event.type === "question") {
-      void conversation.appendMessage("agent", event.question, loop.mission?.id ?? null)
-    }
-    if ((event.type === "plan" || event.type === "status") && loop.mission) {
-      void conversation.saveMission(loop.mission)
-    }
-    broadcast(event)
-    persist()
-  },
+  emit: houseEmit.emit,
 })
 
 const liveFromConversation = [...conversation.snapshot().missions].reverse().find((mission) => isLiveMission(mission))

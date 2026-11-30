@@ -9,8 +9,21 @@ export type HouseSettings = { level: Level; language: Language }
 
 /** What one inbound page message may touch. Shared by the socket and the HTTP house. */
 export type InboundCtx = {
-  loop: HouseLoop
+  loop: Pick<
+    HouseLoop,
+    | "level"
+    | "language"
+    | "driver"
+    | "acceptMission"
+    | "editEnd"
+    | "setDriver"
+    | "resume"
+    | "saveCredentials"
+    | "skipCredentials"
+  >
+  /** Must be the loop's own computer: user input goes to the page the loop is driving. */
   computer: Pick<Computer, "pointer" | "userScroll" | "userType" | "userPress">
+  /** Must be the loop's own vault: credential saves go through the loop and are listed from here. */
   vault: Pick<Vault, "list" | "save" | "remove" | "upsert" | "delete" | "reveal">
   /** The current settings. Read again after `setHouse`. */
   readonly house: HouseSettings
@@ -23,7 +36,7 @@ export type InboundCtx = {
   /** Send to every connected page. */
   broadcast(event: unknown): void
   touchActivity(): void
-  persist(): void
+  persist(): void | Promise<void>
   /** Check and store a model key. Absent in the cloud, where the key is a project env var. */
   saveKey?(key: string): Promise<void>
 }
@@ -48,7 +61,7 @@ export type InboundEvent = {
   requestId?: string
 }
 
-export const CLOUD_KEY_MESSAGE = "Set XAI_API_KEY in the Vercel project settings."
+export const CLOUD_KEY_MESSAGE = "Set XAI_API_KEY in the deployment's environment."
 
 export function vaultState(vault: Pick<Vault, "list">): { type: "vault"; items: VaultEntryView[] } {
   return { type: "vault", items: vault.list() }
@@ -70,6 +83,8 @@ export function readFields(raw: unknown[]): VaultFieldInput[] {
 /** Apply one parsed page message to the house. */
 export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<void> {
   const { loop, computer, vault, workStatus } = ctx
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return
+  if (typeof (parsed as { type?: unknown }).type !== "string") return
   const event = parsed as InboundEvent
   if (event.type === "save_key" && typeof event.key === "string") {
     if (!ctx.saveKey) {
@@ -153,12 +168,12 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
   if (event.type === "level" && (event.level === 1 || event.level === 2)) {
     ctx.setHouse({ level: event.level, language: ctx.house.language })
     loop.level = event.level
-    ctx.persist()
+    await ctx.persist()
   }
   if (event.type === "language" && (event.language === "en" || event.language === "he")) {
     ctx.setHouse({ level: ctx.house.level, language: event.language })
     loop.language = event.language
-    ctx.persist()
+    await ctx.persist()
   }
   if (event.type === "driver" && (event.text === "user" || event.text === "agent")) {
     loop.setDriver(event.text)

@@ -132,12 +132,19 @@ export function createConversationStore(
   snapshot: ConversationSnapshot,
   save: (snapshot: ConversationSnapshot) => Promise<void>,
 ): ConversationStore {
-  const data = snapshot
+  const data = structuredClone(snapshot)
+  // Ids count up from the loaded thread; this relies on a single writer per house (the cloud lock).
   let nextMessageId = data.messages.length + 1
+  let chain: Promise<void> = Promise.resolve()
 
-  async function persist(): Promise<void> {
+  /** Saves a copy of the current data, after any save already under way. */
+  function persist(): Promise<void> {
     data.updatedAt = Date.now()
-    await save(data)
+    const copy = structuredClone(data)
+    const next = chain.then(() => save(copy))
+    // A failed save still rejects for its caller, but must not stop the saves after it.
+    chain = next.catch(() => undefined)
+    return next
   }
 
   return {

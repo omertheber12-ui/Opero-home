@@ -10,8 +10,8 @@ afterEach(() => {
   cleanups = []
 })
 
-function setup(overrides: Partial<InboundCtx> = {}) {
-  const deps = fakeDeps()
+function setup(overrides: Partial<InboundCtx> = {}, depOptions: Parameters<typeof fakeDeps>[0] = {}) {
+  const deps = fakeDeps(depOptions)
   cleanups.push(deps.cleanup)
   const loop = new HouseLoop(deps)
   const state = { house: { level: 2 as 1 | 2, language: "en" as "en" | "he" } }
@@ -104,7 +104,7 @@ describe("applyInbound", () => {
     expect(reply).toHaveBeenCalledWith({
       type: "key_result",
       ok: false,
-      message: "Set XAI_API_KEY in the Vercel project settings.",
+      message: "Set XAI_API_KEY in the deployment's environment.",
     })
   })
 
@@ -134,5 +134,57 @@ describe("applyInbound", () => {
     await applyInbound(ctx, { type: "driver", text: "user" })
     await applyInbound(ctx, { type: "click", x: 1, y: 2 })
     expect(pointer).toHaveBeenCalledWith(1, 2)
+  })
+
+  it("ignores a frame that is not an object with a string type", async () => {
+    const { ctx, reply, broadcast, persist, touchActivity } = setup()
+    await applyInbound(ctx, null)
+    await applyInbound(ctx, [])
+    await applyInbound(ctx, { type: 3 })
+    expect(reply).not.toHaveBeenCalled()
+    expect(broadcast).not.toHaveBeenCalled()
+    expect(persist).not.toHaveBeenCalled()
+    expect(touchActivity).not.toHaveBeenCalled()
+  })
+
+  it("awaits a persist that returns a promise", async () => {
+    let done = false
+    const { ctx } = setup({
+      persist: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10))
+        done = true
+      },
+    })
+    await applyInbound(ctx, { type: "level", level: 1 })
+    expect(done).toBe(true)
+  })
+
+  it("with a schedule dep, a mission returns without running rounds inline and schedules once", async () => {
+    const schedule = vi.fn()
+    const { ctx, loop, deps } = setup({}, { schedule })
+    const goto = vi.spyOn(deps.computer, "goto")
+    await applyInbound(ctx, { type: "mission", text: "x" })
+    expect(loop.mission).not.toBeNull()
+    expect(loop.mission?.status).not.toBe("done")
+    expect(goto).not.toHaveBeenCalled()
+    expect(schedule).toHaveBeenCalledTimes(1)
+  })
+
+  it("edit_end changes the end of the live mission", async () => {
+    const schedule = vi.fn()
+    const { ctx, loop } = setup({}, { schedule })
+    await applyInbound(ctx, { type: "mission", text: "x" })
+    await applyInbound(ctx, { type: "edit_end", end: "a new end" })
+    expect(loop.mission?.end).toBe("a new end")
+  })
+
+  it("driver agent hands control back and resumes the loop", async () => {
+    const { ctx, loop, broadcast } = setup()
+    const resume = vi.spyOn(loop, "resume")
+    await applyInbound(ctx, { type: "driver", text: "user" })
+    await applyInbound(ctx, { type: "driver", text: "agent" })
+    expect(loop.driver).toBe("agent")
+    expect(broadcast).toHaveBeenLastCalledWith({ type: "driver", driver: "agent" })
+    expect(resume).toHaveBeenCalledTimes(1)
   })
 })
