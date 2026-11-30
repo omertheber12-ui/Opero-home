@@ -1564,7 +1564,7 @@
       }
       // The local house is a socket; the Vercel house (/api) is HTTP. Same interface either way.
       const connection = !DEMO && houseWs && transportFor(houseWs) === "http"
-        ? createHttpConnection({ base: houseWs, ...connectionHooks })
+        ? createHttpConnection({ base: houseWs, ...connectionHooks, onNoHouse: () => showAccess("nohouse") })
         : createConnection({
           url: DEMO ? "" : houseWs,
           ...connectionHooks,
