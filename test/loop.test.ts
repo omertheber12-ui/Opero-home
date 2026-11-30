@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { HouseLoop, type LoopEvent } from "../src/agent/loop.js"
 import { createStatusBoard, type StatusBoard } from "../src/agent/work-status.js"
-import type { Executor } from "../src/agent/executor.js"
 import type { Planner, PlanResult, Steer } from "../src/agent/planner.js"
 import { FakeComputer } from "../src/computer/computer.js"
 import {
@@ -24,17 +23,7 @@ import { randomBytes } from "node:crypto"
 import { mkdtemp, readFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-
-const step = (): Step => ({
-  id: "s1",
-  text: "Open the site and read the heading",
-  site: "https://example.com",
-  doneWhen: "heading visible",
-  commit: false,
-  status: "pending",
-  pause: false,
-  userPause: false,
-})
+import { executor, fakeDeps, planner, step } from "./helpers/loop-fakes.js"
 
 function blankMissionLike(): Mission {
   return {
@@ -42,32 +31,6 @@ function blankMissionLike(): Mission {
     end: "heading visible",
     status: "running",
     steps: [step()],
-  }
-}
-
-function planner(reviewQueue: Verdict[]): Planner & { plans: number; reviews: number } {
-  return {
-    plans: 0,
-    reviews: 0,
-    async plan() {
-      this.plans += 1
-      return { type: "plan" as const, end: "heading visible", outcome: "read" as const, steps: [step()] }
-    },
-    async review() {
-      this.reviews += 1
-      return reviewQueue.shift() ?? { type: "approve" }
-    },
-    async converse() {
-      return { type: "reply" as const, text: "stub" }
-    },
-  }
-}
-
-function executor(actions: AgentAction[]): Executor {
-  return {
-    async next() {
-      return actions.shift() ?? { type: "done", evidence: "heading visible" }
-    },
   }
 }
 
@@ -82,37 +45,22 @@ async function run(
     onClick?: (computer: FakeComputer) => void
   } = {},
 ) {
-  const dir = await mkdtemp(join(tmpdir(), "opero-loop-"))
-  const computer = new FakeComputer(dir)
-  computer.text = ""
-  computer.controls = [{ ref: 1, role: "button", name: "Go" }]
-  const pageTextAfterGoto = options.pageTextAfterGoto ?? "heading visible"
-  const plan = planner(reviews)
-  const order: string[] = []
-  const loop = new HouseLoop({
-    planner: plan,
-    executor: executor(actions),
-    computer,
-    vault: new Vault(join(dir, "vault.json"), loadKey(randomBytes(32).toString("base64"))),
+  const deps = fakeDeps({
     level,
-    language: "en",
+    executorActions: actions,
+    reviews,
+    pageText: options.pageTextAfterGoto,
+    events: options.events,
     status: options.status,
-    emit: (event) => options.events?.push(event),
+    onClick: options.onClick,
   })
+  const { computer, planner: plan } = deps
+  const order: string[] = []
+  const loop = new HouseLoop(deps)
   const wake = computer.wake.bind(computer)
   computer.wake = async () => {
     order.push(loop.mission?.end ? "end-then-wake" : "wake-before-end")
     await wake()
-  }
-  const goto = computer.goto.bind(computer)
-  computer.goto = async (url: string) => {
-    await goto(url)
-    computer.text = pageTextAfterGoto
-  }
-  const clickRef = computer.clickRef.bind(computer)
-  computer.clickRef = async (ref: number) => {
-    await clickRef(ref)
-    options.onClick?.(computer)
   }
   await loop.acceptMission("Open the site and stop when the heading is visible")
   return { loop, computer, plan, order }
