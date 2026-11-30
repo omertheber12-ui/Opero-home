@@ -109,9 +109,14 @@ async function readWorkStatus(env: HttpEnv): Promise<unknown> {
   }
 }
 
-function readAfter(request: Request): number {
-  const raw = Number(new URL(request.url).searchParams.get("after") ?? "0")
-  return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0
+/** The only query params read: `after` (a seq, bad values read as 0) and `hello` (exactly "1"). */
+function readQuery(request: Request): { after: number; hello: boolean } {
+  const params = new URL(request.url).searchParams
+  const raw = Number(params.get("after") ?? "0")
+  return {
+    after: Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0,
+    hello: params.get("hello") === "1",
+  }
 }
 
 export async function handleEvents(env: HttpEnv, request: Request): Promise<Response> {
@@ -122,10 +127,11 @@ export async function handleEvents(env: HttpEnv, request: Request): Promise<Resp
   } catch {
     // Best effort: the next poll tries again.
   }
-  const after = readAfter(request)
+  const { after, hello: wantsHello } = readQuery(request)
   // Same value as the `status` of the house's work_status reply. The page delivers it as one.
   const workStatus = await readWorkStatus(env)
-  if (after === 0) return hello(env, workStatus)
+  // Hello only when asked: a page on an empty log keeps polling after=0 and must get seq 1.
+  if (wantsHello) return hello(env, workStatus)
   const { events, latest } = await env.store.eventsAfter(after)
   const body: Record<string, unknown> = { events, latest, workStatus }
   if (latest > after) {

@@ -93,9 +93,9 @@ describe("cloud http", () => {
     expect(body.events.map((x) => x.event.type)).toContain("plan")
   })
 
-  it("events with after=0 starts with the hello bundle", async () => {
+  it("hello=1 returns the hello bundle", async () => {
     const e = env()
-    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0&hello=1"))).json()) as EventsBody
     expect(body.hello?.map((x) => x.type).slice(0, 2)).toEqual(["settings", "ready"])
     expect(body.hello?.find((x) => x.type === "vault")?.items).toEqual([])
   })
@@ -103,7 +103,7 @@ describe("cloud http", () => {
   it("events after N skips the hello bundle", async () => {
     const e = env()
     await handleSend(e, req("POST", "/api/send", { type: "mission", text: "check" }))
-    const first = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    const first = (await (await handleEvents(e, req("GET", "/api/events?after=0&hello=1"))).json()) as EventsBody
     expect(first.screen).toBeUndefined() // saved after the state: it comes with the next poll
     const next = (await (await handleEvents(e, req("GET", `/api/events?after=${first.latest}`))).json()) as EventsBody
     expect(next.hello).toBeUndefined()
@@ -115,18 +115,51 @@ describe("cloud http", () => {
 
   it("a bad after is read as 0", async () => {
     const e = env()
+    await e.store.appendEvents([{ type: "first" }])
     for (const after of ["abc", "-5", "", "Infinity"]) {
       const res = await handleEvents(e, req("GET", `/api/events?after=${after}`))
       expect(res.status).toBe(200)
-      expect(((await res.json()) as EventsBody).hello).toBeDefined()
+      const body = (await res.json()) as EventsBody
+      expect(body.hello).toBeUndefined()
+      expect(body.events.map((x) => x.event.type)).toEqual(["first"])
     }
+  })
+
+  it("an empty house's first event reaches a page polling after=0", async () => {
+    const e = env()
+    const empty = (await (await handleEvents(e, req("GET", "/api/events?after=0&hello=1"))).json()) as EventsBody
+    expect(empty.latest).toBe(0)
+    const idle = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    expect(idle.events).toEqual([])
+    expect(idle.hello).toBeUndefined()
+    await handleSend(e, req("POST", "/api/send", { type: "vault_list" }))
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    expect(body.events.map((x) => x.event.type)).toContain("vault")
+    // The log's latest, which also counts the screen saved after the events.
+    expect(body.latest).toBeGreaterThanOrEqual(Math.max(...body.events.map((x) => x.seq)))
+    expect(body.screen?.type).toBe("screen")
+    const next = (await (await handleEvents(e, req("GET", `/api/events?after=${body.latest}`))).json()) as EventsBody
+    expect(next.events).toEqual([])
+  })
+
+  it("only hello=1 exactly asks for hello", async () => {
+    const e = env()
+    await e.store.appendEvents([{ type: "first" }])
+    for (const flag of ["0", "true", "yes", "", "1x", " 1"]) {
+      const body = (await (await handleEvents(e, req("GET", `/api/events?after=0&hello=${encodeURIComponent(flag)}`))).json()) as EventsBody
+      expect(body.hello).toBeUndefined()
+      expect(body.events.map((x) => x.event.type)).toEqual(["first"])
+    }
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=5&hello=1"))).json()) as EventsBody
+    expect(body.hello).toBeDefined()
+    expect(body.events).toEqual([])
   })
 
   it("only reads the screen when there is something newer", async () => {
     const e = env()
     await e.store.saveScreen({ image: "abc", width: 1, height: 1 })
     const spy = vi.spyOn(e.store, "latestScreen")
-    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0&hello=1"))).json()) as EventsBody
     expect(body.screen?.type).toBe("screen")
     expect(spy).toHaveBeenCalledTimes(1)
     await handleEvents(e, req("GET", `/api/events?after=${body.latest}`))
@@ -205,13 +238,13 @@ describe("work status over http", () => {
 
   it("every events answer carries the work status, null before any mission", async () => {
     const e = env()
-    const first = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    const first = (await (await handleEvents(e, req("GET", "/api/events?after=0&hello=1"))).json()) as EventsBody
     expect(first.workStatus).toBeNull()
     await handleSend(e, req("POST", "/api/send", { type: "mission", text: "check" }))
     const state = (await e.store.loadState<CloudState>())!
     expect(state.status).not.toBeNull()
-    for (const after of ["0", String(first.latest), "999"]) {
-      const body = (await (await handleEvents(e, req("GET", `/api/events?after=${after}`))).json()) as EventsBody
+    for (const query of ["after=0", "after=0&hello=1", `after=${first.latest}`, "after=999"]) {
+      const body = (await (await handleEvents(e, req("GET", `/api/events?${query}`))).json()) as EventsBody
       expect(body.workStatus).toEqual(state.status)
     }
   })
@@ -273,11 +306,12 @@ describe("hello", () => {
     const saved = (await e.store.loadStateWithSeq<CloudState>())!
     // A later call has appended its events but not yet saved its state.
     await e.store.appendEvents([{ type: "message", role: "agent", text: "not in the thread yet" }])
-    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody & {
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0&hello=1"))).json()) as EventsBody & {
       hello: Array<{ type: string; messages?: Array<{ text: string }> }>
     }
     expect(body.events).toEqual([])
     expect(body.latest).toBe(saved.seq)
+    expect(saved.seq).toBeLessThan((await e.store.eventsAfter(0)).latest)
     const thread = body.hello.find((x) => x.type === "thread")!
     expect(thread.messages?.map((m) => m.text)).not.toContain("not in the thread yet")
     const next = (await (await handleEvents(e, req("GET", `/api/events?after=${body.latest}`))).json()) as EventsBody
@@ -287,7 +321,7 @@ describe("hello", () => {
   it("reports mode live in the cloud", async () => {
     vi.stubEnv("MODEL", "fake")
     const e = env()
-    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody & {
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0&hello=1"))).json()) as EventsBody & {
       hello: Array<{ type: string; mode?: string }>
     }
     expect(body.hello.find((x) => x.type === "ready")?.mode).toBe("live")
