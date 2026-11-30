@@ -1347,14 +1347,19 @@ export class HouseLoop {
     if (!request || request.id !== requestId || !this.mission) return
     const kept = fields.filter((field) => field.label.trim() && field.value !== "")
     if (kept.length === 0) return
-    await this.deps.vault.upsert({
-      name: request.site,
-      website: request.domain,
-      purpose: request.purpose,
-      usedBy: this.mission.request.slice(0, 60),
-      fields: kept,
-    })
     this.pendingCredential = null
+    try {
+      await this.deps.vault.upsert({
+        name: request.site,
+        website: request.domain,
+        purpose: request.purpose,
+        usedBy: this.mission.request.slice(0, 60),
+        fields: kept,
+      })
+    } catch (error) {
+      this.pendingCredential = request
+      throw error
+    }
     this.deps.emit({ type: "credential_request", request: null })
     this.deps.emit({ type: "message", role: "agent", text: SIGN_IN_SAVED_ROW(request.site, kept.length) })
     this.notes.push(`Sign-in details for ${request.site} are saved. Use fill_detail with: ${kept.map((field) => `"${request.site} ${field.label}"`).join(", ")}.`)
