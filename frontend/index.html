@@ -1508,8 +1508,10 @@
       const DEMO_IGNORES = new Set(["ready", "thread", "message", "thinking", "question", "status", "plan", "driver", "work_status"])
       socket = new WebSocket(houseWs)
       const send = (event) => {
-        if (DEMO) return
-        if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(event))
+        if (DEMO) return false
+        if (socket.readyState !== WebSocket.OPEN) return false
+        socket.send(JSON.stringify(event))
+        return true
       }
 
       socket.addEventListener("open", () => {
@@ -1579,7 +1581,7 @@
         }
         if (message.type === "vault") {
           vaultItems = Array.isArray(message.items) ? message.items.filter((item) => item && typeof item === "object") : []
-          renderVault()
+          if (vaultEditing === null) renderVault()
         }
         if (message.type === "vault_result") {
           const vaultMsg = $("#vault-msg")
@@ -1695,7 +1697,7 @@
         if (event.key === "Enter") $("#key-save").click()
       })
       $("#vault-add").addEventListener("click", () => { vaultEditing = "new"; renderVault() })
-      $("#vault-search").addEventListener("input", renderVault)
+      $("#vault-search").addEventListener("input", () => { if (vaultEditing === null) renderVault() })
       screen.addEventListener("click", (event) => {
         if (driver !== "user") return
         const point = mapPictureClick(event.clientX, event.clientY)
@@ -1825,11 +1827,11 @@
         $("#results-insurance").hidden = view !== "insurance"
         $("#switcher").hidden = view !== "home"
         $("#crumb").hidden = !(workspace || view === "vault")
-        $("#subtitle").textContent = view === "vault" ? labels.vault : labels.subtitle
         if (view === "vault") $("#vault-open").setAttribute("aria-current", "page")
         else $("#vault-open").removeAttribute("aria-current")
         dock.hidden = !workspace || !panel.hidden
         updateAgentContext()
+        if (location.hash === "#vault") $("#subtitle").textContent = labels.vault
         if (view === "insurance") renderInsurance()
         if (view === "intro") startIntro()
         else stopIntro()
@@ -2350,12 +2352,10 @@
           event.preventDefault()
           const fields = rows.read().filter((field) => field.value)
           if (fields.length === 0) { (rows.firstEmpty() || form.querySelector("input")).focus(); return }
-          send({ type: "credential_save", requestId: request.id, fields })
-          collapseCredential(form, "saved", request, fields.length)
+          if (send({ type: "credential_save", requestId: request.id, fields })) collapseCredential(form, "saved", request, fields.length)
         })
         skip.addEventListener("click", () => {
-          send({ type: "credential_skip", requestId: request.id })
-          collapseCredential(form, "skipped", request, 0)
+          if (send({ type: "credential_skip", requestId: request.id })) collapseCredential(form, "skipped", request, 0)
         })
         thread.append(form)
         thread.scrollTop = thread.scrollHeight
@@ -2829,6 +2829,7 @@
           renderHome()
           renderInsurance()
           updateAgentContext()
+          if (location.hash === "#vault") $("#subtitle").textContent = labels.vault
           updateAvatar()
           if (DEMO) renderDemoChat()
         }
