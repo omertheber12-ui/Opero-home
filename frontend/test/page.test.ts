@@ -67,6 +67,24 @@ describe("house page", () => {
       expect(sw).toContain('request.method !== "GET"')
     })
 
+    it("service worker leaves /api alone", async () => {
+      const sw = await read("sw.js")
+      expect(sw).toMatch(/pathname\.startsWith\("\/api\/"\)/)
+      expect(sw.indexOf('startsWith("/api/")')).toBeLessThan(sw.indexOf("respondWith"))
+    })
+
+    it("pre-caches the HTTP transport so the offline shell can load", async () => {
+      const sw = await read("sw.js")
+      expect(sw).toContain('"./http-connection.mjs"')
+      expect(sw).toContain('"./connection.mjs"')
+    })
+
+    it("picks the transport where the connection is created", async () => {
+      const html = await read("index.html")
+      expect(html).toContain("transportFor(houseWs)")
+      expect(html).toContain("createHttpConnection({")
+    })
+
     it("pre-caches only files that exist", async () => {
       const sw = await read("sw.js")
       const shell = sw.match(/const SHELL = \[([\s\S]*?)\]/)?.[1] ?? ""

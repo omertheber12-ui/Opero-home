@@ -1476,8 +1476,9 @@
     <script type="module">
       import { labels as labelMap } from "./labels.js"
       import { mapPictureClick as mapClick } from "./pointer.js"
-      import { resolveHouse, needsHouse } from "./config.mjs"
+      import { resolveHouse, needsHouse, transportFor } from "./config.mjs"
       import { createConnection } from "./connection.mjs"
+      import { createHttpConnection } from "./http-connection.mjs"
       import { readFrame } from "./read-frame.mjs"
 
       const $ = (selector) => document.querySelector(selector)
@@ -1554,15 +1555,21 @@
 
       const houseWs = resolveHouse(location, params)
       const DEMO_IGNORES = new Set(["ready", "thread", "message", "thinking", "question", "status", "plan", "driver", "work_status"])
-      const connection = createConnection({
-        url: DEMO ? "" : houseWs,
+      const connectionHooks = {
         getCode: () => code,
         isHidden: () => document.visibilityState === "hidden",
         onOpen: () => onOpen(),
         onClose: (event) => onClose(event),
         onMessage: (event) => onMessage(event),
-        onBadUrl: () => showAccess("code", "accessInvalid"),
-      })
+      }
+      // The local house is a socket; the Vercel house (/api) is HTTP. Same interface either way.
+      const connection = !DEMO && houseWs && transportFor(houseWs) === "http"
+        ? createHttpConnection({ base: houseWs, ...connectionHooks })
+        : createConnection({
+          url: DEMO ? "" : houseWs,
+          ...connectionHooks,
+          onBadUrl: () => showAccess("code", "accessInvalid"),
+        })
       const send = (event) => {
         if (DEMO) return false
         return connection.send(JSON.stringify(event))
