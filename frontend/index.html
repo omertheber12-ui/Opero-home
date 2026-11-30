@@ -2,7 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Opero" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Opero Home</title>
     <link rel="icon" href="./assets/opero-mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -34,6 +41,7 @@
         --font: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
         --display: "Inter Tight", Inter, Helvetica, Arial, sans-serif;
       }
+      html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       html, body { height: 100%; }
@@ -127,7 +135,7 @@
       }
       .intro-controls {
         position: absolute;
-        inset-block-start: 24px;
+        inset-block-start: calc(24px + env(safe-area-inset-top));
         inset-inline-end: 24px;
         display: flex;
         gap: 8px;
@@ -139,7 +147,7 @@
       }
       .sound-hint {
         position: absolute;
-        inset-block-start: 24px;
+        inset-block-start: calc(24px + env(safe-area-inset-top));
         inset-inline-start: 24px;
         background: var(--navy);
         border-color: transparent;
@@ -151,7 +159,7 @@
       .intro-end {
         position: absolute;
         inset-inline: 0;
-        inset-block-end: 12%;
+        inset-block-end: calc(12% + env(safe-area-inset-bottom));
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -177,7 +185,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px 20px;
-        padding: 12px 28px;
+        padding: calc(12px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) 12px calc(28px + env(safe-area-inset-left));
         border-block-end: 1px solid var(--border);
         background: var(--surface);
       }
@@ -823,7 +831,7 @@
         display: flex;
         align-items: flex-end;
         gap: 8px;
-        padding: 14px 16px 16px;
+        padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
         border-block-start: 1px solid var(--surface-2);
         flex-shrink: 0;
       }
@@ -843,7 +851,7 @@
       .dock {
         position: fixed;
         inset-inline: 0;
-        inset-block-end: 24px;
+        inset-block-end: calc(24px + env(safe-area-inset-bottom));
         z-index: 20;
         display: flex;
         justify-content: center;
@@ -917,7 +925,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        padding: 14px 24px;
+        padding: calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 14px calc(24px + env(safe-area-inset-left));
         border-block-end: 1px solid rgba(255, 255, 255, 0.1);
       }
       .full-top .who-text strong { display: flex; align-items: center; gap: 10px; font-size: 17px; }
@@ -944,7 +952,7 @@
       }
       .full-actions .screen-actions .btn:hover { background: rgba(255, 255, 255, 0.08); }
       .full-actions .btn.light { border: 0; background: #fff; color: var(--dark-stage); }
-      .full-body { flex-grow: 1; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; min-height: 0; }
+      .full-body { flex-grow: 1; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); min-height: 0; }
       .stage {
         flex: 999 1 640px;
         min-width: 0;
@@ -1015,6 +1023,10 @@
       .key-msg { margin-top: 12px; min-height: 1.3em; font-size: 14px; color: var(--text-2); }
       .key-msg.err { color: var(--red-text); }
       .key-msg.ok { color: var(--teal-dark); }
+      .access-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
+      .access-demo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
+      #access-title:focus { outline: none; }
+      .access-forget { margin-top: 10px; width: 100%; }
       .field-rows { display: grid; gap: 8px; }
       .field-row { display: flex; gap: 8px; align-items: center; }
       .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 13px; font-weight: 600; }
@@ -1077,13 +1089,13 @@
         html, body { height: auto; }
         body { overflow: auto; }
         .app { display: block; height: auto; }
-        header.topbar { position: sticky; inset-block-start: 0; padding: 12px 16px; flex-wrap: nowrap; }
+        header.topbar { position: sticky; inset-block-start: 0; padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left)); flex-wrap: nowrap; }
         .top-start { gap: 12px; min-width: 0; }
         .crumb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .lang-btn { height: 36px; padding: 0 12px; }
         .workspace { display: block; overflow: visible; }
         .agent-nav { display: flex; border-inline-end: 0; border-block-end: 1px solid var(--border); }
-        .results { overflow: visible; padding: 32px 16px 120px; gap: 28px; }
+        .results { overflow: visible; padding: 32px calc(16px + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); gap: 28px; }
         .title-row { flex-direction: column; align-items: flex-start; }
         .title-row h1 { font-size: 34px; }
         .summary { padding: 24px; }
@@ -1092,12 +1104,20 @@
           inset: 0;
           z-index: 30;
           border-inline-start: 0;
+          padding-block-start: env(safe-area-inset-top);
+          padding-left: env(safe-area-inset-left);
+          padding-right: env(safe-area-inset-right);
         }
+        select, input:not([type]), input[type="password"], input[type="text"], input[type="search"], textarea { font-size: 16px; }
         .home { overflow: visible; }
-        .home-inner { padding: 40px 16px 64px; }
+        .home-inner { padding: 40px calc(16px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
         .vault-page { overflow: visible; }
         .entry dl { grid-template-columns: 1fr; }
-        .full-body { padding: 16px; }
+        .full-body { padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+      }
+      @media (display-mode: standalone) {
+        body { overscroll-behavior-y: none; }
+        button, nav, header { -webkit-user-select: none; user-select: none; }
       }
       @media (prefers-reduced-motion: reduce) {
         .pulse, .msg, .intro-end, .key-card { animation: none; }
@@ -1163,6 +1183,7 @@
             <label class="field" id="language-label">Language
               <select id="language"><option value="en">English</option><option value="he">עברית</option></select>
             </label>
+            <button class="btn access-forget" id="access-forget" type="button" data-l="accessForget">Forget access code</button>
             </div>
         </div>
       </header>
@@ -1438,10 +1459,25 @@
       </div>
     </div>
 
+    <div class="overlay hidden" id="access-overlay" aria-hidden="true">
+      <div class="key-card" role="dialog" aria-modal="true" aria-labelledby="access-title" aria-describedby="access-body access-msg">
+        <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
+        <h2 id="access-title" tabindex="-1" data-l="accessTitle">Enter your access code</h2>
+        <p id="access-body"></p>
+        <div class="row" id="access-row">
+          <input id="access-input" type="password" dir="ltr" aria-describedby="access-msg" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Access code" />
+          <button class="btn primary" id="access-connect" type="button" data-l="accessConnect">Connect</button>
+        </div>
+        <div class="key-msg err" id="access-msg" role="alert"></div>
+        <a class="access-demo" id="access-demo" data-l="accessDemo" href="?demo=insurance#insurance">Try the demo</a>
+      </div>
+    </div>
+
     <script type="module">
       import { labels as labelMap } from "./labels.js"
       import { mapPictureClick as mapClick } from "./pointer.js"
-      import { HOUSE_WS_URL } from "./config.mjs"
+      import { resolveHouse, needsHouse } from "./config.mjs"
+      import { createConnection } from "./connection.mjs"
       import { readFrame } from "./read-frame.mjs"
 
       const $ = (selector) => document.querySelector(selector)
@@ -1456,6 +1492,7 @@
       const keyOverlay = $("#key-overlay")
       const keyInput = $("#key-input")
       const keyMsg = $("#key-msg")
+      const accessOverlay = $("#access-overlay")
       const connPill = $("#conn-pill")
       const connText = $("#conn-text")
       const missionPill = $("#mission-pill")
@@ -1496,36 +1533,124 @@
       let screenWidth = VIEWPORT_WIDTH
       let screenHeight = VIEWPORT_HEIGHT
 
-      let socket
+      const ACCESS_KEY = "opero.accessCode"
+      const ACCESS_FORMAT = /^[A-Za-z0-9_-]{6,64}$/
+      let accessMode = "" // "", "code" (ask for the code) or "nohouse"
+      let accessError = ""
+      const readCode = () => {
+        try {
+          const value = localStorage.getItem(ACCESS_KEY) || ""
+          if (value && !ACCESS_FORMAT.test(value)) { localStorage.removeItem(ACCESS_KEY); return "" }
+          return value
+        } catch { return "" }
+      }
+      const writeCode = (value) => { try { localStorage.setItem(ACCESS_KEY, value) } catch {} }
+      const clearCode = () => { try { localStorage.removeItem(ACCESS_KEY) } catch {} }
+      let code = readCode()
       const params = new URLSearchParams(location.search)
       // ?demo=insurance is a design preview: it shows sample data and sends nothing.
       const DEMO = params.get("demo") === "insurance"
       let demoTyping = false
-      applyLabels(labelMap.en, "en")
 
-      const houseOverride = params.get("house")
-      const houseWs = houseOverride || HOUSE_WS_URL
+      const houseWs = resolveHouse(location, params)
       const DEMO_IGNORES = new Set(["ready", "thread", "message", "thinking", "question", "status", "plan", "driver", "work_status"])
-      socket = new WebSocket(houseWs)
+      const connection = createConnection({
+        url: DEMO ? "" : houseWs,
+        getCode: () => code,
+        isHidden: () => document.visibilityState === "hidden",
+        onOpen: () => onOpen(),
+        onClose: (event) => onClose(event),
+        onMessage: (event) => onMessage(event),
+        onBadUrl: () => showAccess("code", "accessInvalid"),
+      })
       const send = (event) => {
         if (DEMO) return false
-        if (socket.readyState !== WebSocket.OPEN) return false
-        socket.send(JSON.stringify(event))
-        return true
+        return connection.send(JSON.stringify(event))
       }
+      const socketOpen = () => connection.isOpen()
+      applyLabels(labelMap.en, "en")
 
-      socket.addEventListener("open", () => {
+      function onOpen() {
         connPill.classList.add("live")
         $("#avatar-dot").classList.add("live")
         connText.textContent = labels.connected || "Live"
-      })
-      socket.addEventListener("close", () => {
+      }
+      function onClose(event) {
         connPill.classList.remove("live")
         $("#avatar-dot").classList.remove("live")
         connText.textContent = labels.disconnected || "Offline"
+        // Drop UI that was waiting on this socket. Mission status is left alone:
+        // the house resends status and thread when we reconnect.
+        clearThinking()
+        $("#key-save").disabled = false
+        keyMsg.className = "key-msg"
+        keyMsg.textContent = ""
+        for (const done of revealWaiters.values()) done(null)
+        revealWaiters.clear()
+        if (event && event.code === 4401) {
+          const hadCode = !!code
+          clearCode() // keep it in memory only, to prefill the field
+          showAccess("code", hadCode ? "accessWrong" : "")
+          if (hadCode) $("#access-input").value = code
+        }
+      }
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") connection.reconnectNow() })
+      window.addEventListener("online", () => connection.reconnectNow())
+
+      // Access card: asks for the house code, or says there is no house yet.
+      function renderAccess() {
+        const open = accessMode !== ""
+        accessOverlay.classList.toggle("hidden", !open)
+        accessOverlay.setAttribute("aria-hidden", open ? "false" : "true")
+        for (const node of document.body.children) {
+          if (node === accessOverlay || node.tagName === "SCRIPT") continue
+          node.inert = open
+          if (open) node.setAttribute("aria-hidden", "true")
+          else if (node.id !== "key-overlay") node.removeAttribute("aria-hidden")
+          else node.setAttribute("aria-hidden", keyOverlay.classList.contains("hidden") ? "true" : "false")
+        }
+        $("#access-body").textContent = accessMode === "nohouse" ? (labels.accessNoHouse || "") : (labels.accessBody || "")
+        $("#access-row").hidden = accessMode !== "code"
+        $("#access-msg").textContent = accessError ? (labels[accessError] || "") : ""
+        const input = $("#access-input")
+        input.setAttribute("aria-label", labels.accessLabel || "Access code")
+        if (accessError) input.setAttribute("aria-invalid", "true")
+        else input.removeAttribute("aria-invalid")
+        $("#access-forget").hidden = !readCode()
+      }
+      function showAccess(mode, error = "") {
+        accessMode = mode
+        accessError = error
+        renderAccess()
+        if (mode === "code") $("#access-input").focus()
+        else if (mode === "nohouse") $("#access-title").focus()
+      }
+      function submitAccess() {
+        const value = $("#access-input").value.trim()
+        if (!ACCESS_FORMAT.test(value) || value === "opero-access") {
+          accessError = "accessInvalid"
+          renderAccess()
+          return
+        }
+        code = value
+        writeCode(value)
+        $("#access-input").value = ""
+        accessMode = ""
+        accessError = ""
+        renderAccess()
+        connection.unblock()
+        connection.connect()
+      }
+      $("#access-connect").addEventListener("click", submitAccess)
+      $("#access-input").addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) submitAccess()
+      })
+      $("#access-forget").addEventListener("click", () => {
+        clearCode()
+        location.reload()
       })
 
-      socket.addEventListener("message", (event) => {
+      function onMessage(event) {
         const message = readFrame(event.data)
         if (!message) return
         if (DEMO && DEMO_IGNORES.has(message.type)) return
@@ -1597,7 +1722,7 @@
           if (done) done(message.value)
         }
         if (message.type === "work_status") showWork(message.status)
-      })
+      }
 
       $("#composer").addEventListener("submit", (event) => {
         event.preventDefault()
@@ -2272,7 +2397,7 @@
             eye.setAttribute("aria-label", labels.showValue)
             eye.addEventListener("click", () => {
               const showing = value.type === "text"
-              if (!showing && !value.value && field.id && onReveal) onReveal(field.id, (revealed) => { value.value = revealed })
+              if (!showing && !value.value && field.id && onReveal) onReveal(field.id, (revealed) => { if (revealed != null) value.value = revealed })
               value.type = showing ? "password" : "text"
               eye.setAttribute("aria-label", showing ? labels.showValue : labels.hideValue)
             })
@@ -2626,8 +2751,8 @@
       }
 
       function revealField(id, fieldId, done) {
+        if (!send({ type: "vault_reveal", id, fieldId })) { done(null); return }
         revealWaiters.set(id + "/" + fieldId, done)
-        send({ type: "vault_reveal", id, fieldId })
       }
 
       function renderVault() {
@@ -2697,7 +2822,7 @@
             let shown = false
             eye.addEventListener("click", () => {
               if (shown) { value.textContent = "••••••••••"; shown = false; eye.setAttribute("aria-label", labels.showValue); return }
-              revealField(item.id, field.id, (revealed) => { value.textContent = revealed; shown = true; eye.setAttribute("aria-label", labels.hideValue) })
+              revealField(item.id, field.id, (revealed) => { if (revealed == null) return; value.textContent = revealed; shown = true; eye.setAttribute("aria-label", labels.hideValue) })
             })
             dd.append(value, eye)
           } else dd.textContent = field.value || ""
@@ -2809,13 +2934,14 @@
         $("#key-save").textContent = text.keySave
         keyInput.placeholder = text.keyPlaceholder
         end.placeholder = text.endPlaceholder
+        renderAccess()
         $("#vault-open-text").textContent = text.vault
         $("#vault-open").setAttribute("aria-label", text.vault)
         if ($("#vault-title")) $("#vault-title").textContent = text.vaultTitle
         const vaultSearch = $("#vault-search")
         if (vaultSearch) vaultSearch.placeholder = text.vaultSearch
         screen.alt = text.screen
-        if (socket?.readyState === WebSocket.OPEN) connText.textContent = text.connected
+        if (socketOpen()) connText.textContent = text.connected
         else connText.textContent = text.disconnected
         readyBadge.textContent = ready ? text.keySaved : text.keyTitle
         missionText.textContent = statusWord(missionStatus)
@@ -2835,11 +2961,25 @@
         }
       }
 
+      if (
+        "serviceWorker" in navigator &&
+        !navigator.webdriver &&
+        (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))
+      ) {
+        window.addEventListener("load", () => {
+          try {
+            navigator.serviceWorker.register("./sw.js").catch(() => {})
+          } catch {}
+        })
+      }
+
       updateDriverUi()
       setMissionStatus("")
       renderVault()
       route()
       updateAvatar()
+      if (needsHouse(DEMO, houseWs)) showAccess("nohouse")
+      else connection.connect()
       if (DEMO) {
         ready = true
         keyOverlay.classList.add("hidden")
