@@ -19,7 +19,7 @@ import {
 import { createTraceWriter } from "../src/domain/trace.js"
 import { blankMission } from "../src/domain/mission.js"
 import type { AgentAction, Mission, Step, Verdict } from "../src/domain/types.js"
-import { Vault, loadKey } from "../src/vault/vault.js"
+import { Vault, loadKey, type VaultEntryInput } from "../src/vault/vault.js"
 import { randomBytes } from "node:crypto"
 import { mkdtemp, readFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -118,7 +118,53 @@ async function run(
   return { loop, computer, plan, order }
 }
 
+async function loopWithVaultLogin(input: {
+  login: VaultEntryInput
+  pageUrl: string
+  actions: AgentAction[]
+}) {
+  const dir = await mkdtemp(join(tmpdir(), "opero-loop-"))
+  const computer = new FakeComputer(dir)
+  computer.text = "login form"
+  computer.currentUrl = input.pageUrl
+  const typed: string[] = []
+  const typeText = computer.type.bind(computer)
+  computer.type = async (text: string) => {
+    typed.push(text)
+    await typeText(text)
+  }
+  const events: LoopEvent[] = []
+  const vault = new Vault(join(dir, "vault.json"), loadKey(randomBytes(32).toString("base64")))
+  await vault.upsert(input.login)
+  const actions = [...input.actions]
+  const loop = new HouseLoop({
+    planner: planner([]),
+    executor: {
+      async next() {
+        return actions.shift() ?? { type: "done", evidence: "" }
+      },
+    },
+    computer,
+    vault,
+    level: 2,
+    language: "en",
+    emit: (event) => events.push(event),
+  })
+  return { loop, events, typed }
+}
+
 describe("mission loop", () => {
+  it("does not fill a saved login on a different site", async () => {
+    const { loop, events, typed } = await loopWithVaultLogin({
+      login: { name: "Site", website: "other.example", fields: [{ label: "Password", secret: true, value: "pa55" }] },
+      pageUrl: "https://example.com/login",
+      actions: [{ type: "fill_detail", description: "Site Password" }],
+    })
+    await loop.acceptMission("Sign in to example.com")
+    expect(typed.join("")).not.toContain("pa55")
+    expect(events.some((event) => event.type === "credential_request" && event.request !== null)).toBe(true)
+  })
+
   it("saves the end before Chrome wakes, then finishes when the heading is visible", async () => {
     const { loop, computer, plan, order } = await run(2, [
       { type: "goto", url: "https://example.com" },

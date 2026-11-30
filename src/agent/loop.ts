@@ -1152,7 +1152,7 @@ export class HouseLoop {
         this.recordResult(action, "ok")
       }
       if (action.type === "fill_detail") {
-        const status = this.deps.vault.fillDetail(action.description)
+        const status = this.deps.vault.fillDetail(action.description, url)
         this.deps.emit({
           type: "message",
           role: "agent",
@@ -1162,7 +1162,7 @@ export class HouseLoop {
           this.ask(`${MISSING_DETAIL_PREFIX}${action.description}.`, "secret")
           return true
         }
-        const value = this.deps.vault.readValue(action.description)
+        const value = this.deps.vault.readValue(action.description, url)
         if (value) {
           if (typeof action.ref === "number") {
             try {
