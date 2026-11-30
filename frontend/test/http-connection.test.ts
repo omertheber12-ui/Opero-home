@@ -323,4 +323,29 @@ describe("createHttpConnection", () => {
     expect(h.live()).toHaveLength(1)
     expect(h.live()[0].ms).toBeLessThan(30000)
   })
+
+  it("a work_status send makes no fetch: the polls carry it", async () => {
+    const h = harness([{ status: 200, body: { hello: [], events: [], latest: 0 } }])
+    await h.conn.connect()
+    expect(h.conn.send(JSON.stringify({ type: "work_status" }))).toBe(true)
+    await flush()
+    expect(h.calls).toHaveLength(1)
+  })
+
+  it("a poll body with workStatus delivers a work_status message after the events", async () => {
+    const h = harness([
+      { status: 200, body: { hello: [{ type: "settings" }], events: [], latest: 1, workStatus: null } },
+      { status: 200, body: { events: [{ seq: 2, event: { type: "plan" } }], latest: 2, workStatus: { phase: "working" } } },
+    ])
+    await h.conn.connect()
+    expect(h.got).toEqual([{ type: "settings" }, { type: "work_status", status: null }])
+    await h.fire()
+    expect(h.got.slice(2)).toEqual([{ type: "plan" }, { type: "work_status", status: { phase: "working" } }])
+  })
+
+  it("no work_status message when the body has no workStatus", async () => {
+    const h = harness([{ status: 200, body: { hello: [{ type: "settings" }], events: [], latest: 1 } }])
+    await h.conn.connect()
+    expect(h.got).toEqual([{ type: "settings" }])
+  })
 })

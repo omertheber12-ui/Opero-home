@@ -127,6 +127,8 @@ export function createHttpConnection({
     // lines on top of its thread would show them twice.
     if (hello) for (const event of Array.isArray(body.hello) ? body.hello : []) deliver(event)
     else for (const row of events) if (row && row.event) deliver(row.event)
+    // Every poll carries the work status, so the page never has to ask for it over HTTP.
+    if (Object.hasOwn(body, "workStatus")) deliver({ type: "work_status", status: body.workStatus })
     if (body.screen) deliver(body.screen)
     if (hello) needHello = false
     after = latest
@@ -173,8 +175,18 @@ export function createHttpConnection({
     // Messages go out one at a time, in order, like on a socket.
     send(text) {
       if (!open || blocked) return false
+      // The polls already carry the work status; posting this would cost a house call each time.
+      if (isWorkStatus(text)) return true
       outbox = outbox.then(() => post(text))
       return true
     },
+  }
+}
+
+function isWorkStatus(text) {
+  try {
+    return JSON.parse(text)?.type === "work_status"
+  } catch {
+    return false
   }
 }
