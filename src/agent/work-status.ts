@@ -19,8 +19,8 @@ export type StatusBoard = {
   get(): WorkStatus | null
 }
 
-export function createStatusBoard(): StatusBoard {
-  let current: WorkStatus | null = null
+export function createStatusBoard(initial: WorkStatus | null = null): StatusBoard {
+  let current: WorkStatus | null = initial
   return {
     set(status) {
       current = status

@@ -10,6 +10,10 @@ import { FakeComputer } from "../../src/computer/computer.js"
 import type { AgentAction, Step, Verdict } from "../../src/domain/types.js"
 import { Vault, loadKey } from "../../src/vault/vault.js"
 
+/** A clock that never moves, for snapshot tests. */
+export const FIXED_NOW = 1_700_000_000_000
+export const fixedClock = () => FIXED_NOW
+
 /** A one-step plan fixture: open example.com and read the heading. */
 export const sampleStep = (): Step => ({
   id: "s1",
@@ -66,6 +70,8 @@ export function fakeDeps(
     status?: StatusBoard
     /** Runs after every successful clickRef, e.g. to change the page. */
     onClick?: (computer: FakeComputer) => void
+    /** The loop's clock. Pass `fixedClock` for deterministic snapshots. Omit for `Date.now`. */
+    now?: () => number
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "opero-loop-"))
@@ -93,6 +99,7 @@ export function fakeDeps(
     status: options.status,
     emit: (event: LoopEvent) => options.events?.push(event),
     ...(options.schedule ? { schedule: options.schedule } : {}),
+    ...(options.now ? { now: options.now } : {}),
     cleanup: () => rmSync(dir, { recursive: true, force: true }),
   }
 }

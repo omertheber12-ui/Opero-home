@@ -2,6 +2,7 @@ import type { Computer } from "../computer/computer.js"
 import { isBotChallenge } from "../computer/challenge.js"
 import { pageReading } from "../computer/snapshot.js"
 import type { StatusBoard, WorkPhase } from "./work-status.js"
+import type { LoopSnapshot } from "./loop-state.js"
 import {
   ACTION_WAIT_DEFAULT_MS,
   ACTION_WAIT_MAX_MS,
@@ -136,6 +137,8 @@ type Deps = {
    * `step()`. `delayMs` is reserved for wait actions; today every round is queued with 0.
    */
   schedule?: (delayMs?: number) => void
+  /** The clock for saved state (activity, mission start, status). Defaults to `Date.now`. */
+  now?: () => number
 }
 
 export type RoundResult = "again" | "stop"
@@ -145,7 +148,7 @@ export class HouseLoop {
   pendingCredential: CredentialRequest | null = null
   queue: string[] = []
   driver: "agent" | "user" = "agent"
-  private lastActivityMs = Date.now()
+  private lastActivityMs: number
   clickInFlight = false
   notes: string[] = []
   private carryNotes: string[] = []
@@ -170,14 +173,80 @@ export class HouseLoop {
   private pendingLine: string | null = null
   /**
    * Cloud mode: a round is queued and its `step()` has not run yet. Chat lines wait in
-   * `pendingLine` for that round instead of starting their own work.
-   * TODO(Task 2): roundScheduled must be part of the saved loop state.
+   * `pendingLine` for that round instead of starting their own work. Saved in the snapshot.
    */
   private roundScheduled = false
 
   constructor(private readonly deps: Deps) {
     this.level = deps.level
     this.language = deps.language
+    this.lastActivityMs = this.now()
+  }
+
+  private now(): number {
+    return this.deps.now ? this.deps.now() : Date.now()
+  }
+
+  /** Every persistent field, JSON-safe. Guards (`working`, `reviewing`, `clickInFlight`) are left out. */
+  snapshot(): LoopSnapshot {
+    return structuredClone({
+      v: 1 as const,
+      mission: this.mission,
+      pendingCredential: this.pendingCredential,
+      queue: this.queue,
+      driver: this.driver,
+      lastActivityMs: this.lastActivityMs,
+      notes: this.notes,
+      carryNotes: this.carryNotes,
+      level: this.level,
+      language: this.language,
+      replans: this.replans,
+      badQuotes: this.badQuotes,
+      emptyPageWaits: this.emptyPageWaits,
+      previousAction: this.previousAction,
+      previousUrl: this.previousUrl,
+      recent: this.recent,
+      recentResults: this.recentResults,
+      beforeControls: this.beforeControls,
+      actionErrors: this.actionErrors,
+      challengeAttempts: this.challengeAttempts,
+      id: this.id,
+      lastSnapshotId: this.lastSnapshotId,
+      lastTitle: this.lastTitle,
+      lastHeadings: this.lastHeadings,
+      pendingLine: this.pendingLine,
+      roundScheduled: this.roundScheduled,
+    })
+  }
+
+  /** Load a snapshot into this loop. The driver goes through `setDriver` so the computer follows. */
+  restore(saved: LoopSnapshot): void {
+    const s = structuredClone(saved)
+    this.mission = s.mission
+    this.pendingCredential = s.pendingCredential
+    this.queue = s.queue
+    this.setDriver(s.driver)
+    this.lastActivityMs = s.lastActivityMs
+    this.notes = s.notes
+    this.carryNotes = s.carryNotes
+    this.level = s.level
+    this.language = s.language
+    this.replans = s.replans
+    this.badQuotes = s.badQuotes
+    this.emptyPageWaits = s.emptyPageWaits
+    this.previousAction = s.previousAction
+    this.previousUrl = s.previousUrl
+    this.recent = s.recent
+    this.recentResults = s.recentResults
+    this.beforeControls = s.beforeControls
+    this.actionErrors = s.actionErrors
+    this.challengeAttempts = s.challengeAttempts
+    this.id = s.id
+    this.lastSnapshotId = s.lastSnapshotId
+    this.lastTitle = s.lastTitle
+    this.lastHeadings = s.lastHeadings
+    this.pendingLine = s.pendingLine
+    this.roundScheduled = s.roundScheduled
   }
 
   restoreMission(
@@ -200,7 +269,7 @@ export class HouseLoop {
     if (runtime?.lastActivityMs !== undefined) this.lastActivityMs = runtime.lastActivityMs
   }
 
-  touchActivity(at = Date.now()): void {
+  touchActivity(at = this.now()): void {
     this.lastActivityMs = at
   }
 
@@ -223,7 +292,7 @@ export class HouseLoop {
   }
 
   /** Abort a live mission that has been quiet longer than MISSION_ABORT_MS. */
-  abortIfQuiet(nowMs = Date.now()): boolean {
+  abortIfQuiet(nowMs = this.now()): boolean {
     if (!isLiveMission(this.mission)) return false
     if (nowMs - this.lastActivityMs < MISSION_ABORT_MS) return false
     this.abortCurrent(MISSION_ABORTED_QUIET)
@@ -554,7 +623,7 @@ export class HouseLoop {
     this.carryNotes = []
     this.setDriver("agent")
     this.deps.emit({ type: "driver", driver: "agent" })
-    this.mission = blankMission(`m${this.id++}`, request, this.level)
+    this.mission = { ...blankMission(`m${this.id++}`, request, this.level), startedAt: this.now() }
     this.think(THINKING_PLANNING)
     this.noteStatus("planning", STATUS_PLANNING)
     let planned: Awaited<ReturnType<Planner["plan"]>>
@@ -1389,7 +1458,7 @@ export class HouseLoop {
       stepHint: step?.text ?? "",
       lastAction,
       challenge,
-      updatedAt: Date.now(),
+      updatedAt: this.now(),
       detail,
       stagnantActions: this.mission.stagnantActions,
       failedOpen: flags.failedOpen === true,
@@ -1496,7 +1565,7 @@ export class HouseLoop {
     const failure = failureClass(kind, detail)
     await this.deps.trace.append(
       {
-        at: Date.now(),
+        at: this.now(),
         missionId: this.mission.id,
         kind,
         ...(failure ? { class: failure } : {}),
