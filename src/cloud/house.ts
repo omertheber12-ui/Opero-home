@@ -9,7 +9,7 @@ import type { Planner } from "../agent/planner.js"
 import { createStatusBoard, type WorkStatus } from "../agent/work-status.js"
 import type { Computer } from "../computer/computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
-import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
+import { MISSION_ABORT_MS, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
 import { GRACE_MS, graceOpen } from "../domain/grace.js"
 import { createHouseEmit } from "../house/emit.js"
 import { applyInbound, type HouseSettings, type InboundCtx } from "../house/inbound.js"
@@ -31,6 +31,8 @@ export type CloudState = {
   roundId: number
   /** When round `roundId` was queued; null once that round has started. */
   lastRoundQueuedAt: number | null
+  /** When the latest grace check queued is due; null when none is pending. */
+  graceDueAt: number | null
 }
 
 export type CloudEnv = {
@@ -46,9 +48,24 @@ export type CloudEnv = {
 
 /** Longer than the function maxDuration (300 s), so a slow round keeps the lock to the end. */
 export const LOCK_TTL_MS = 310_000
-export const BUSY_RETRY_MS = 2000
 /** A round queued longer ago than this, and not started, is presumed lost. */
 export const LOST_ROUND_MS = 60_000
+/** At most one stale-round check per this long, however many pages poll. */
+export const RECOVER_THROTTLE_MS = 15_000
+/** A fresh kick that finds the house busy joins a retry chain started this recently. */
+export const KICK_CLAIM_MS = 3000
+/** Busy retry delays by attempt: 2, 4, 8, then 15 s. */
+export const BACKOFF_MS = [2000, 4000, 8000, 15_000] as const
+/** A grace check that finds the house busy tries once more after this. */
+export const GRACE_RETRY_MS = 30_000
+export const DETACH_TIMEOUT_MS = 5000
+export const RESET_MESSAGE = "I had to reset my memory after an update."
+
+const USER_INPUT = new Set(["click", "scroll", "type", "press"])
+
+export function backoffMs(attempt: number): number {
+  return BACKOFF_MS[Math.min(Math.max(attempt, 1), BACKOFF_MS.length) - 1]
+}
 
 type OutEvent = { type: string; [k: string]: unknown }
 
@@ -60,8 +77,11 @@ type Held = {
   now: number
   /** `state.lastActivityMs` as loaded, before this call touched it. */
   loadedActivityMs: number
-  /** Set when the loop asked for a round (`schedule`, or `step()` returned "again"). */
-  queueRound: boolean
+  /** Whether a round will be queued (the loop asked, or the job decided). */
+  readonly roundRequested: boolean
+  requestRound(delayMs?: number): void
+  /** Queue a grace check due at `dueAt`, unless one is already pending at or after it. */
+  armGrace(dueAt: number): void
 }
 
 type Job = {
@@ -69,7 +89,7 @@ type Job = {
   admit?(state: CloudState): boolean
   /** Apply the page messages waiting in the inbox. */
   inbox: boolean
-  /** Queue a grace check after saving. Off for the grace check itself, so it never loops. */
+  /** Arm a grace check after the job. Off for the grace check itself, which arms its own. */
   graceAfter: boolean
   body(h: Held): Promise<void>
 }
@@ -86,45 +106,93 @@ function freshState(nowMs: number): CloudState {
     lastActivityMs: nowMs,
     roundId: 0,
     lastRoundQueuedAt: null,
+    graceDueAt: null,
+  }
+}
+
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback
+}
+
+function isUserInput(event: unknown): boolean {
+  if (!event || typeof event !== "object") return false
+  const type = (event as { type?: unknown }).type
+  return typeof type === "string" && USER_INPUT.has(type)
+}
+
+async function withTimeout(work: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms)
+  })
+  try {
+    await Promise.race([work.catch(() => undefined), timeout])
+  } finally {
+    clearTimeout(timer)
   }
 }
 
 /**
- * Process the inbox now if the house is free; otherwise queue a `kick` to try again.
- * Also re-queues a round the queue lost: the loop has a round scheduled, but it was
- * queued more than LOST_ROUND_MS ago and never started.
+ * Process the inbox now if the house is free. Also re-queues a round the queue lost: the
+ * loop has a round scheduled, but it was queued more than LOST_ROUND_MS ago and never started.
+ * Busy: retry with backoff. A fresh kick (attempt 0) starts a retry chain only if no other
+ * kick started one in the last KICK_CLAIM_MS; that chain drains this kick's lines too.
+ * Retries (attempt >= 1) skip the claim, or the chain's own claim would end it.
  */
-export async function kick(env: CloudEnv): Promise<void> {
+export async function kick(env: CloudEnv, attempt = 0): Promise<void> {
   const outcome = await withHouse(env, {
     inbox: true,
     graceAfter: true,
     async body(h) {
-      if (h.queueRound || !h.loop.snapshot().roundScheduled) return
+      if (h.roundRequested || !h.loop.roundIsScheduled) return
       const queuedAt = h.state.lastRoundQueuedAt
-      if (queuedAt === null || h.now - queuedAt > LOST_ROUND_MS) h.queueRound = true
+      if (queuedAt === null || h.now - queuedAt > LOST_ROUND_MS) h.requestRound()
     },
   })
-  if (outcome === "busy") await env.scheduler.send({ kind: "kick" }, BUSY_RETRY_MS)
+  if (outcome !== "busy") return
+  if (attempt === 0 && !(await env.store.claim("kick-pending", KICK_CLAIM_MS))) return
+  await env.scheduler.send({ kind: "kick", attempt: attempt + 1 }, backoffMs(attempt + 1))
+}
+
+/**
+ * Lost-round recovery while the user only watches. Task 7's events endpoint calls this on each poll.
+ * Throttled, and reads without the lock: it only sends a kick, which checks again under the lock.
+ */
+export async function recoverIfStale(env: CloudEnv): Promise<void> {
+  if (!(await env.store.claim("recover", RECOVER_THROTTLE_MS))) return
+  const state = await env.store.loadState<Partial<CloudState>>()
+  const queuedAt = state?.lastRoundQueuedAt
+  if (!state?.loop?.roundScheduled || queuedAt === null || queuedAt === undefined) return
+  if ((env.now ?? Date.now)() - queuedAt > LOST_ROUND_MS) await env.scheduler.send({ kind: "kick" }, 0)
 }
 
 /** Queue consumer body: one round, a kick, or a grace check. */
 export async function runStep(env: CloudEnv, message: StepMessage): Promise<void> {
   if (message.kind === "kick") {
-    await kick(env)
+    await kick(env, message.attempt ?? 0)
     return
   }
   if (message.kind === "grace") {
-    // A busy house is changing, and will queue its own grace check: drop this one.
-    await withHouse(env, {
+    const outcome = await withHouse(env, {
       inbox: false,
       graceAfter: false,
       async body(h) {
+        // This check (or a lost one before it) is spent; a later one stays pending.
+        if (h.state.graceDueAt !== null && h.now >= h.state.graceDueAt) h.state.graceDueAt = null
         // Judge by the activity before this call: an abort just now must not reopen the window.
-        if (graceOpen(h.now, h.loadedActivityMs)) return
-        if (h.loop.mission?.status === "running") return
+        if (graceOpen(h.now, h.loadedActivityMs)) {
+          h.armGrace(h.loadedActivityMs + GRACE_MS + 1000)
+          return
+        }
+        if (h.loop.mission?.status === "running") {
+          // Look again once a quiet mission would have been aborted.
+          h.armGrace(h.loadedActivityMs + MISSION_ABORT_MS + 1000)
+          return
+        }
         await h.computer.close()
       },
     })
+    if (outcome === "busy" && !message.retry) await env.scheduler.send({ kind: "grace", retry: true }, GRACE_RETRY_MS)
     return
   }
   const outcome = await withHouse(env, {
@@ -135,18 +203,24 @@ export async function runStep(env: CloudEnv, message: StepMessage): Promise<void
     async body(h) {
       h.state.lastRoundQueuedAt = null
       await h.loop.supervise()
-      if ((await h.loop.step()) === "again") h.queueRound = true
+      if ((await h.loop.step()) === "again") h.requestRound()
     },
   })
-  if (outcome === "busy") await env.scheduler.send(message, BUSY_RETRY_MS)
+  if (outcome !== "busy") return
+  // A round already superseded would be ignored anyway: do not keep retrying it.
+  const stored = await env.store.loadState<Partial<CloudState>>()
+  if (message.roundId < (stored?.roundId ?? 0)) return
+  const attempt = (message.attempt ?? 0) + 1
+  await env.scheduler.send({ kind: "round", roundId: message.roundId, attempt }, backoffMs(attempt))
 }
 
 /**
- * The only place the cloud house changes. Under the lock: load, build the loop, abort a
- * quiet mission, apply the inbox, run the job, flush the emitter (and so the conversation
- * saves), save the state (fenced by the lock token), then the screen and the events.
- * `finally`: detach the browser, then unlock. Queue messages go out after the unlock,
- * so a round queued with no delay does not find the lock still held.
+ * The only place the cloud house changes. Under the lock: load (resetting a state this code
+ * cannot read), build the loop, abort a quiet mission, apply the inbox, run the job, flush the
+ * emitter (and so the conversation saves), save the state fenced by the lock token, then the
+ * screen and the events. If the save does not commit, the drained inbox goes back.
+ * `finally`: detach the browser (bounded), unlock, then drop the throwaway vault.
+ * Queue messages go out after the unlock, so a round queued with no delay finds the house free.
  */
 async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
   const token = await env.store.lock(LOCK_TTL_MS)
@@ -154,76 +228,116 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
   const clock = env.now ?? Date.now
   const outgoing: Array<{ message: StepMessage; delayMs: number }> = []
   let computer: Computer | null = null
+  let vault: Vault | null = null
   let vaultDir: string | null = null
-  let outcome: Outcome
+  let drained: unknown[] = []
+  let committed = false
+  let outcome: Outcome = "skipped"
   try {
     const now = clock()
-    const loaded = await env.store.loadState<CloudState>()
-    const state: CloudState = { ...freshState(now), ...loaded }
+    const loaded = await env.store.loadState<Partial<CloudState>>()
+    let state = { ...freshState(now), ...loaded } as CloudState
     if (job.admit && !job.admit(state)) return "skipped"
-
-    computer = await env.makeComputer()
-    let latestConversation = state.conversation
-    const conversation = createConversationStore(state.conversation, async (snapshot) => {
-      latestConversation = snapshot
+    const resetState = (): CloudState => ({
+      ...freshState(now),
+      // Keep ids increasing, so a round queued before the reset stays stale.
+      roundId: typeof loaded?.roundId === "number" ? loaded.roundId : 0,
     })
-    const status = createStatusBoard(state.status)
-    // The vault is not in the cloud yet: an empty one per call, with a throwaway key.
+    let reset = loaded !== null && loaded.v !== 1
+    if (reset) state = resetState()
+
+    const live = await env.makeComputer()
+    computer = live
     vaultDir = mkdtempSync(join(tmpdir(), "opero-cloud-vault-"))
-    const vault = new Vault(join(vaultDir, "vault.json"), loadKey(randomBytes(32).toString("base64")))
+    // The vault is not in the cloud yet: an empty one per call, with a throwaway key.
+    const liveVault = new Vault(join(vaultDir, "vault.json"), loadKey(randomBytes(32).toString("base64")))
+    vault = liveVault
     const outbox: OutEvent[] = []
-    const flags = { queueRound: false }
+    const flags = { queueRound: false, roundDelayMs: 0, graceDelayMs: null as number | null }
+    let current: HouseLoop | null = null
 
     const touchActivity = () => {
       state.lastActivityMs = clock()
-      loop.touchActivity(state.lastActivityMs)
+      current?.touchActivity(state.lastActivityMs)
     }
-    const houseEmit = createHouseEmit({
-      conversation,
-      broadcast: (event) => outbox.push(event),
-      touchActivity,
-      persist: () => undefined,
-      getMission: () => loop.mission,
-    })
-    const { planner, executor } = env.brain()
-    const loop = new HouseLoop({
-      planner,
-      executor,
-      computer,
-      vault,
-      level: state.house.level,
-      language: state.house.language,
-      emit: houseEmit.emit,
-      status,
-      recentThread: () => conversation.recentThread(),
-      schedule: () => {
-        flags.queueRound = true
-      },
-      now: clock,
-    })
-    loop.restore(state.loop)
+    const requestRound = (delayMs = 0) => {
+      flags.queueRound = true
+      flags.roundDelayMs = delayMs
+    }
+
+    const assemble = () => {
+      const saved = { conversation: state.conversation }
+      const conversation = createConversationStore(state.conversation, async (snapshot) => {
+        saved.conversation = snapshot
+      })
+      const status = createStatusBoard(state.status)
+      const houseEmit = createHouseEmit({
+        conversation,
+        broadcast: (event) => outbox.push(event),
+        touchActivity,
+        persist: () => undefined,
+        getMission: () => loop.mission,
+      })
+      const { planner, executor } = env.brain()
+      const loop = new HouseLoop({
+        planner,
+        executor,
+        computer: live,
+        vault: liveVault,
+        level: state.house.level,
+        language: state.house.language,
+        emit: houseEmit.emit,
+        status,
+        recentThread: () => conversation.recentThread(),
+        schedule: (delayMs) => requestRound(delayMs ?? 0),
+        now: clock,
+      })
+      loop.restore(state.loop)
+      current = loop
+      return { saved, status, houseEmit, loop }
+    }
+
+    let house: ReturnType<typeof assemble> | null = null
+    if (!reset) {
+      try {
+        house = assemble()
+      } catch {
+        // A snapshot this code cannot restore must not poison every later call.
+        reset = true
+        state = resetState()
+      }
+    }
+    house ??= assemble()
+    const { saved, status, houseEmit, loop } = house
+    if (reset) houseEmit.emit({ type: "message", role: "agent", text: RESET_MESSAGE })
 
     const held: Held = {
       loop,
-      computer,
+      computer: live,
       state,
       now,
       loadedActivityMs: state.lastActivityMs,
-      get queueRound() {
+      get roundRequested() {
         return flags.queueRound
       },
-      set queueRound(value) {
-        flags.queueRound = value
+      requestRound,
+      armGrace(dueAt) {
+        if (state.graceDueAt !== null && state.graceDueAt >= dueAt) return
+        state.graceDueAt = dueAt
+        flags.graceDelayMs = Math.max(0, dueAt - now)
       },
     }
 
     loop.abortIfQuiet(now)
 
     if (job.inbox) {
+      const reply = (event: unknown) => {
+        outbox.push(event as OutEvent)
+      }
       const ctx: InboundCtx = {
         loop,
-        computer,
-        vault,
+        computer: live,
+        vault: liveVault,
         get house() {
           return state.house
         },
@@ -232,40 +346,72 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         },
         canThink: env.canThink ?? true,
         workStatus: status,
-        reply: (event) => outbox.push(event as OutEvent),
-        broadcast: (event) => outbox.push(event as OutEvent),
+        reply,
+        broadcast: reply,
         touchActivity,
         persist: () => undefined,
       }
-      for (const event of await env.store.drainInbox()) await applyInbound(ctx, event)
+      drained = await env.store.drainInbox()
+      for (const event of drained) {
+        try {
+          // Each call starts detached: the user's input needs the browser connected first.
+          if (loop.driver === "user" && isUserInput(event)) {
+            try {
+              await live.wake()
+            } catch (error) {
+              reply({ type: "message", role: "agent", text: errorText(error, "The computer did not wake.") })
+              continue
+            }
+          }
+          await applyInbound(ctx, event)
+        } catch (error) {
+          reply({ type: "message", role: "agent", text: errorText(error, "That message was not handled.") })
+        }
+      }
     }
 
     await job.body(held)
+    if (job.graceAfter) held.armGrace(state.lastActivityMs + GRACE_MS + 1000)
     await houseEmit.flush()
 
-    const shot = await computer.screenshot().catch(() => Buffer.alloc(0))
+    const shot = await live.screenshot().catch(() => Buffer.alloc(0))
 
     state.loop = loop.snapshot()
     state.status = status.get()
-    state.conversation = latestConversation
+    state.conversation = saved.conversation
     if (flags.queueRound) {
       state.roundId += 1
       state.lastRoundQueuedAt = clock()
     }
-    if (!(await env.store.saveState(state, token))) return "lost"
+    if (!(await env.store.saveState(state, token))) {
+      // Another call owns the house now; what this call drained is still to be done.
+      if (drained.length > 0) await env.store.requeueInbox(drained).catch(() => undefined)
+      return "lost"
+    }
+    committed = true
 
     if (shot.length > 0) {
       const size = jpegSize(shot) ?? { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT }
       await env.store.saveScreen({ image: shot.toString("base64"), width: size.width, height: size.height })
     }
     await env.store.appendEvents(outbox)
-    if (flags.queueRound) outgoing.push({ message: { kind: "round", roundId: state.roundId }, delayMs: 0 })
-    if (job.graceAfter) outgoing.push({ message: { kind: "grace" }, delayMs: GRACE_MS + 1000 })
+    if (flags.queueRound) {
+      outgoing.push({ message: { kind: "round", roundId: state.roundId }, delayMs: flags.roundDelayMs })
+    }
+    if (flags.graceDelayMs !== null) outgoing.push({ message: { kind: "grace" }, delayMs: flags.graceDelayMs })
     outcome = "saved"
+  } catch (error) {
+    if (!committed && drained.length > 0) await env.store.requeueInbox(drained).catch(() => undefined)
+    throw error
   } finally {
-    if (computer) await computer.detach().catch(() => undefined)
-    if (vaultDir) rmSync(vaultDir, { recursive: true, force: true })
+    if (computer) await withTimeout(computer.detach(), DETACH_TIMEOUT_MS)
     await env.store.unlock(token)
+    try {
+      await vault?.whenIdle()
+      if (vaultDir) rmSync(vaultDir, { recursive: true, force: true })
+    } catch {
+      // A leftover temp dir is harmless.
+    }
   }
   for (const { message, delayMs } of outgoing) await env.scheduler.send(message, delayMs)
   return outcome

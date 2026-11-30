@@ -24,6 +24,8 @@ const MISSING_KEY = MISSING_BROWSERBASE_KEY
 /** Opens (or reattaches to) a cloud browser session. `release` ends the session for good. */
 export type SessionPort = {
   open(): Promise<{ browser: Browser; liveView: string; release: () => Promise<void> }>
+  /** End the stored session without connecting to it (a close in a call that never woke). */
+  releaseStored(): Promise<void>
 }
 
 export type CloudDeps = {
@@ -132,6 +134,8 @@ export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise
       await page.setViewportSize({ width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT })
     },
     async close() {
+      // A cloud call that never woke has no release closure; end the stored session, never wake for it.
+      if (!release && deps.session) await deps.session.releaseStored().catch(() => undefined)
       await dropSession()
     },
     async detach() {

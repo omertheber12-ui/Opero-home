@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import type { Browser, BrowserContext, Page } from "playwright-core"
 import { cloudSessionPort } from "../src/cloud/computer.js"
 import { memoryStore } from "../src/cloud/store.js"
 import { FakeComputer } from "../src/computer/computer.js"
-import { openChrome, type SessionPort } from "../src/computer/playwright-computer.js"
+import { openChrome } from "../src/computer/playwright-computer.js"
+import { fakeSessionPort } from "./helpers/cloud-fakes.js"
 
 function fakeApi() {
   const calls: string[] = []
@@ -142,31 +142,24 @@ describe("cloudSessionPort", () => {
   })
 })
 
-function fakeSessionPort() {
-  let opens = 0
-  let releases = 0
-  let closes = 0
-  const port: SessionPort = {
-    async open() {
-      opens += 1
-      const page = {
-        isClosed: () => false,
-        async setViewportSize() { return undefined },
-        url: () => "https://example.com/",
-      } as unknown as Page
-      const context = { pages: () => [page], async newPage() { return page } } as unknown as BrowserContext
-      let connected = true
-      const browser = {
-        isConnected: () => connected,
-        async close() { connected = false; closes += 1 },
-        contexts: () => [context],
-        async newContext() { return context },
-      } as unknown as Browser
-      return { browser, liveView: "https://live", release: async () => { releases += 1 } }
-    },
-  }
-  return { port, opens: () => opens, releases: () => releases, closes: () => closes }
-}
+describe("cloudSessionPort.releaseStored", () => {
+  it("releases and forgets the stored session without connecting", async () => {
+    const store = memoryStore(); const f = fakeApi()
+    await store.set("bb:session", "s1"); await store.set("bb:live", "https://live")
+    const port = cloudSessionPort({ store, api: f.api, connect: async () => { throw new Error("no connect") } })
+    await port.releaseStored()
+    expect(f.calls).toEqual(["release:s1"])
+    expect(await store.get("bb:session")).toBe("")
+    expect(await store.get("bb:live")).toBe("")
+  })
+
+  it("does nothing when no session is stored", async () => {
+    const store = memoryStore(); const f = fakeApi()
+    const port = cloudSessionPort({ store, api: f.api })
+    await port.releaseStored()
+    expect(f.calls).toEqual([])
+  })
+})
 
 describe("openChrome with a session port", () => {
   it("detach drops the connection but keeps the session; the next wake reattaches", async () => {
@@ -189,6 +182,25 @@ describe("openChrome with a session port", () => {
     await computer.wake()
     await computer.close()
     expect(f.releases()).toBe(1)
+    expect(f.storedReleases()).toBe(0)
+  })
+
+  it("close() without a wake releases the stored session and never opens one", async () => {
+    const f = fakeSessionPort()
+    const computer = await openChrome("/tmp/opero-test-unused", { session: f.port })
+    await computer.close()
+    expect(f.storedReleases()).toBe(1)
+    expect(f.opens()).toBe(0)
+  })
+
+  it("close() after a detach releases the session it opened", async () => {
+    const f = fakeSessionPort()
+    const computer = await openChrome("/tmp/opero-test-unused", { session: f.port })
+    await computer.wake()
+    await computer.detach()
+    await computer.close()
+    expect(f.releases()).toBe(1)
+    expect(f.storedReleases()).toBe(0)
   })
 })
 

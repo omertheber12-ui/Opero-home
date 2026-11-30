@@ -43,6 +43,10 @@ export function cloudSessionPort(deps: PortDeps): SessionPort {
   }
 
   return {
+    async releaseStored() {
+      const storedId = (await deps.store.get(SESSION_KEY)) || ""
+      if (storedId) await releaseAndForget(storedId)
+    },
     async open() {
       const storedId = (await deps.store.get(SESSION_KEY)) || ""
       if (storedId) {

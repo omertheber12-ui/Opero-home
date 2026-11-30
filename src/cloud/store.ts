@@ -17,6 +17,10 @@ export type CloudStore = {
   eventsAfter(seq: number): Promise<{ events: StoredEvent[]; latest: number }>
   pushInbox(event: unknown): Promise<void>
   drainInbox(): Promise<unknown[]>
+  /** Put drained events back at the front of the inbox, in their original order. Atomic. */
+  requeueInbox(events: unknown[]): Promise<void>
+  /** Take `name` for `ttlMs` (SET NX PX). True only for the caller that took it. */
+  claim(name: string, ttlMs: number): Promise<boolean>
   lock(ttlMs: number): Promise<string | null>
   unlock(token: string): Promise<void>
   saveScreen(screen: Screen): Promise<void>
@@ -36,6 +40,7 @@ export function memoryStore(): CloudStore {
   let lockUntil = 0
   let screen: (Screen & { seq: number }) | null = null
   const kv = new Map<string, string>()
+  const claims = new Map<string, number>()
   return {
     async loadState<T>() { return (state as T) ?? null },
     async saveState(s, token) {
@@ -50,6 +55,12 @@ export function memoryStore(): CloudStore {
     async eventsAfter(after) { return { events: events.filter((e) => e.seq > after), latest: seq } },
     async pushInbox(e) { inbox.push(structuredClone(e)) },
     async drainInbox() { const out = inbox; inbox = []; return out },
+    async requeueInbox(list) { inbox = [...list.map((e) => structuredClone(e)), ...inbox] },
+    async claim(name, ttlMs) {
+      if ((claims.get(name) ?? 0) > Date.now()) return false
+      claims.set(name, Date.now() + ttlMs)
+      return true
+    },
     async lock(ttlMs) {
       if (lockToken && Date.now() < lockUntil) return null
       lockToken = randomUUID(); lockUntil = Date.now() + ttlMs; return lockToken
@@ -63,6 +74,8 @@ export function memoryStore(): CloudStore {
 }
 
 const UNLOCK_LUA = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end`
+// KEYS: inbox. ARGV: events in order, as JSON. LPUSH in reverse keeps their order at the front.
+const REQUEUE_LUA = `for i = #ARGV, 1, -1 do redis.call("lpush", KEYS[1], ARGV[i]) end return #ARGV`
 const DRAIN_LUA = `local items = redis.call("lrange", KEYS[1], 0, -1) redis.call("del", KEYS[1]) return items`
 // KEYS: lock, state. ARGV: token, state JSON. Writes only for the lock owner.
 const SAVE_STATE_LUA = `if redis.call("get", KEYS[1]) == ARGV[1] then redis.call("set", KEYS[2], ARGV[2]) return 1 else return 0 end`
@@ -123,6 +136,14 @@ export function redisStore(opts: { prefix?: string; redis?: Redis } = {}): Cloud
     async drainInbox() {
       // Results are already auto-parsed by the client; do not parse again.
       return (await redis.eval(DRAIN_LUA, [k("inbox")], [])) as unknown[]
+    },
+    async requeueInbox(list) {
+      if (list.length === 0) return
+      await redis.eval(REQUEUE_LUA, [k("inbox")], list.map((e) => JSON.stringify(e)))
+    },
+    async claim(name, ttlMs) {
+      const ok = await redis.set(k(`claim:${name}`), "1", { nx: true, px: ttlMs })
+      return ok === "OK"
     },
     async lock(ttlMs) {
       const t = randomUUID()

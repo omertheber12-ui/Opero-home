@@ -1,7 +1,7 @@
 import type { Computer } from "../computer/computer.js"
 import { isBotChallenge } from "../computer/challenge.js"
 import { pageReading } from "../computer/snapshot.js"
-import type { StatusBoard, WorkPhase } from "./work-status.js"
+import type { StatusBoard, WorkPhase, WorkStatus } from "./work-status.js"
 import { emptyLoopSnapshot, type LoopSnapshot } from "./loop-state.js"
 import {
   ACTION_WAIT_DEFAULT_MS,
@@ -177,6 +177,11 @@ export class HouseLoop {
    * `pendingLine` for that round instead of starting their own work. Saved in the snapshot.
    */
   private roundScheduled = false
+
+  /** Cloud mode: a round is queued and has not started. Same as `snapshot().roundScheduled`, without the clone. */
+  get roundIsScheduled(): boolean {
+    return this.roundScheduled
+  }
 
   constructor(private readonly deps: Deps) {
     this.level = deps.level
@@ -568,33 +573,40 @@ export class HouseLoop {
     if (!stalled && !board.failedOpen && !board.siteError && !board.budgetUsed) return
     this.reviewing = true
     try {
-      await this.occupy(async () => {
-        let url = ""
-        let pageText = ""
-        try {
-          const snap = await this.deps.computer.snapshot()
-          url = snap.url
-          pageText = snap.text
-        } catch {
-          pageText = ""
-        }
-        const reason = board.budgetUsed ? "budget_exhausted" : board.failedOpen ? "goto_failed" : "strategy_limit"
-        const failure = board.budgetUsed
-          ? BUDGET_EXHAUSTED
-          : board.failedOpen
-            ? COULD_NOT_OPEN(url || "the page", NAVIGATION_FAILED)
-            : board.siteError
-              ? SITE_ERROR_PAGE
-              : STRATEGY_STUCK
-        const rescued = await this.runRescue(reason, url, pageText, failure)
-        if (rescued === "retry" && this.shouldDrive()) {
-          await this.pursue()
-          await this.drain()
-        }
-      })
+      await this.superviseBody(board)
+    } catch (error) {
+      // As step() does: a throw stops the mission rather than the caller.
+      this.block(error instanceof Error ? error.message : MISSION_STOPPED)
     } finally {
       this.reviewing = false
     }
+  }
+
+  private async superviseBody(board: WorkStatus): Promise<void> {
+    await this.occupy(async () => {
+      let url = ""
+      let pageText = ""
+      try {
+        const snap = await this.deps.computer.snapshot()
+        url = snap.url
+        pageText = snap.text
+      } catch {
+        pageText = ""
+      }
+      const reason = board.budgetUsed ? "budget_exhausted" : board.failedOpen ? "goto_failed" : "strategy_limit"
+      const failure = board.budgetUsed
+        ? BUDGET_EXHAUSTED
+        : board.failedOpen
+          ? COULD_NOT_OPEN(url || "the page", NAVIGATION_FAILED)
+          : board.siteError
+            ? SITE_ERROR_PAGE
+            : STRATEGY_STUCK
+      const rescued = await this.runRescue(reason, url, pageText, failure)
+      if (rescued === "retry" && this.shouldDrive()) {
+        await this.pursue()
+        await this.drain()
+      }
+    })
   }
 
   editEnd(end: string): void {
