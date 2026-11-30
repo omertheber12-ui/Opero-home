@@ -107,6 +107,7 @@ export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise
       if (deps.session) {
         // The port decides whether the stored session can be reused; do not release it here.
         await dropConnection()
+        release = null
         const opened = await deps.session.open()
         browser = opened.browser
         release = opened.release
@@ -135,6 +136,9 @@ export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise
     },
     async detach() {
       // End of a cloud round: drop the CDP connection, keep the Browserbase session alive.
+      // The caller must await any in-flight action first; detaching mid-action breaks it.
+      // liveViewUrl is kept on purpose: the session, and so its live view, is still alive.
+      // `release` is kept too, so close() after detach() still ends the session.
       await dropConnection()
     },
     async screenshot() {

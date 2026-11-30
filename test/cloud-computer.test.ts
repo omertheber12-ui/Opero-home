@@ -8,14 +8,24 @@ import { openChrome, type SessionPort } from "../src/computer/playwright-compute
 function fakeApi() {
   const calls: string[] = []
   let status = "RUNNING"
+  let statuses: string[] = []
+  let retrieveFails = false
+  let connectUrl = "wss://again"
   return {
     calls,
     setStatus: (s: string) => { status = s },
+    setStatuses: (list: string[]) => { statuses = [...list] },
+    failRetrieve: () => { retrieveFails = true },
+    setConnectUrl: (u: string) => { connectUrl = u },
     api: {
       async createContext() { calls.push("createContext"); return { id: "ctx1" } },
       async createSession() { calls.push("createSession"); return { id: "s1", connectUrl: "wss://new" } },
-      async retrieve(id: string) { calls.push(`retrieve:${id}`); return { id, status, connectUrl: "wss://again" } },
-      async liveView() { return "https://live" },
+      async retrieve(id: string) {
+        calls.push(`retrieve:${id}`)
+        if (retrieveFails) throw new Error("network down")
+        return { id, status: statuses.shift() ?? status, connectUrl }
+      },
+      async liveView(id: string) { calls.push(`liveView:${id}`); return "https://live" },
       async release(id: string) { calls.push(`release:${id}`) },
     },
   }
@@ -27,7 +37,7 @@ describe("cloudSessionPort", () => {
     const store = memoryStore(); const f = fakeApi()
     const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
     const opened = await port.open()
-    expect(f.calls).toEqual(["createContext", "createSession"])
+    expect(f.calls).toEqual(["createContext", "createSession", "liveView:s1"])
     expect(await store.get("bb:session")).toBe("s1")
     expect(await store.get("bb:context")).toBe("ctx1")
     expect(opened.liveView).toBe("https://live")
@@ -49,8 +59,76 @@ describe("cloudSessionPort", () => {
     await store.set("bb:session", "old"); await store.set("bb:context", "ctx1")
     const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
     await port.open()
-    expect(f.calls).toEqual(["retrieve:old", "createSession"])
+    expect(f.calls).toEqual(["retrieve:old", "createSession", "liveView:s1"])
     expect(await store.get("bb:session")).toBe("s1")
+  })
+
+  it("creates a new session when retrieve fails", async () => {
+    const store = memoryStore(); const f = fakeApi(); f.failRetrieve()
+    await store.set("bb:session", "old"); await store.set("bb:context", "ctx1")
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u), wait: async () => undefined })
+    await port.open()
+    expect(f.calls).toContain("createSession")
+    expect(await store.get("bb:session")).toBe("s1")
+  })
+
+  it("waits for a PENDING session to become RUNNING and reattaches", async () => {
+    const store = memoryStore(); const f = fakeApi(); f.setStatuses(["PENDING", "PENDING", "RUNNING"])
+    await store.set("bb:session", "s0"); await store.set("bb:context", "ctx1"); await store.set("bb:live", "https://live")
+    const waits: number[] = []
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u), wait: async (ms) => { waits.push(ms) } })
+    await port.open()
+    expect(f.calls).toEqual(["retrieve:s0", "retrieve:s0", "retrieve:s0"])
+    expect(waits).toEqual([500, 500])
+    expect(await store.get("bb:session")).toBe("s0")
+  })
+
+  it("releases a session that stays PENDING, then replaces it", async () => {
+    const store = memoryStore(); const f = fakeApi(); f.setStatus("PENDING")
+    await store.set("bb:session", "s0"); await store.set("bb:context", "ctx1")
+    const waits: number[] = []
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u), wait: async (ms) => { waits.push(ms) } })
+    await port.open()
+    expect(f.calls).toEqual(["retrieve:s0", "retrieve:s0", "retrieve:s0", "retrieve:s0", "release:s0", "createSession", "liveView:s1"])
+    expect(waits).toEqual([500, 500, 500])
+    expect(await store.get("bb:session")).toBe("s1")
+  })
+
+  it("releases a RUNNING session without a connect url before replacing it", async () => {
+    const store = memoryStore(); const f = fakeApi(); f.setConnectUrl("")
+    await store.set("bb:session", "s0"); await store.set("bb:context", "ctx1")
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
+    await port.open()
+    expect(f.calls).toEqual(["retrieve:s0", "release:s0", "createSession", "liveView:s1"])
+  })
+
+  it("does not release an ended session before replacing it", async () => {
+    const store = memoryStore(); const f = fakeApi(); f.setStatus("COMPLETED")
+    await store.set("bb:session", "s0"); await store.set("bb:context", "ctx1")
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
+    await port.open()
+    expect(f.calls).not.toContain("release:s0")
+  })
+
+  it("fetches and stores the live view on reattach when none is stored", async () => {
+    const store = memoryStore(); const f = fakeApi()
+    await store.set("bb:session", "s0"); await store.set("bb:context", "ctx1")
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
+    const opened = await port.open()
+    expect(f.calls).toEqual(["retrieve:s0", "liveView:s0"])
+    expect(opened.liveView).toBe("https://live")
+    expect(await store.get("bb:live")).toBe("https://live")
+  })
+
+  it("an old release does not clear a newer stored session", async () => {
+    const store = memoryStore(); const f = fakeApi()
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
+    const opened = await port.open()
+    await store.set("bb:session", "s2"); await store.set("bb:live", "https://live2")
+    await opened.release()
+    expect(f.calls.at(-1)).toBe("release:s1")
+    expect(await store.get("bb:session")).toBe("s2")
+    expect(await store.get("bb:live")).toBe("https://live2")
   })
 
   it("release() releases and forgets the stored session", async () => {
