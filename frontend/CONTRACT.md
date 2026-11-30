@@ -49,12 +49,12 @@ The messages in this file are identical on both transports. Only the carrier cha
 - **WebSocket** (local house): the access code goes as subprotocol `["opero-access", code]`; a bad code is refused with close code `4401`.
 - **HTTP** (Vercel house, base URL `/api`):
   - `POST /api/send`: one page → house message as the JSON body. `202` accepted, `400` unknown message, `401` bad or missing code, `413` over 64 KB, `503` house not configured.
-  - `GET /api/events?after=<seq>`: returns `{ events: [{ seq, event }], latest, screen?, hello? }`.
-    - `hello` (only when `after=0`) is the list of messages the socket sends on connect.
+  - `GET /api/events?after=<seq>[&hello=1]`: returns `{ events: [{ seq, event }], latest, workStatus, screen?, hello? }`.
+    - `hello` (only with `hello=1`) is the list of messages the socket sends on connect. With `hello=1`, `events` is empty and `latest` is the seq the hello snapshot matches; the page continues from it.
+    - Without `hello=1`, `events` are those after `after` (also for `after=0`), and `latest` is the newest seq.
     - `screen` is the newest `screen` message, when it is newer than `after`.
     - `workStatus` is the current `work_status.status` (`object | null`). Over HTTP the page reads it from here instead of sending `work_status`; the house ignores a posted `work_status`.
-    - With `after=0` the `events` list is empty; `hello` carries the snapshot, and the page continues from `latest`.
-    - If `latest < after`, the house was reset: the page starts again from `after=0`.
+    - If `latest < after`, the house was reset: the page asks for hello again and continues from there.
   - `GET /api/health`: open, no code needed.
   - The access code goes in `Authorization: Bearer <code>`. Never in the URL.
   - A `401` is shown to the page as `onClose({ code: 4401 })`, so the access card works the same on both transports.
