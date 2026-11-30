@@ -521,6 +521,8 @@
         color: var(--navy);
         font-size: 14px;
         font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
       }
       .lang-btn:hover { background: var(--surface-2); }
       .vault-btn { display: inline-flex; align-items: center; gap: 6px; }
@@ -1013,18 +1015,59 @@
       .key-msg { margin-top: 12px; min-height: 1.3em; font-size: 14px; color: var(--text-2); }
       .key-msg.err { color: var(--red-text); }
       .key-msg.ok { color: var(--teal-dark); }
-      .vault-list { display: grid; gap: 8px; margin-top: 14px; max-height: 220px; overflow: auto; }
-      .vault-item {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 8px 8px 8px 16px;
-        border-radius: 16px;
-        border: 1px solid var(--border);
-      }
-      .vault-item span { font-weight: 600; overflow-wrap: anywhere; }
-      .vault-empty { margin: 12px 0 0; color: var(--text-2); font-size: 14px; }
+      .field-rows { display: grid; gap: 8px; }
+      .field-row { display: flex; gap: 8px; align-items: center; }
+      .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 13px; font-weight: 600; }
+      .field-row .f-value-wrap { position: relative; flex: 1; min-width: 0; }
+      .field-row input { width: 100%; height: 44px; border: 1px solid var(--border-strong); border-radius: 12px; padding-inline: 12px; background: var(--surface); }
+      .field-row .f-value-wrap input { padding-inline-end: 44px; }
+      .field-row .f-eye { position: absolute; inset-inline-end: 4px; inset-block-start: 4px; width: 36px; height: 36px; border: 0; background: none; color: var(--text-2); }
+      .field-row .f-remove { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--navy); }
+      .field-row .f-remove:disabled { color: var(--text-3); background: var(--surface-2); }
+      .add-field { align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px dashed var(--border-strong); background: none; color: var(--navy); font-weight: 600; }
+      .secure-note { display: flex; gap: 8px; align-items: flex-start; color: var(--text-2); font-size: 13px; }
+      .signin-card { align-self: stretch; display: grid; gap: 16px; padding: 20px; background: var(--surface); border: 1.5px solid var(--navy); border-radius: 20px; box-shadow: 0 8px 24px rgba(41, 55, 84, 0.08); }
+      .signin-head { display: flex; gap: 12px; align-items: center; }
+      .signin-head .tile { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--teal-tint, #E6F9F7); color: var(--navy); }
+      .signin-head h3 { margin: 0; font-size: 15px; }
+      .signin-head p { margin: 0; color: var(--text-2); font-size: 13px; }
+      .used-for { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+      .used-for b { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); margin-block-end: 2px; }
+      .signin-row { align-self: stretch; display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+      .signin-row.skipped { border-style: dashed; background: none; }
+      .signin-row .grow { flex: 1; min-width: 0; }
+      .signin-row small { display: block; color: var(--text-2); }
+
+      .vault-page { overflow-y: auto; min-height: 0; }
+      .vault-inner { max-width: 960px; margin: 0 auto; padding: 48px 24px; display: grid; gap: 28px; }
+      .trust-band { background: var(--navy); color: #fff; border-radius: 24px; padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+      .trust-band p { color: #C9D2E3; margin: 4px 0 0; }
+      .trust-band strong { font-size: 16px; }
+      .search-pill { display: block; }
+      .search-pill input { width: 100%; height: 48px; border-radius: 999px; border: 1px solid var(--border-strong); padding-inline: 20px; background: var(--surface); }
+      .vault-msg { min-height: 1.3em; font-size: 14px; color: var(--text-2); }
+      .vault-msg.ok { color: var(--teal-dark); }
+      .vault-msg.err { color: var(--red-text); }
+      .vault-entries { display: grid; gap: 16px; }
+      .entry { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; display: grid; gap: 14px; }
+      .entry.editing { border: 1.5px solid var(--navy); }
+      .entry h2 { margin: 0; font-size: 22px; }
+      .entry-top { display: flex; gap: 12px; align-items: center; }
+      .entry-top .grow { flex: 1; min-width: 0; }
+      .entry-top small { color: var(--text-2); }
+      .entry-tile { width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-weight: 700; }
+      .entry-strip { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+      .entry dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; margin: 0; }
+      .entry dt { color: var(--text-2); }
+      .entry dd { margin: 0; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+      .entry .f-eye { position: static; width: 36px; height: 36px; border: 0; background: none; color: var(--text-2); flex-shrink: 0; }
+      .entry .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .entry .row input { flex: 1 1 200px; width: auto; min-width: 0; }
+      .entry .secure-note { flex: 1 1 180px; margin: 0; }
+      .confirm-strip { background: #FCE8E6; color: #8C1D18; border-radius: 12px; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .btn.danger { background: #B3261E; color: #fff; border-color: #B3261E; }
+      .btn.danger:hover { background: #8C1D18; color: #fff; }
+      .btn.icon { width: 44px; min-width: 44px; padding: 0; }
 
       /* Responsive */
       @media (max-width: 1180px) {
@@ -1052,6 +1095,8 @@
         }
         .home { overflow: visible; }
         .home-inner { padding: 40px 16px 64px; }
+        .vault-page { overflow: visible; }
+        .entry dl { grid-template-columns: 1fr; }
         .full-body { padding: 16px; }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -1101,7 +1146,7 @@
         </nav>
         <div class="top-end">
           <div class="sr-only" id="conn-pill" role="status"><span class="dot"></span><span id="conn-text">Offline</span></div>
-          <button class="lang-btn vault-btn" id="vault-open" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="vault-open-text">Vault</span></button>
+          <a class="lang-btn vault-btn" id="vault-open" href="#vault"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="vault-open-text">Vault</span></a>
           <button class="lang-btn" id="lang-toggle" type="button" lang="he">עברית</button>
           <button class="avatar" id="settings-open" type="button" aria-expanded="false" aria-controls="settings-pop" data-l-aria="settings" aria-label="Settings">
             <span id="avatar-initial" aria-hidden="true">O</span>
@@ -1163,6 +1208,26 @@
               <div class="card-body"><h2 data-l="food">Food planning</h2><p data-l="foodBody"></p></div>
             </div>
           </div>
+        </div>
+      </main>
+
+      <main class="vault-page" id="view-vault" hidden>
+        <div class="vault-inner">
+          <div class="title-row">
+            <div>
+              <h1 id="vault-title" data-l="vaultTitle">Vault</h1>
+              <p class="muted" data-l="vaultSubline">The sign-in details your agents use on your behalf.</p>
+            </div>
+            <button class="btn primary" id="vault-add" type="button" data-l="addLogin">Add login</button>
+          </div>
+          <section class="trust-band" aria-label="Vault">
+            <div><strong data-l="trustEncrypted">Encrypted</strong><p data-l="trustEncryptedBody"></p></div>
+            <div><strong data-l="trustOneSite">One site each</strong><p data-l="trustOneSiteBody"></p></div>
+            <div><strong data-l="trustLogged">Every use logged</strong><p data-l="trustLoggedBody"></p></div>
+          </section>
+          <label class="search-pill"><span class="sr-only" data-l="vaultSearch">Search</span><input id="vault-search" type="search" /></label>
+          <div class="vault-msg" id="vault-msg" role="status"></div>
+          <div class="vault-entries" id="vault-entries"></div>
         </div>
       </main>
 
@@ -1373,23 +1438,6 @@
       </div>
     </div>
 
-    <div class="overlay hidden" id="vault-overlay" aria-hidden="true">
-      <div class="key-card" role="dialog" aria-labelledby="vault-title">
-        <h2 id="vault-title">Vault</h2>
-        <p id="vault-body">Save a detail by the case it fits. Opero types it into the page and never puts the value in chat.</p>
-        <div class="stack">
-          <input id="vault-description" autocomplete="off" spellcheck="false" placeholder="What it is for" />
-          <input id="vault-value" type="password" autocomplete="off" spellcheck="false" placeholder="Secret" />
-          <div class="row">
-            <button class="btn primary" id="vault-save" type="button">Save</button>
-            <button class="btn" id="vault-close" type="button">Close</button>
-          </div>
-        </div>
-        <div class="key-msg" id="vault-msg" role="status"></div>
-        <div class="vault-list" id="vault-list"></div>
-      </div>
-    </div>
-
     <script type="module">
       import { labels as labelMap } from "./labels.js"
       import { mapPictureClick as mapClick } from "./pointer.js"
@@ -1408,11 +1456,6 @@
       const keyOverlay = $("#key-overlay")
       const keyInput = $("#key-input")
       const keyMsg = $("#key-msg")
-      const vaultOverlay = $("#vault-overlay")
-      const vaultList = $("#vault-list")
-      const vaultDescription = $("#vault-description")
-      const vaultValue = $("#vault-value")
-      const vaultMsg = $("#vault-msg")
       const connPill = $("#conn-pill")
       const connText = $("#conn-text")
       const missionPill = $("#mission-pill")
@@ -1439,6 +1482,8 @@
       let language = "en"
       let hasScreen = false
       let vaultItems = []
+      let vaultEditing = null
+      const revealWaiters = new Map()
       let insurance = null
       let plan = null
       let pending = null
@@ -1513,9 +1558,9 @@
           clearThinking()
           add("agent", message.question)
           pending = { question: message.question, reason: message.reason }
-          if (message.reason === "secret") addVaultAction(message.question)
           setMissionStatus("waiting_on_user")
         }
+        if (message.type === "credential_request") showCredentialCard(message.request)
         if (message.type === "status") setMissionStatus(message.status)
         if (message.type === "plan") showPlan(message.mission)
         if (message.type === "screen") {
@@ -1533,16 +1578,21 @@
           updateDriverUi()
         }
         if (message.type === "vault") {
-          vaultItems = Array.isArray(message.items) ? message.items : []
+          vaultItems = Array.isArray(message.items) ? message.items.filter((item) => item && typeof item === "object") : []
           renderVault()
         }
         if (message.type === "vault_result") {
-          vaultMsg.className = "key-msg " + (message.ok ? "ok" : "err")
-          vaultMsg.textContent = message.message || ""
-          if (message.ok) {
-            vaultDescription.value = ""
-            vaultValue.value = ""
+          const vaultMsg = $("#vault-msg")
+          if (vaultMsg) {
+            vaultMsg.className = "vault-msg " + (message.ok ? "ok" : "err")
+            vaultMsg.textContent = message.message || ""
           }
+          if (message.ok) { vaultEditing = null; vaultPrefill = null; renderVault() }
+        }
+        if (message.type === "vault_reveal") {
+          const done = revealWaiters.get(message.id + "/" + message.fieldId)
+          revealWaiters.delete(message.id + "/" + message.fieldId)
+          if (done) done(message.value)
         }
         if (message.type === "work_status") showWork(message.status)
       })
@@ -1644,32 +1694,8 @@
       keyInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") $("#key-save").click()
       })
-      function openVault(description) {
-        closeSettings()
-        vaultOverlay.classList.remove("hidden")
-        vaultOverlay.setAttribute("aria-hidden", "false")
-        vaultMsg.textContent = ""
-        send({ type: "vault_list" })
-        if (description) {
-          vaultDescription.value = description
-          vaultValue.focus()
-        } else vaultDescription.focus()
-      }
-      $("#vault-open").addEventListener("click", () => openVault())
-      $("#vault-close").addEventListener("click", () => {
-        vaultOverlay.classList.add("hidden")
-        vaultOverlay.setAttribute("aria-hidden", "true")
-      })
-      $("#vault-save").addEventListener("click", () => {
-        send({
-          type: "vault_save",
-          description: vaultDescription.value.trim(),
-          value: vaultValue.value,
-        })
-      })
-      vaultOverlay.addEventListener("click", (event) => {
-        if (event.target === vaultOverlay) $("#vault-close").click()
-      })
+      $("#vault-add").addEventListener("click", () => { vaultEditing = "new"; renderVault() })
+      $("#vault-search").addEventListener("input", renderVault)
       screen.addEventListener("click", (event) => {
         if (driver !== "user") return
         const point = mapPictureClick(event.clientX, event.clientY)
@@ -1780,30 +1806,39 @@
         if (refocus) settingsOpen.focus()
       }
 
-      // Views: #intro, #home, and the house agent (default)
+      // Views: #intro, #home, #vault, and the house agent (default)
       let currentView = "house"
       let lastHash = ""
       function route() {
         const hash = location.hash
         if (hash === "#intro" && lastHash && lastHash !== "#intro") setIntroTarget(lastHash)
         lastHash = hash
-        const view = hash === "#intro" ? "intro" : hash === "#home" ? "home" : hash === "#insurance" ? "insurance" : "house"
+        const view = hash === "#intro" ? "intro" : hash === "#home" ? "home" : hash === "#vault" ? "vault" : hash === "#insurance" ? "insurance" : "house"
         currentView = view
         const workspace = view === "house" || view === "insurance"
         $("#view-intro").hidden = view !== "intro"
         $("#app").hidden = view === "intro"
         $("#view-home").hidden = view !== "home"
         $("#view-house").hidden = !workspace
+        $("#view-vault").hidden = view !== "vault"
         $("#results-house").hidden = view !== "house"
         $("#results-insurance").hidden = view !== "insurance"
         $("#switcher").hidden = view !== "home"
-        $("#crumb").hidden = !workspace
+        $("#crumb").hidden = !(workspace || view === "vault")
+        $("#subtitle").textContent = view === "vault" ? labels.vault : labels.subtitle
+        if (view === "vault") $("#vault-open").setAttribute("aria-current", "page")
+        else $("#vault-open").removeAttribute("aria-current")
         dock.hidden = !workspace || !panel.hidden
         updateAgentContext()
         if (view === "insurance") renderInsurance()
         if (view === "intro") startIntro()
         else stopIntro()
         if (view === "home") renderHome()
+        if (view === "vault") {
+          if (vaultPrefill) vaultEditing = "new"
+          renderVault()
+          send({ type: "vault_list" })
+        }
       }
       window.addEventListener("hashchange", route)
 
@@ -2189,36 +2224,184 @@
         $("#thinking")?.remove()
       }
 
+      const EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+      const SHIELD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>'
+
+      /** Editable rows of { id?, label, secret, value? }. onReveal(fieldId) fills a saved secret on demand. */
+      function fieldRows(initial, { nameWidth = 112, onReveal } = {}) {
+        const wrap = document.createElement("div")
+        wrap.className = "field-rows"
+        const list = document.createElement("div")
+        list.className = "field-rows"
+        const addButton = document.createElement("button")
+        addButton.type = "button"
+        addButton.className = "add-field"
+        addButton.textContent = "+ " + labels.addField
+        const sync = () => {
+          const rows = list.querySelectorAll(".field-row")
+          rows.forEach((row) => { row.querySelector(".f-remove").disabled = rows.length === 1 })
+        }
+        const addRow = (field) => {
+          const row = document.createElement("div")
+          row.className = "field-row"
+          if (field.id) row.dataset.id = field.id
+          row.dataset.secret = field.secret ? "1" : "0"
+          const name = document.createElement("input")
+          name.className = "f-name"
+          name.style.width = nameWidth + "px"
+          name.value = field.label || ""
+          name.setAttribute("aria-label", labels.fieldName)
+          const valueWrap = document.createElement("div")
+          valueWrap.className = "f-value-wrap"
+          const value = document.createElement("input")
+          value.type = field.secret ? "password" : "text"
+          value.autocomplete = "off"
+          value.spellcheck = false
+          value.value = field.value || ""
+          if (field.id && field.secret && !field.value) value.placeholder = "••••••••••"
+          value.setAttribute("aria-label", (field.label || labels.fieldValue))
+          name.addEventListener("input", () => value.setAttribute("aria-label", name.value || labels.fieldValue))
+          valueWrap.append(value)
+          if (field.secret) {
+            const eye = document.createElement("button")
+            eye.type = "button"
+            eye.className = "f-eye"
+            eye.innerHTML = EYE
+            eye.setAttribute("aria-label", labels.showValue)
+            eye.addEventListener("click", () => {
+              const showing = value.type === "text"
+              if (!showing && !value.value && field.id && onReveal) onReveal(field.id, (revealed) => { value.value = revealed })
+              value.type = showing ? "password" : "text"
+              eye.setAttribute("aria-label", showing ? labels.showValue : labels.hideValue)
+            })
+            valueWrap.append(eye)
+          }
+          const remove = document.createElement("button")
+          remove.type = "button"
+          remove.className = "f-remove"
+          remove.textContent = "−"
+          remove.setAttribute("aria-label", labels.removeField)
+          remove.addEventListener("click", () => { row.remove(); sync() })
+          row.append(name, valueWrap, remove)
+          list.append(row)
+          sync()
+          return row
+        }
+        for (const field of initial.length ? initial : [{ label: "", secret: false }]) addRow(field)
+        addButton.addEventListener("click", () => addRow({ label: "", secret: false }).querySelector(".f-name").focus())
+        wrap.append(list, addButton)
+        return {
+          element: wrap,
+          read: () => [...list.querySelectorAll(".field-row")].map((row) => {
+            const inputs = row.querySelectorAll("input")
+            const out = { label: inputs[0].value.trim(), secret: row.dataset.secret === "1" || inputs[1].type === "password" }
+            if (row.dataset.id) out.id = row.dataset.id
+            if (inputs[1].value !== "") out.value = inputs[1].value
+            return out
+          }).filter((field) => field.label),
+          firstEmpty: () => [...list.querySelectorAll("input")].find((input) => !input.value && !input.placeholder),
+        }
+      }
+
+      let credentialCard = null
+      let vaultPrefill = null
+      const LOCK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+
+      function showCredentialCard(request) {
+        if (credentialCard) credentialCard.remove()
+        credentialCard = null
+        if (!request) return
+        const form = document.createElement("form")
+        form.className = "signin-card"
+        form.dataset.requestId = request.id
+        const head = document.createElement("div")
+        head.className = "signin-head"
+        head.innerHTML = '<span class="tile">' + LOCK + "</span>"
+        const titles = document.createElement("div")
+        const h = document.createElement("h3")
+        h.textContent = fill(labels.signInTitle, { site: request.site })
+        const sub = document.createElement("p")
+        sub.textContent = request.domain + (request.portal ? " · " + request.portal : "")
+        titles.append(h, sub)
+        head.append(titles)
+        const usedFor = document.createElement("div")
+        usedFor.className = "used-for"
+        const usedLabel = document.createElement("b")
+        usedLabel.textContent = labels.usedFor
+        usedFor.append(usedLabel, document.createTextNode(request.purpose))
+        const rows = fieldRows(request.fields)
+        const note = document.createElement("p")
+        note.className = "secure-note"
+        note.innerHTML = SHIELD
+        note.append(document.createTextNode(fill(labels.signInSecurity, { domain: request.domain })))
+        const actions = document.createElement("div")
+        actions.className = "row"
+        const save = document.createElement("button")
+        save.type = "submit"
+        save.className = "btn primary"
+        save.textContent = labels.saveToVault
+        const skip = document.createElement("button")
+        skip.type = "button"
+        skip.className = "btn"
+        skip.textContent = labels.notNow
+        actions.append(save, skip)
+        form.append(head, usedFor, rows.element, note, actions)
+        form.addEventListener("submit", (event) => {
+          event.preventDefault()
+          const fields = rows.read().filter((field) => field.value)
+          if (fields.length === 0) { (rows.firstEmpty() || form.querySelector("input")).focus(); return }
+          send({ type: "credential_save", requestId: request.id, fields })
+          collapseCredential(form, "saved", request, fields.length)
+        })
+        skip.addEventListener("click", () => {
+          send({ type: "credential_skip", requestId: request.id })
+          collapseCredential(form, "skipped", request, 0)
+        })
+        thread.append(form)
+        thread.scrollTop = thread.scrollHeight
+        credentialCard = form
+        $("#panel-status").textContent = labels.waitingSignIn
+        if (panel.hidden) setPanel(true)
+        selectTab("chat")
+        ;(rows.firstEmpty() || form.querySelector("input")).focus()
+      }
+
+      function collapseCredential(form, state, request, count) {
+        const row = document.createElement("div")
+        row.className = "signin-row" + (state === "skipped" ? " skipped" : "")
+        const grow = document.createElement("div")
+        grow.className = "grow"
+        const strong = document.createElement("strong")
+        strong.textContent = state === "saved" ? labels.savedToVault : labels.signInSkipped
+        grow.append(strong)
+        if (state === "saved") {
+          const small = document.createElement("small")
+          small.textContent = request.site + " · " + count
+          grow.append(small)
+        }
+        const action = document.createElement("a")
+        action.className = "btn"
+        action.href = "#vault"
+        action.textContent = state === "saved" ? labels.editInVault : labels.addDetails
+        if (state === "skipped") {
+          action.addEventListener("click", () => {
+            vaultPrefill = { name: request.site, website: request.domain, fields: request.fields }
+          })
+        }
+        row.append(grow, action)
+        form.replaceWith(row)
+        if (credentialCard === form) credentialCard = null
+      }
+
+      function fill(template, values) {
+        return Object.entries(values).reduce((text, [key, value]) => text.split("{" + key + "}").join(value), template || "")
+      }
+
       function add(role, text) {
         const row = document.createElement("div")
         row.className = "msg " + role
         row.textContent = text
         thread.append(row)
-        thread.scrollTop = thread.scrollHeight
-      }
-
-      /** The house asks "I don't have one saved detail for X." when the vault lacks a detail. */
-      function missingDetail(question) {
-        const prefix = "I don't have one saved detail for "
-        return question.startsWith(prefix) ? question.slice(prefix.length).replace(/\.$/, "") : ""
-      }
-
-      function vaultButton(question, primary) {
-        const button = document.createElement("button")
-        button.type = "button"
-        button.className = primary ? "btn primary" : "btn"
-        button.textContent = labels.vaultAdd
-        button.addEventListener("click", () => openVault(missingDetail(question)))
-        return button
-      }
-
-      function addVaultAction(question) {
-        const hint = document.createElement("div")
-        hint.className = "msg agent"
-        hint.textContent = labels.vaultNeeded
-        const button = vaultButton(question, true)
-        button.classList.add("msg-action")
-        thread.append(hint, button)
         thread.scrollTop = thread.scrollHeight
       }
 
@@ -2383,11 +2566,6 @@
         const title = document.createElement("h3")
         title.textContent = pending.question
         card.append(title)
-        if (pending.reason === "secret") {
-          const reason = document.createElement("p")
-          reason.textContent = labels.vaultNeeded
-          card.append(reason)
-        }
         const row = document.createElement("div")
         row.className = "row"
         const reply = document.createElement("button")
@@ -2405,7 +2583,6 @@
         watch.textContent = labels.watch
         watch.addEventListener("click", (event) => openFull(event.currentTarget))
         row.append(reply, watch)
-        if (pending.reason === "secret") row.prepend(vaultButton(pending.question, true))
         card.append(row)
         box.append(card)
       }
@@ -2448,28 +2625,146 @@
         updateAgentStatus()
       }
 
+      function revealField(id, fieldId, done) {
+        revealWaiters.set(id + "/" + fieldId, done)
+        send({ type: "vault_reveal", id, fieldId })
+      }
+
       function renderVault() {
-        vaultList.replaceChildren()
-        if (vaultItems.length === 0) {
+        const box = $("#vault-entries")
+        const search = $("#vault-search")
+        if (!box || !search) return
+        box.replaceChildren()
+        const query = search.value.trim().toLowerCase()
+        if (vaultEditing === "new") box.append(entryEditor(vaultPrefill || { name: "", website: "", fields: [{ label: "", secret: false }] }, true))
+        const shown = vaultItems.filter((item) => !query || String(item.name || "").toLowerCase().includes(query) || String(item.website || "").toLowerCase().includes(query))
+        if (shown.length === 0 && vaultEditing !== "new") {
           const empty = document.createElement("p")
-          empty.className = "vault-empty"
-          empty.textContent = labels.vaultEmpty || "No saved details yet"
-          vaultList.append(empty)
-          return
+          empty.className = "muted"
+          empty.textContent = labels.vaultEmpty
+          box.append(empty)
         }
-        for (const description of vaultItems) {
-          const row = document.createElement("div")
-          row.className = "vault-item"
-          const name = document.createElement("span")
-          name.textContent = description
-          const remove = document.createElement("button")
-          remove.type = "button"
-          remove.className = "btn"
-          remove.textContent = labels.vaultRemove || "Remove"
-          remove.addEventListener("click", () => send({ type: "vault_remove", description }))
-          row.append(name, remove)
-          vaultList.append(row)
+        for (const item of shown) box.append(vaultEditing === item.id ? entryEditor(item, false) : entryView(item))
+      }
+
+      function entryView(item) {
+        const card = document.createElement("article")
+        card.className = "entry"
+        const top = document.createElement("div")
+        top.className = "entry-top"
+        const tile = document.createElement("span")
+        tile.className = "entry-tile"
+        tile.textContent = (item.name || "?").slice(0, 1).toUpperCase()
+        const names = document.createElement("div")
+        names.className = "grow"
+        const name = document.createElement("strong")
+        name.textContent = item.name
+        const site = document.createElement("small")
+        site.textContent = item.website
+        names.append(name, document.createElement("br"), site)
+        const edit = document.createElement("button")
+        edit.type = "button"
+        edit.className = "btn"
+        edit.textContent = labels.edit
+        edit.addEventListener("click", () => { vaultEditing = item.id; renderVault() })
+        const trash = document.createElement("button")
+        trash.type = "button"
+        trash.className = "btn icon"
+        trash.setAttribute("aria-label", labels.deleteLogin)
+        trash.textContent = "🗑"
+        top.append(tile, names, edit, trash)
+        card.append(top)
+        if (item.purpose || item.usedBy) {
+          const strip = document.createElement("div")
+          strip.className = "entry-strip"
+          if (item.purpose) strip.append(Object.assign(document.createElement("span"), { textContent: labels.usedFor + ": " + item.purpose }))
+          if (item.usedBy) strip.append(Object.assign(document.createElement("span"), { textContent: fill(labels.usedBy, { agent: item.usedBy }) }))
+          card.append(strip)
         }
+        const dl = document.createElement("dl")
+        for (const field of item.fields || []) {
+          const dt = document.createElement("dt")
+          dt.textContent = field.label
+          const dd = document.createElement("dd")
+          if (field.secret) {
+            const value = document.createElement("span")
+            value.textContent = "••••••••••"
+            const eye = document.createElement("button")
+            eye.type = "button"
+            eye.className = "f-eye"
+            eye.innerHTML = EYE
+            eye.setAttribute("aria-label", labels.showValue)
+            let shown = false
+            eye.addEventListener("click", () => {
+              if (shown) { value.textContent = "••••••••••"; shown = false; eye.setAttribute("aria-label", labels.showValue); return }
+              revealField(item.id, field.id, (revealed) => { value.textContent = revealed; shown = true; eye.setAttribute("aria-label", labels.hideValue) })
+            })
+            dd.append(value, eye)
+          } else dd.textContent = field.value || ""
+          dl.append(dt, dd)
+        }
+        card.append(dl)
+        const foot = document.createElement("small")
+        foot.className = "muted"
+        foot.textContent = item.lastUsedAt
+          ? fill(labels.lastUsed, { when: new Date(item.lastUsedAt).toLocaleString(language === "he" ? "he-IL" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) })
+          : labels.neverUsed
+        card.append(foot)
+        trash.addEventListener("click", () => {
+          if (card.querySelector(".confirm-strip")) return
+          const strip = document.createElement("div")
+          strip.className = "confirm-strip"
+          strip.append(document.createTextNode(fill(labels.deleteConfirm, { agent: item.usedBy || "Opero" })))
+          const yes = document.createElement("button")
+          yes.type = "button"
+          yes.className = "btn danger"
+          yes.textContent = labels.deleteLogin
+          yes.addEventListener("click", () => send({ type: "vault_delete", id: item.id }))
+          const no = document.createElement("button")
+          no.type = "button"
+          no.className = "btn"
+          no.textContent = labels.keep
+          no.addEventListener("click", () => strip.remove())
+          strip.append(yes, no)
+          card.append(strip)
+        })
+        return card
+      }
+
+      function entryEditor(item, isNew) {
+        const card = document.createElement("form")
+        card.className = "entry editing"
+        const title = document.createElement("h2")
+        title.textContent = isNew ? labels.newLogin : item.name
+        const pair = document.createElement("div")
+        pair.className = "row"
+        const nameInput = Object.assign(document.createElement("input"), { value: item.name || "" })
+        nameInput.setAttribute("aria-label", labels.loginName)
+        nameInput.placeholder = labels.loginName
+        const siteInput = Object.assign(document.createElement("input"), { value: item.website || "" })
+        siteInput.setAttribute("aria-label", labels.loginWebsite)
+        siteInput.placeholder = labels.loginWebsite
+        pair.append(nameInput, siteInput)
+        const fieldsLabel = document.createElement("strong")
+        fieldsLabel.textContent = labels.fields
+        const rows = fieldRows(item.fields || [], { nameWidth: 170, onReveal: (fieldId, done) => revealField(item.id, fieldId, done) })
+        const foot = document.createElement("div")
+        foot.className = "row"
+        const note = document.createElement("span")
+        note.className = "secure-note"
+        note.innerHTML = SHIELD
+        note.append(document.createTextNode(labels.changesEncrypted))
+        const cancel = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: labels.cancel })
+        cancel.addEventListener("click", () => { vaultEditing = null; vaultPrefill = null; renderVault() })
+        const save = Object.assign(document.createElement("button"), { type: "submit", className: "btn primary", textContent: labels.saveChanges })
+        foot.append(note, cancel, save)
+        card.append(title, pair, fieldsLabel, rows.element, foot)
+        card.addEventListener("submit", (event) => {
+          event.preventDefault()
+          send({ type: "vault_upsert", ...(isNew ? {} : { id: item.id }), name: nameInput.value.trim(), website: siteInput.value.trim(), fields: rows.read() })
+        })
+        setTimeout(() => (isNew ? nameInput : rows.firstEmpty() || nameInput).focus(), 0)
+        return card
       }
 
       function applyLabels(text, nextLanguage) {
@@ -2491,7 +2786,7 @@
           if (value) node.setAttribute("title", value)
         }
         $("#title").textContent = text.title
-        $("#subtitle").textContent = text.subtitle
+        $("#subtitle").textContent = location.hash === "#vault" ? text.vault : text.subtitle
         mission.placeholder = text.placeholder
         $("#send-text").textContent = text.send
         const langButton = $("#lang-toggle")
@@ -2516,12 +2811,9 @@
         end.placeholder = text.endPlaceholder
         $("#vault-open-text").textContent = text.vault
         $("#vault-open").setAttribute("aria-label", text.vault)
-        $("#vault-title").textContent = text.vaultTitle
-        $("#vault-body").textContent = text.vaultBody
-        $("#vault-save").textContent = text.vaultSave
-        $("#vault-close").textContent = text.vaultClose
-        vaultDescription.placeholder = text.vaultDescription
-        vaultValue.placeholder = text.vaultValue
+        if ($("#vault-title")) $("#vault-title").textContent = text.vaultTitle
+        const vaultSearch = $("#vault-search")
+        if (vaultSearch) vaultSearch.placeholder = text.vaultSearch
         screen.alt = text.screen
         if (socket?.readyState === WebSocket.OPEN) connText.textContent = text.connected
         else connText.textContent = text.disconnected

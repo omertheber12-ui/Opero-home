@@ -21,4 +21,12 @@ describe("house page", () => {
     }
     expect(labels.en.insuranceMission).toContain("Do not change, cancel or buy anything.")
   })
+
+  it("sends the sign-in card and vault messages that the contract defines", async () => {
+    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
+    for (const type of ["credential_save", "credential_skip", "vault_upsert", "vault_delete", "vault_reveal"]) {
+      expect(html).toContain(`type: "${type}"`)
+    }
+    expect(html).toContain('message.type === "credential_request"')
+  })
 })
