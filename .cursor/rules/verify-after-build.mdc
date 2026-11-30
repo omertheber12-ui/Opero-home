@@ -5,6 +5,8 @@ alwaysApply: true
 
 # Verify after a build
 
+Before any completion claim in this chat, follow [verification-before-completion](../skills/verification-before-completion/SKILL.md): run the proof, read the output, then claim. Examples for Opero commands are in [docs/verification-claims.md](../../docs/verification-claims.md#before-you-claim-done).
+
 When a build in this chat is finished — a branch, a pull request, or a spec — hand it to the verification agent before you tell the user the build is done.
 
 - Pass the spec path or the claims, and the branch or pull request.
