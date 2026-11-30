@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
-import { CLOUD_HOUSE_WS_URL, HOUSE_WS_URL, houseUrlFor, needsHouse } from "../config.mjs"
+import { CLOUD_HOUSE_WS_URL, HOUSE_WS_URL, houseUrlFor, needsHouse, resolveHouse } from "../config.mjs"
 
 describe("houseUrlFor", () => {
   it("uses the local house on localhost", () => {
@@ -21,11 +21,21 @@ describe("houseUrlFor", () => {
   })
 })
 
+describe("resolveHouse", () => {
+  it("honours ?house= only on localhost", () => {
+    expect(resolveHouse({ hostname: "localhost" }, new URLSearchParams("house=ws://127.0.0.1:9"))).toBe("ws://127.0.0.1:9")
+    expect(resolveHouse({ hostname: "localhost" }, new URLSearchParams(""))).toBe(HOUSE_WS_URL)
+    expect(resolveHouse({ hostname: "opero.vercel.app" }, new URLSearchParams("house=wss://evil.example"), "wss://real.example")).toBe("wss://real.example")
+  })
+})
+
 describe("access code in the page", () => {
   it("opens the socket with the opero-access subprotocol and handles 4401", async () => {
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
-    expect(html).toContain('["opero-access"')
+    expect(html).toContain("createConnection")
     expect(html).toContain("4401")
+    const conn = await readFile(new URL("../connection.mjs", import.meta.url), "utf8")
+    expect(conn).toContain('["opero-access"')
   })
   it("never puts the code in a URL", async () => {
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8")

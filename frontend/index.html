@@ -1024,6 +1024,8 @@
       .key-msg.err { color: var(--red-text); }
       .key-msg.ok { color: var(--teal-dark); }
       .access-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
+      .access-demo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
+      #access-title:focus { outline: none; }
       .access-forget { margin-top: 10px; width: 100%; }
       .field-rows { display: grid; gap: 8px; }
       .field-row { display: flex; gap: 8px; align-items: center; }
@@ -1458,15 +1460,15 @@
     </div>
 
     <div class="overlay hidden" id="access-overlay" aria-hidden="true">
-      <div class="key-card" role="dialog" aria-labelledby="access-title">
+      <div class="key-card" role="dialog" aria-modal="true" aria-labelledby="access-title" aria-describedby="access-body access-msg">
         <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
-        <h2 id="access-title" data-l="accessTitle">Enter your access code</h2>
+        <h2 id="access-title" tabindex="-1" data-l="accessTitle">Enter your access code</h2>
         <p id="access-body"></p>
         <div class="row" id="access-row">
-          <input id="access-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Access code" />
+          <input id="access-input" type="password" dir="ltr" aria-describedby="access-msg" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Access code" />
           <button class="btn primary" id="access-connect" type="button" data-l="accessConnect">Connect</button>
         </div>
-        <div class="key-msg err" id="access-msg" role="status"></div>
+        <div class="key-msg err" id="access-msg" role="alert"></div>
         <a class="access-demo" id="access-demo" data-l="accessDemo" href="?demo=insurance#insurance">Try the demo</a>
       </div>
     </div>
@@ -1474,7 +1476,8 @@
     <script type="module">
       import { labels as labelMap } from "./labels.js"
       import { mapPictureClick as mapClick } from "./pointer.js"
-      import { houseUrlFor, needsHouse } from "./config.mjs"
+      import { resolveHouse, needsHouse } from "./config.mjs"
+      import { createConnection } from "./connection.mjs"
       import { readFrame } from "./read-frame.mjs"
 
       const $ = (selector) => document.querySelector(selector)
@@ -1489,6 +1492,7 @@
       const keyOverlay = $("#key-overlay")
       const keyInput = $("#key-input")
       const keyMsg = $("#key-msg")
+      const accessOverlay = $("#access-overlay")
       const connPill = $("#conn-pill")
       const connText = $("#conn-text")
       const missionPill = $("#mission-pill")
@@ -1529,16 +1533,17 @@
       let screenWidth = VIEWPORT_WIDTH
       let screenHeight = VIEWPORT_HEIGHT
 
-      let socket = null
       const ACCESS_KEY = "opero.accessCode"
       const ACCESS_FORMAT = /^[A-Za-z0-9_-]{6,64}$/
-      const BACKOFF_MS = [1000, 2000, 5000, 10000, 15000]
       let accessMode = "" // "", "code" (ask for the code) or "nohouse"
       let accessError = ""
-      let accessBlocked = false // the house refused our code; do not retry until a new one is entered
-      let backoffStep = 0
-      let retryTimer = null
-      const readCode = () => { try { return localStorage.getItem(ACCESS_KEY) || "" } catch { return "" } }
+      const readCode = () => {
+        try {
+          const value = localStorage.getItem(ACCESS_KEY) || ""
+          if (value && !ACCESS_FORMAT.test(value)) { localStorage.removeItem(ACCESS_KEY); return "" }
+          return value
+        } catch { return "" }
+      }
       const writeCode = (value) => { try { localStorage.setItem(ACCESS_KEY, value) } catch {} }
       const clearCode = () => { try { localStorage.removeItem(ACCESS_KEY) } catch {} }
       let code = readCode()
@@ -1546,20 +1551,26 @@
       // ?demo=insurance is a design preview: it shows sample data and sends nothing.
       const DEMO = params.get("demo") === "insurance"
       let demoTyping = false
-      applyLabels(labelMap.en, "en")
 
-      const houseOverride = params.get("house")
-      const houseWs = houseOverride || houseUrlFor(location)
+      const houseWs = resolveHouse(location, params)
       const DEMO_IGNORES = new Set(["ready", "thread", "message", "thinking", "question", "status", "plan", "driver", "work_status"])
+      const connection = createConnection({
+        url: DEMO ? "" : houseWs,
+        getCode: () => code,
+        isHidden: () => document.visibilityState === "hidden",
+        onOpen: () => onOpen(),
+        onClose: (event) => onClose(event),
+        onMessage: (event) => onMessage(event),
+        onBadUrl: () => showAccess("code", "accessInvalid"),
+      })
       const send = (event) => {
         if (DEMO) return false
-        if (!socket || socket.readyState !== WebSocket.OPEN) return false
-        socket.send(JSON.stringify(event))
-        return true
+        return connection.send(JSON.stringify(event))
       }
+      const socketOpen = () => connection.isOpen()
+      applyLabels(labelMap.en, "en")
 
       function onOpen() {
-        backoffStep = 0
         connPill.classList.add("live")
         $("#avatar-dot").classList.add("live")
         connText.textContent = labels.connected || "Live"
@@ -1568,65 +1579,55 @@
         connPill.classList.remove("live")
         $("#avatar-dot").classList.remove("live")
         connText.textContent = labels.disconnected || "Offline"
-        if (DEMO) return
+        // Drop UI that was waiting on this socket. Mission status is left alone:
+        // the house resends status and thread when we reconnect.
+        clearThinking()
+        $("#key-save").disabled = false
+        keyMsg.className = "key-msg"
+        keyMsg.textContent = ""
+        for (const done of revealWaiters.values()) done(null)
+        revealWaiters.clear()
         if (event && event.code === 4401) {
-          accessBlocked = true
-          showAccess("code", code ? "accessWrong" : "")
-          return
+          const hadCode = !!code
+          clearCode() // keep it in memory only, to prefill the field
+          showAccess("code", hadCode ? "accessWrong" : "")
+          if (hadCode) $("#access-input").value = code
         }
-        scheduleReconnect()
       }
-      function scheduleReconnect() {
-        if (DEMO || !houseWs || accessBlocked || retryTimer) return
-        const wait = BACKOFF_MS[Math.min(backoffStep, BACKOFF_MS.length - 1)]
-        backoffStep += 1
-        retryTimer = setTimeout(() => { retryTimer = null; connect() }, wait)
-      }
-      function connect() {
-        if (DEMO || !houseWs) return
-        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
-        if (socket && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return
-        let ws
-        try {
-          ws = code ? new WebSocket(houseWs, ["opero-access", code]) : new WebSocket(houseWs)
-        } catch {
-          scheduleReconnect()
-          return
-        }
-        socket = ws
-        ws.addEventListener("open", () => { if (ws === socket) onOpen() })
-        ws.addEventListener("close", (event) => { if (ws === socket) onClose(event) })
-        ws.addEventListener("message", (event) => { if (ws === socket) onMessage(event) })
-      }
-      function reconnectNow() {
-        if (DEMO || accessBlocked || !houseWs) return
-        if (socket && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return
-        backoffStep = 0
-        connect()
-      }
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reconnectNow() })
-      window.addEventListener("online", reconnectNow)
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") connection.reconnectNow() })
+      window.addEventListener("online", () => connection.reconnectNow())
 
       // Access card: asks for the house code, or says there is no house yet.
       function renderAccess() {
-        const overlay = $("#access-overlay")
         const open = accessMode !== ""
-        overlay.classList.toggle("hidden", !open)
-        overlay.setAttribute("aria-hidden", open ? "false" : "true")
+        accessOverlay.classList.toggle("hidden", !open)
+        accessOverlay.setAttribute("aria-hidden", open ? "false" : "true")
+        for (const node of document.body.children) {
+          if (node === accessOverlay || node.tagName === "SCRIPT") continue
+          node.inert = open
+          if (open) node.setAttribute("aria-hidden", "true")
+          else if (node.id !== "key-overlay") node.removeAttribute("aria-hidden")
+          else node.setAttribute("aria-hidden", keyOverlay.classList.contains("hidden") ? "true" : "false")
+        }
         $("#access-body").textContent = accessMode === "nohouse" ? (labels.accessNoHouse || "") : (labels.accessBody || "")
         $("#access-row").hidden = accessMode !== "code"
         $("#access-msg").textContent = accessError ? (labels[accessError] || "") : ""
-        $("#access-input").setAttribute("aria-label", labels.accessLabel || "Access code")
+        const input = $("#access-input")
+        input.setAttribute("aria-label", labels.accessLabel || "Access code")
+        if (accessError) input.setAttribute("aria-invalid", "true")
+        else input.removeAttribute("aria-invalid")
+        $("#access-forget").hidden = !readCode()
       }
       function showAccess(mode, error = "") {
         accessMode = mode
         accessError = error
         renderAccess()
         if (mode === "code") $("#access-input").focus()
+        else if (mode === "nohouse") $("#access-title").focus()
       }
       function submitAccess() {
         const value = $("#access-input").value.trim()
-        if (!ACCESS_FORMAT.test(value)) {
+        if (!ACCESS_FORMAT.test(value) || value === "opero-access") {
           accessError = "accessInvalid"
           renderAccess()
           return
@@ -1636,10 +1637,9 @@
         $("#access-input").value = ""
         accessMode = ""
         accessError = ""
-        accessBlocked = false
         renderAccess()
-        backoffStep = 0
-        connect()
+        connection.unblock()
+        connection.connect()
       }
       $("#access-connect").addEventListener("click", submitAccess)
       $("#access-input").addEventListener("keydown", (event) => {
@@ -2397,7 +2397,7 @@
             eye.setAttribute("aria-label", labels.showValue)
             eye.addEventListener("click", () => {
               const showing = value.type === "text"
-              if (!showing && !value.value && field.id && onReveal) onReveal(field.id, (revealed) => { value.value = revealed })
+              if (!showing && !value.value && field.id && onReveal) onReveal(field.id, (revealed) => { if (revealed != null) value.value = revealed })
               value.type = showing ? "password" : "text"
               eye.setAttribute("aria-label", showing ? labels.showValue : labels.hideValue)
             })
@@ -2751,8 +2751,8 @@
       }
 
       function revealField(id, fieldId, done) {
+        if (!send({ type: "vault_reveal", id, fieldId })) { done(null); return }
         revealWaiters.set(id + "/" + fieldId, done)
-        send({ type: "vault_reveal", id, fieldId })
       }
 
       function renderVault() {
@@ -2822,7 +2822,7 @@
             let shown = false
             eye.addEventListener("click", () => {
               if (shown) { value.textContent = "••••••••••"; shown = false; eye.setAttribute("aria-label", labels.showValue); return }
-              revealField(item.id, field.id, (revealed) => { value.textContent = revealed; shown = true; eye.setAttribute("aria-label", labels.hideValue) })
+              revealField(item.id, field.id, (revealed) => { if (revealed == null) return; value.textContent = revealed; shown = true; eye.setAttribute("aria-label", labels.hideValue) })
             })
             dd.append(value, eye)
           } else dd.textContent = field.value || ""
@@ -2941,7 +2941,7 @@
         const vaultSearch = $("#vault-search")
         if (vaultSearch) vaultSearch.placeholder = text.vaultSearch
         screen.alt = text.screen
-        if (socket?.readyState === WebSocket.OPEN) connText.textContent = text.connected
+        if (socketOpen()) connText.textContent = text.connected
         else connText.textContent = text.disconnected
         readyBadge.textContent = ready ? text.keySaved : text.keyTitle
         missionText.textContent = statusWord(missionStatus)
@@ -2979,7 +2979,7 @@
       route()
       updateAvatar()
       if (needsHouse(DEMO, houseWs)) showAccess("nohouse")
-      else connect()
+      else connection.connect()
       if (DEMO) {
         ready = true
         keyOverlay.classList.add("hidden")

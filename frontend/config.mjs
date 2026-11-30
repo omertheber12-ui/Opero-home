@@ -15,3 +15,10 @@ export function houseUrlFor(location, cloud = CLOUD_HOUSE_WS_URL) {
 export function needsHouse(demo, houseUrl) {
   return !demo && !houseUrl
 }
+
+// ?house= is a dev override: only honoured on localhost, so a crafted link can't
+// point a deployed page (and its stored access code) at another server.
+export function resolveHouse(location, params, cloud = CLOUD_HOUSE_WS_URL) {
+  const base = houseUrlFor(location, cloud)
+  return base === HOUSE_WS_URL ? params.get("house") || base : base
+}

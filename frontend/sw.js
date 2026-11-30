@@ -64,6 +64,6 @@ self.addEventListener("fetch", (event) => {
         }
         return response
       })
-      .catch(() => caches.match(request).then((cached) => cached || (request.mode === "navigate" ? caches.match("./index.html") : Response.error()))),
+      .catch(() => caches.match(request).then((cached) => cached || (request.mode === "navigate" ? caches.match("./index.html").then((r) => r || Response.error()) : Response.error()))),
   )
 })
