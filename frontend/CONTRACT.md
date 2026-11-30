@@ -42,6 +42,21 @@ The house **does not** send `{ "type": "labels", ... }` on connect or on languag
 - No path check and no origin check on the house WebSocket (so the page on 8788 can connect).
 - Field `type` is required on every message in both directions.
 
+### The same messages over HTTP (Vercel house)
+
+The messages in this file are identical on both transports. Only the carrier changes.
+
+- **WebSocket** (local house): the access code goes as subprotocol `["opero-access", code]`; a bad code is refused with close code `4401`.
+- **HTTP** (Vercel house, base URL `/api`):
+  - `POST /api/send`: one page → house message as the JSON body. `202` accepted, `400` unknown message, `401` bad or missing code, `413` over 64 KB, `503` house not configured.
+  - `GET /api/events?after=<seq>`: returns `{ events: [{ seq, event }], latest, screen?, hello? }`.
+    - `hello` (only when `after=0`) is the list of messages the socket sends on connect.
+    - `screen` is the newest `screen` message, when it is newer than `after`.
+    - If `latest < after`, the house was reset: the page starts again from `after=0`.
+  - `GET /api/health`: open, no code needed.
+  - The access code goes in `Authorization: Bearer <code>`. Never in the URL.
+  - A `401` is shown to the page as `onClose({ code: 4401 })`, so the access card works the same on both transports.
+
 ## Page → house
 
 The page only sends the generated types below. `frontend/socket-contract.json` is the source for types, fields, and shapes.
