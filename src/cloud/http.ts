@@ -2,7 +2,7 @@ import { readSocketFrame } from "../chat/frame.js"
 import { WORK_STATUS_POLL_MS } from "../config.js"
 import { helloEvents } from "../house/hello.js"
 import { bearerOk } from "./access.js"
-import { kick, recoverIfStale, type CloudEnv, type CloudState } from "./house.js"
+import { WORK_STATUS_KEY, kick, recoverIfStale, type CloudEnv, type CloudState } from "./house.js"
 
 export type HttpEnv = CloudEnv & { accessCode: string | undefined }
 
@@ -52,9 +52,10 @@ export async function handleSend(env: HttpEnv, request: Request): Promise<Respon
   if (Buffer.byteLength(raw, "utf8") > MAX_BODY) return json(413, { error: "too large" })
   const event = readSocketFrame(raw)
   if (!event || !PAGE_TO_HOUSE_TYPES.has(event.type as string)) return json(400, { error: "bad message" })
-  // The cloud key is a project env var: never park a pasted key in the inbox. The house still
-  // answers save_key with the "set it in the environment" line.
-  await env.store.pushInbox(event.type === "save_key" ? { type: "save_key", key: "" } : event)
+  // The page polls this every second during a mission. The answer rides on every events
+  // response (`workStatus`), so it never takes the lock from a round or fills the log.
+  if (event.type === "work_status") return json(202, { ok: true })
+  await env.store.pushInbox(inboxLine(event))
   try {
     await kick(env)
   } catch {
@@ -87,6 +88,27 @@ export function lazyRoute(
   }
 }
 
+/** The cloud house answers these from the type alone: their secrets never reach Redis. */
+const TYPE_ONLY = new Set(["vault_save", "vault_upsert", "vault_reveal", "credential_save", "credential_skip"])
+
+function inboxLine(event: Record<string, unknown>): Record<string, unknown> {
+  // The cloud key is a project env var: never park a pasted key. The house still answers
+  // save_key with the "set it in the environment" line.
+  if (event.type === "save_key") return { type: "save_key", key: "" }
+  if (TYPE_ONLY.has(event.type as string)) return { type: event.type }
+  return event
+}
+
+async function readWorkStatus(env: HttpEnv): Promise<unknown> {
+  const raw = await env.store.get(WORK_STATUS_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) ?? null
+  } catch {
+    return null
+  }
+}
+
 function readAfter(request: Request): number {
   const raw = Number(new URL(request.url).searchParams.get("after") ?? "0")
   return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0
@@ -101,29 +123,51 @@ export async function handleEvents(env: HttpEnv, request: Request): Promise<Resp
     // Best effort: the next poll tries again.
   }
   const after = readAfter(request)
+  // Same value as the `status` of the house's work_status reply. The page delivers it as one.
+  const workStatus = await readWorkStatus(env)
+  if (after === 0) return hello(env, workStatus)
   const { events, latest } = await env.store.eventsAfter(after)
-  const body: Record<string, unknown> = { events, latest }
+  const body: Record<string, unknown> = { events, latest, workStatus }
   if (latest > after) {
     const screen = await env.store.latestScreen()
-    if (screen && screen.seq > after) {
-      body.screen = { type: "screen", image: screen.image, width: screen.width, height: screen.height }
-    }
+    if (screen && screen.seq > after) body.screen = screenEvent(screen)
   }
-  if (after === 0) {
-    const state = await env.store.loadState<Partial<CloudState>>()
-    body.hello = helloEvents({
+  return json(200, body)
+}
+
+function screenEvent(screen: { image: string; width: number; height: number }) {
+  return { type: "screen", image: screen.image, width: screen.width, height: screen.height }
+}
+
+/**
+ * The connect bundle. `latest` is the event seq the saved state was written at, so the thread
+ * carries exactly the lines up to it: the next poll (after=latest) shows each later line once.
+ */
+async function hello(env: HttpEnv, workStatus: unknown): Promise<Response> {
+  const saved = await env.store.loadStateWithSeq<Partial<CloudState>>()
+  const state = saved?.state ?? null
+  const latest = saved ? saved.seq : (await env.store.eventsAfter(0)).latest
+  const body: Record<string, unknown> = {
+    events: [],
+    latest,
+    workStatus,
+    hello: helloEvents({
       level: state?.house?.level ?? 2,
       language: state?.house?.language ?? "en",
       workStatusPollMs: WORK_STATUS_POLL_MS,
       ready: env.canThink ?? true,
-      mode: process.env.MODEL ?? "live",
+      // The cloud always runs the live model.
+      mode: "live",
       vaultItems: [],
       messages: (state?.conversation?.messages ?? []).map((m) => ({ role: m.role, text: m.text })),
       mission: state?.loop?.mission ?? null,
       lastMission: state?.conversation?.missions?.at(-1) ?? null,
       // The cloud loop shows no sign-in card.
       pendingCredential: null,
-    })
+    }),
   }
+  // A newer screen (saved after the state) comes with the next poll instead.
+  const screen = await env.store.latestScreen()
+  if (screen && screen.seq <= latest) body.screen = screenEvent(screen)
   return json(200, body)
 }

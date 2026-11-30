@@ -4,6 +4,8 @@ import { Redis } from "@upstash/redis"
 export type Screen = { image: string; width: number; height: number }
 export type StoredEvent = { seq: number; event: { type: string; [k: string]: unknown } }
 
+type OutEvent = { type: string; [k: string]: unknown }
+
 /**
  * appendEvents, saveScreen and saveState must be called by the lock holder.
  * The lock TTL must exceed the function maxDuration, or a slow round can lose
@@ -12,8 +14,14 @@ export type StoredEvent = { seq: number; event: { type: string; [k: string]: unk
  */
 export type CloudStore = {
   loadState<T>(): Promise<T | null>
-  saveState<T>(state: T, token: string): Promise<boolean>
-  appendEvents(events: Array<{ type: string; [k: string]: unknown }>): Promise<void>
+  /** The state with the event seq it was saved at: every event up to `seq` is part of it. */
+  loadStateWithSeq<T>(): Promise<{ state: T; seq: number } | null>
+  /**
+   * Fenced and atomic: appends `events` to the log and saves the state with the resulting seq,
+   * or (when the token no longer owns the lock) writes neither.
+   */
+  saveState<T>(state: T, token: string, events?: OutEvent[]): Promise<boolean>
+  appendEvents(events: OutEvent[]): Promise<void>
   eventsAfter(seq: number): Promise<{ events: StoredEvent[]; latest: number }>
   pushInbox(event: unknown): Promise<void>
   drainInbox(): Promise<unknown[]>
@@ -37,6 +45,7 @@ export const EVENT_KEEP = 500
 
 export function memoryStore(): CloudStore {
   let state: unknown = null
+  let stateSeq = 0
   let seq = 0
   let events: StoredEvent[] = []
   let inbox: unknown[] = []
@@ -45,17 +54,23 @@ export function memoryStore(): CloudStore {
   let screen: (Screen & { seq: number }) | null = null
   const kv = new Map<string, string>()
   const claims = new Map<string, number>()
+  const append = (list: OutEvent[]) => {
+    for (const event of list) events.push({ seq: ++seq, event: structuredClone(event) })
+    events = events.slice(-EVENT_KEEP)
+  }
   return {
     async loadState<T>() { return state === null ? null : (structuredClone(state) as T) },
-    async saveState(s, token) {
+    async loadStateWithSeq<T>() {
+      return state === null ? null : { state: structuredClone(state) as T, seq: stateSeq }
+    },
+    async saveState(s, token, list = []) {
       if (!lockToken || token !== lockToken || Date.now() >= lockUntil) return false
+      append(list)
       state = structuredClone(s)
+      stateSeq = seq
       return true
     },
-    async appendEvents(list) {
-      for (const event of list) events.push({ seq: ++seq, event: structuredClone(event) })
-      events = events.slice(-EVENT_KEEP)
-    },
+    async appendEvents(list) { append(list) },
     async eventsAfter(after) { return { events: events.filter((e) => e.seq > after), latest: seq } },
     async pushInbox(e) { inbox.push(structuredClone(e)) },
     async drainInbox() { const out = inbox; inbox = []; return out },
@@ -83,8 +98,20 @@ const UNLOCK_LUA = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.c
 // KEYS: inbox. ARGV: events in order, as JSON. LPUSH in reverse keeps their order at the front.
 const REQUEUE_LUA = `for i = #ARGV, 1, -1 do redis.call("lpush", KEYS[1], ARGV[i]) end return #ARGV`
 const DRAIN_LUA = `local items = redis.call("lrange", KEYS[1], 0, -1) redis.call("del", KEYS[1]) return items`
-// KEYS: lock, state. ARGV: token, state JSON. Writes only for the lock owner.
-const SAVE_STATE_LUA = `if redis.call("get", KEYS[1]) == ARGV[1] then redis.call("set", KEYS[2], ARGV[2]) return 1 else return 0 end`
+// KEYS: lock, state, seq, events. ARGV: token, state JSON, then one JSON string per event.
+// Only for the lock owner, and atomic: append the events, then store {"seq":N,"state":...}
+// so the state names the last event it includes.
+const SAVE_STATE_LUA = `
+if redis.call("get", KEYS[1]) ~= ARGV[1] then return 0 end
+local n = #ARGV - 2
+local last = redis.call("incrby", KEYS[3], n)
+for i = 1, n do
+  local seq = last - n + i
+  redis.call("zadd", KEYS[4], seq, '{"seq":' .. seq .. ',"event":' .. ARGV[i + 2] .. '}')
+end
+if n > 0 then redis.call("zremrangebyrank", KEYS[4], 0, -(${EVENT_KEEP} + 1)) end
+redis.call("set", KEYS[2], '{"seq":' .. last .. ',"state":' .. ARGV[2] .. '}')
+return 1`
 // KEYS: seq, events. ARGV: one JSON string per event. Atomic: seq, add, trim.
 const APPEND_LUA = `
 local n = #ARGV
@@ -123,10 +150,21 @@ export function redisStore(opts: { prefix?: string; redis?: Redis } = {}): Cloud
   // @upstash/redis auto-parses JSON in command results, including eval results,
   // so a row may arrive already parsed or still as a string. Accept both.
   const row = <T>(r: unknown): T => (typeof r === "string" ? (JSON.parse(r) as T) : (r as T))
+  async function loadWithSeq<T>(): Promise<{ state: T; seq: number } | null> {
+    const r = await redis.get<unknown>(k("state"))
+    if (r == null) return null
+    const stored = row<{ seq?: unknown; state?: unknown }>(r)
+    return { state: stored.state as T, seq: Number(stored.seq) || 0 }
+  }
   return {
-    async loadState<T>() { return ((await redis.get<T>(k("state"))) ?? null) },
-    async saveState(s, t) {
-      const r = await redis.eval(SAVE_STATE_LUA, [k("lock"), k("state")], [t, JSON.stringify(s)])
+    async loadState<T>() { return (await loadWithSeq<T>())?.state ?? null },
+    loadStateWithSeq: loadWithSeq,
+    async saveState(s, t, list = []) {
+      const r = await redis.eval(
+        SAVE_STATE_LUA,
+        [k("lock"), k("state"), k("seq"), k("events")],
+        [t, JSON.stringify(s), ...list.map((e) => JSON.stringify(e))],
+      )
       return Number(r) === 1
     },
     async appendEvents(list) {

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { loadContract } from "../frontend/contract.mjs"
 import { bearerOk } from "../src/cloud/access.js"
 import { MAX_BODY, PAGE_TO_HOUSE_TYPES, handleEvents, handleSend, lazyRoute, type HttpEnv } from "../src/cloud/http.js"
+import type { CloudState } from "../src/cloud/house.js"
 import { memoryScheduler } from "../src/cloud/queue.js"
 import { memoryStore } from "../src/cloud/store.js"
 import { CloudFakeComputer } from "./helpers/cloud-fakes.js"
@@ -37,6 +38,7 @@ type EventsBody = {
   latest: number
   hello?: Array<{ type: string; items?: unknown[] }>
   screen?: { type: string }
+  workStatus?: unknown
 }
 
 afterEach(() => {
@@ -83,8 +85,9 @@ describe("cloud http", () => {
 
   it("send accepts a contract message and the events endpoint returns the result", async () => {
     const e = env()
+    await e.store.appendEvents([{ type: "earlier" }])
     expect((await handleSend(e, req("POST", "/api/send", { type: "mission", text: "check" }))).status).toBe(202)
-    const res = await handleEvents(e, req("GET", "/api/events?after=0"))
+    const res = await handleEvents(e, req("GET", "/api/events?after=1"))
     expect(res.headers.get("cache-control")).toBe("no-store")
     const body = (await res.json()) as EventsBody
     expect(body.events.map((x) => x.event.type)).toContain("plan")
@@ -101,10 +104,13 @@ describe("cloud http", () => {
     const e = env()
     await handleSend(e, req("POST", "/api/send", { type: "mission", text: "check" }))
     const first = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    expect(first.screen).toBeUndefined() // saved after the state: it comes with the next poll
     const next = (await (await handleEvents(e, req("GET", `/api/events?after=${first.latest}`))).json()) as EventsBody
     expect(next.hello).toBeUndefined()
     expect(next.events).toEqual([])
-    expect(next.screen).toBeUndefined()
+    expect(next.screen?.type).toBe("screen")
+    const third = (await (await handleEvents(e, req("GET", `/api/events?after=${next.latest}`))).json()) as EventsBody
+    expect(third.screen).toBeUndefined()
   })
 
   it("a bad after is read as 0", async () => {
@@ -154,15 +160,17 @@ describe("cloud http", () => {
 
   it("vault messages answer an empty vault in the cloud", async () => {
     const e = env()
+    await e.store.appendEvents([{ type: "earlier" }])
     await handleSend(e, req("POST", "/api/send", { type: "vault_list" }))
-    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=1"))).json()) as EventsBody
     expect(body.events.find((x) => x.event.type === "vault")?.event.items).toEqual([])
   })
 
   it("a vault save in the cloud keeps nothing", async () => {
     const e = env()
+    await e.store.appendEvents([{ type: "earlier" }])
     await handleSend(e, req("POST", "/api/send", { type: "vault_save", description: "Site password", value: "pa55" }))
-    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=1"))).json()) as EventsBody
     const vaults = body.events.filter((x) => x.event.type === "vault")
     expect(vaults.length).toBeGreaterThan(0)
     for (const v of vaults) expect(v.event.items).toEqual([])
@@ -182,6 +190,107 @@ describe("cloud http", () => {
       throw new Error("redis down")
     }
     expect((await handleEvents(e, req("GET", "/api/events?after=0"))).status).toBe(200)
+  })
+})
+
+describe("work status over http", () => {
+  it("a work_status line is answered 202 and touches neither the inbox nor the house", async () => {
+    const e = env()
+    const lock = vi.spyOn(e.store, "lock")
+    expect((await handleSend(e, req("POST", "/api/send", { type: "work_status" }))).status).toBe(202)
+    expect(await e.store.inboxLength()).toBe(0)
+    expect(lock).not.toHaveBeenCalled()
+    expect(e.scheduler.sent).toEqual([])
+  })
+
+  it("every events answer carries the work status, null before any mission", async () => {
+    const e = env()
+    const first = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody
+    expect(first.workStatus).toBeNull()
+    await handleSend(e, req("POST", "/api/send", { type: "mission", text: "check" }))
+    const state = (await e.store.loadState<CloudState>())!
+    expect(state.status).not.toBeNull()
+    for (const after of ["0", String(first.latest), "999"]) {
+      const body = (await (await handleEvents(e, req("GET", `/api/events?after=${after}`))).json()) as EventsBody
+      expect(body.workStatus).toEqual(state.status)
+    }
+  })
+
+  it("reads the work status without loading the state on a later poll", async () => {
+    const e = env()
+    await handleSend(e, req("POST", "/api/send", { type: "mission", text: "check" }))
+    await handleEvents(e, req("GET", "/api/events?after=1")) // spends the recovery throttle
+    const load = vi.spyOn(e.store, "loadState")
+    const loadWithSeq = vi.spyOn(e.store, "loadStateWithSeq")
+    await handleEvents(e, req("GET", "/api/events?after=1"))
+    expect(load).not.toHaveBeenCalled()
+    expect(loadWithSeq).not.toHaveBeenCalled()
+  })
+})
+
+describe("secrets stay out of the inbox", () => {
+  it("vault and sign-in lines are kept by type only", async () => {
+    const e = env()
+    e.store.lock = async () => {
+      throw new Error("hold the inbox")
+    }
+    const lines = [
+      { type: "vault_save", description: "Site password", value: "pa55-1" },
+      { type: "vault_upsert", name: "Site", website: "site.example", fields: [{ label: "Password", secret: true, value: "pa55-2" }] },
+      { type: "vault_reveal", id: "x", fieldId: "y" },
+      { type: "credential_save", requestId: "r", fields: [{ label: "Password", value: "pa55-3" }] },
+      { type: "credential_skip", requestId: "r" },
+      { type: "save_key", key: "xai-secret" },
+    ]
+    for (const line of lines) expect((await handleSend(e, req("POST", "/api/send", line))).status).toBe(202)
+    const inbox = await e.store.drainInbox()
+    expect(inbox).toEqual([
+      { type: "vault_save" },
+      { type: "vault_upsert" },
+      { type: "vault_reveal" },
+      { type: "credential_save" },
+      { type: "credential_skip" },
+      { type: "save_key", key: "" },
+    ])
+    expect(JSON.stringify(inbox)).not.toMatch(/pa55|xai-secret|value|fields/)
+  })
+
+  it("the cloud house still answers a type-only vault write", async () => {
+    const e = env()
+    await handleSend(e, req("POST", "/api/send", { type: "vault_save", description: "d", value: "v" }))
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=1"))).json()) as EventsBody
+    const all = (await e.store.eventsAfter(0)).events.map((x) => x.event)
+    expect(all).toContainEqual({ type: "vault", items: [] })
+    expect(all).toContainEqual(expect.objectContaining({ type: "vault_result", ok: false }))
+    expect(body).toBeDefined()
+  })
+})
+
+describe("hello", () => {
+  it("comes with no events, and its latest matches the thread it carries", async () => {
+    const e = env()
+    await handleSend(e, req("POST", "/api/send", { type: "mission", text: "check" }))
+    const saved = (await e.store.loadStateWithSeq<CloudState>())!
+    // A later call has appended its events but not yet saved its state.
+    await e.store.appendEvents([{ type: "message", role: "agent", text: "not in the thread yet" }])
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody & {
+      hello: Array<{ type: string; messages?: Array<{ text: string }> }>
+    }
+    expect(body.events).toEqual([])
+    expect(body.latest).toBe(saved.seq)
+    const thread = body.hello.find((x) => x.type === "thread")!
+    expect(thread.messages?.map((m) => m.text)).not.toContain("not in the thread yet")
+    const next = (await (await handleEvents(e, req("GET", `/api/events?after=${body.latest}`))).json()) as EventsBody
+    expect(next.events.map((x) => x.event.type)).toEqual(["message"])
+  })
+
+  it("reports mode live in the cloud", async () => {
+    vi.stubEnv("MODEL", "fake")
+    const e = env()
+    const body = (await (await handleEvents(e, req("GET", "/api/events?after=0"))).json()) as EventsBody & {
+      hello: Array<{ type: string; mode?: string }>
+    }
+    expect(body.hello.find((x) => x.type === "ready")?.mode).toBe("live")
   })
 })
 
@@ -241,6 +350,14 @@ describe("lazyRoute", () => {
 })
 
 describe("api routes", () => {
+  it("the step route builds its env only when a message comes", async () => {
+    for (const key of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"]) {
+      vi.stubEnv(key, undefined)
+    }
+    const route = await import("../api/step.js")
+    expect(typeof route.POST).toBe("function")
+  })
+
   it("health answers the house health json", async () => {
     const { GET } = await import("../api/health.js")
     const res = GET()

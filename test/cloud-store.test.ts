@@ -21,6 +21,28 @@ function suite(name: string, make: () => CloudStore) {
       expect(later.events.map((e) => e.event.type)).toEqual(["c"])
       expect(later.latest).toBe(all.events[2].seq)
     })
+    it("saveState appends its events with the state and records their seq", async () => {
+      const s = make()
+      expect(await s.loadStateWithSeq()).toBeNull()
+      await s.appendEvents([{ type: "old" }])
+      const tok = (await s.lock(5000))!
+      expect(await s.saveState({ n: 1 }, tok, [{ type: "a" }, { type: "b" }])).toBe(true)
+      const { events, latest } = await s.eventsAfter(0)
+      expect(events.map((e) => e.event.type)).toEqual(["old", "a", "b"])
+      expect(await s.loadStateWithSeq()).toEqual({ state: { n: 1 }, seq: latest })
+      expect(await s.loadState()).toEqual({ n: 1 })
+      // Without events, the seq is the log's latest.
+      expect(await s.saveState({ n: 2 }, tok)).toBe(true)
+      expect(await s.loadStateWithSeq()).toEqual({ state: { n: 2 }, seq: latest })
+    })
+    it("saveState with a stale token writes neither the state nor its events", async () => {
+      const s = make()
+      const tok = (await s.lock(5000))!
+      await s.unlock(tok)
+      expect(await s.saveState({ n: 1 }, tok, [{ type: "a" }])).toBe(false)
+      expect(await s.loadState()).toBeNull()
+      expect((await s.eventsAfter(0)).events).toEqual([])
+    })
     it("inbox is FIFO and drains", async () => {
       const s = make()
       await s.pushInbox({ type: "mission", text: "1" })

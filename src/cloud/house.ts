@@ -9,7 +9,7 @@ import type { Planner } from "../agent/planner.js"
 import { createStatusBoard, type WorkStatus } from "../agent/work-status.js"
 import type { Computer } from "../computer/computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
-import { MISSION_ABORT_MS, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
+import { MISSION_ABORT_MS, SAVED_LIST_CAP, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
 import { GRACE_MS, graceOpen } from "../domain/grace.js"
 import { createHouseEmit } from "../house/emit.js"
 import { applyInbound, type HouseSettings, type InboundCtx } from "../house/inbound.js"
@@ -62,6 +62,18 @@ export const DETACH_TIMEOUT_MS = 5000
 /** Delay of the kick that follows a requeue of the inbox. */
 export const BUSY_KICK_MS = 2000
 export const RESET_MESSAGE = "I had to reset my memory after an update."
+/** Store key of the latest work status (JSON), read by every poll. */
+export const WORK_STATUS_KEY = "work-status"
+/** The saved thread keeps this many messages; missions keep SAVED_LIST_CAP. Bounds the Redis value. */
+export const CONVERSATION_MESSAGES_CAP = 200
+
+function capConversation(conversation: ConversationSnapshot): ConversationSnapshot {
+  return {
+    ...conversation,
+    messages: conversation.messages.slice(-CONVERSATION_MESSAGES_CAP),
+    missions: conversation.missions.slice(-SAVED_LIST_CAP),
+  }
+}
 
 const USER_INPUT = new Set(["click", "scroll", "type", "press"])
 
@@ -229,8 +241,8 @@ export async function runStep(env: CloudEnv, message: StepMessage): Promise<void
 /**
  * The only place the cloud house changes. Under the lock: load (resetting a state this code
  * cannot read), build the loop, abort a quiet mission, apply the inbox, run the job, flush the
- * emitter (and so the conversation saves), save the state fenced by the lock token, then the
- * screen and the events. If the save does not commit, the drained inbox goes back.
+ * emitter (and so the conversation saves), save the state and its events in one fenced write,
+ * then the screen and the work status. If the save does not commit, the drained inbox goes back.
  * `finally`: detach the browser (bounded), unlock, then drop the throwaway vault.
  * Queue messages go out after the unlock, so a round queued with no delay finds the house free.
  */
@@ -406,12 +418,14 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
 
     state.loop = loop.snapshot()
     state.status = status.get()
-    state.conversation = saved.conversation
+    state.conversation = capConversation(saved.conversation)
     if (flags.queueRound) {
       state.roundId += 1
       state.lastRoundQueuedAt = clock()
     }
-    if (!(await env.store.saveState(state, token))) {
+    // The events go in with the state, atomically: the state names the last event it includes,
+    // so a page's hello (thread + latest) never shows a line twice or misses one.
+    if (!(await env.store.saveState(state, token, outbox))) {
       // Another call owns the house now; what this call drained is still to be done.
       await requeue().catch(() => undefined)
       return "lost"
@@ -422,7 +436,8 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
       const size = jpegSize(shot) ?? { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT }
       await env.store.saveScreen({ image: shot.toString("base64"), width: size.width, height: size.height })
     }
-    await env.store.appendEvents(outbox)
+    // Polls read this small key instead of the whole state. Best effort.
+    await env.store.set(WORK_STATUS_KEY, JSON.stringify(state.status)).catch(() => undefined)
     if (flags.queueRound) {
       outgoing.push({ message: { kind: "round", roundId: state.roundId }, delayMs: flags.roundDelayMs })
     }

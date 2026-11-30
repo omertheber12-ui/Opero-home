@@ -2,11 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { memoryStore, type CloudStore } from "../src/cloud/store.js"
 import { memoryScheduler, type StepMessage } from "../src/cloud/queue.js"
 import {
+  CONVERSATION_MESSAGES_CAP,
   DETACH_TIMEOUT_MS,
   GRACE_RETRY_MS,
   LOST_ROUND_MS,
   RECOVER_THROTTLE_MS,
   RESET_MESSAGE,
+  WORK_STATUS_KEY,
   kick,
   recoverIfStale,
   runStep,
@@ -15,7 +17,7 @@ import {
 } from "../src/cloud/house.js"
 import { openChrome } from "../src/computer/playwright-computer.js"
 import { GRACE_MS } from "../src/domain/grace.js"
-import { MISSION_ABORT_MS } from "../src/config.js"
+import { MISSION_ABORT_MS, SAVED_LIST_CAP } from "../src/config.js"
 import type { AgentAction } from "../src/domain/types.js"
 import { CloudFakeComputer, fakeSessionPort } from "./helpers/cloud-fakes.js"
 import { fakeBrain } from "./helpers/loop-fakes.js"
@@ -276,9 +278,9 @@ describe("cloud house", () => {
     const base = memoryStore()
     const store: CloudStore = {
       ...base,
-      async saveState(state, token) {
+      async saveState(state, token, events) {
         await base.unlock(token) // the lock expired mid-run
-        return base.saveState(state, token)
+        return base.saveState(state, token, events)
       },
     }
     const e = env(undefined, store)
@@ -365,9 +367,9 @@ describe("cloud house", () => {
     let failSave = false
     const store: CloudStore = {
       ...base,
-      async saveState(state, token) {
+      async saveState(state, token, events) {
         if (failSave) throw new Error("redis down")
-        return base.saveState(state, token)
+        return base.saveState(state, token, events)
       },
     }
     const e = env(undefined, store)
@@ -569,9 +571,9 @@ describe("cloud house", () => {
     const base = memoryStore()
     const store: CloudStore = {
       ...base,
-      async saveState(state, token) {
+      async saveState(state, token, events) {
         await base.unlock(token) // the lock expired mid-run
-        return base.saveState(state, token)
+        return base.saveState(state, token, events)
       },
     }
     const e = env(undefined, store)
@@ -622,4 +624,45 @@ describe("cloud house", () => {
     expect(e.actions()).toBeGreaterThanOrEqual(5)
     expect(graces(e)).toHaveLength(1)
   })
+
+  it("the saved state records the seq of the events it wrote", async () => {
+    const e = env()
+    await e.store.pushInbox({ type: "mission", text: "check example" })
+    await kick(e)
+    const saved = await e.store.loadStateWithSeq<CloudState>()
+    const log = await e.store.eventsAfter(0)
+    expect(log.events.length).toBeGreaterThan(0)
+    expect(saved?.seq).toBe(Math.max(...log.events.map((x) => x.seq)))
+  })
+
+  it("keeps the saved conversation bounded", async () => {
+    const e = env()
+    await kick(e)
+    await editState(e.store, (state) => {
+      state.conversation.messages = Array.from({ length: CONVERSATION_MESSAGES_CAP + 40 }, (_, i) => ({
+        id: `m${i}`,
+        role: "user" as const,
+        text: `line ${i}`,
+        at: i,
+      }))
+      const mission = state.conversation.missions[0]
+      state.conversation.missions = Array.from({ length: SAVED_LIST_CAP + 10 }, (_, i) => ({ ...(mission ?? {}), id: `x${i}` }) as never)
+    })
+    await e.store.pushInbox({ type: "work_status" })
+    await kick(e)
+    const state = (await e.store.loadState<CloudState>())!
+    expect(state.conversation.messages).toHaveLength(CONVERSATION_MESSAGES_CAP)
+    expect(state.conversation.messages.at(-1)?.text).toBe(`line ${CONVERSATION_MESSAGES_CAP + 39}`)
+    expect(state.conversation.missions.length).toBeLessThanOrEqual(SAVED_LIST_CAP)
+  })
+
+  it("saves the work status where a poll can read it without the state", async () => {
+    const e = env()
+    await e.store.pushInbox({ type: "mission", text: "check example" })
+    await kick(e)
+    const state = (await e.store.loadState<CloudState>())!
+    expect(state.status).not.toBeNull()
+    expect(await e.store.get(WORK_STATUS_KEY)).toBe(JSON.stringify(state.status))
+  })
 })
+
