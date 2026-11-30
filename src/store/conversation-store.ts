@@ -119,14 +119,28 @@ export async function openConversation(
     }
   }
 
+  const store = createConversationStore(data, (snapshot) => writeFile(file, JSON.stringify(snapshot, null, 2)))
+
+  return { store, abortedLeftover }
+}
+
+/**
+ * The in-memory conversation. `save` gets the whole snapshot each time it changes;
+ * the file house writes it to disk, the cloud house to its store.
+ */
+export function createConversationStore(
+  snapshot: ConversationSnapshot,
+  save: (snapshot: ConversationSnapshot) => Promise<void>,
+): ConversationStore {
+  const data = snapshot
   let nextMessageId = data.messages.length + 1
 
   async function persist(): Promise<void> {
     data.updatedAt = Date.now()
-    await writeFile(file, JSON.stringify(data, null, 2))
+    await save(data)
   }
 
-  const store: ConversationStore = {
+  return {
     snapshot() {
       return {
         id: data.id,
@@ -168,6 +182,4 @@ export async function openConversation(
       return aborted
     },
   }
-
-  return { store, abortedLeftover }
 }

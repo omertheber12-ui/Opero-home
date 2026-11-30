@@ -17,7 +17,7 @@ import { graceOpen } from "../domain/grace.js"
 import { isLiveMission } from "../domain/mission.js"
 import { markCommitUnknown } from "../domain/policy.js"
 import { createTraceWriter } from "../domain/trace.js"
-import type { Language, Level, Mission } from "../domain/types.js"
+import type { Mission } from "../domain/types.js"
 import {
   BIND_HOST,
   DEFAULT_MODEL,
@@ -34,9 +34,11 @@ import {
   VIEWPORT_WIDTH,
   WORK_STATUS_POLL_MS,
 } from "../config.js"
+import { helloEvents } from "../house/hello.js"
+import { applyInbound, type InboundCtx } from "../house/inbound.js"
 import { openConversation } from "../store/conversation-store.js"
 import { openHouse, saveHouse, withSettings } from "../store/house-store.js"
-import { loadKey, Vault, type VaultEntryView, type VaultFieldInput } from "../vault/vault.js"
+import { loadKey, Vault } from "../vault/vault.js"
 
 await loadEnvFile()
 
@@ -146,23 +148,6 @@ function readyState(): { type: "ready"; ready: boolean; mode: string } {
   return { type: "ready", ready: mode === "fake" || Boolean(xaiKey), mode }
 }
 
-function vaultState(): { type: "vault"; items: VaultEntryView[] } {
-  return { type: "vault", items: vault.list() }
-}
-
-function readFields(raw: unknown[]): VaultFieldInput[] {
-  return raw
-    .map((item) => (item && typeof item === "object" ? (item as Record<string, unknown>) : {}))
-    .map((item) => ({
-      id: typeof item.id === "string" ? item.id : undefined,
-      label: typeof item.label === "string" ? item.label : "",
-      secret: item.secret === true,
-      value: typeof item.value === "string" ? item.value : undefined,
-    }))
-    .filter((field) => field.label.trim())
-    .slice(0, 12)
-}
-
 const workStatus = createStatusBoard()
 const trace = createTraceWriter(dataDir)
 let lastActivityMs = saved.runtime?.lastActivityMs ?? Date.now()
@@ -265,166 +250,52 @@ const wss = new WebSocketServer({ server, handleProtocols: selectAccessProtocol 
 wss.on("connection", (socket, request) => {
   if (!guardConnection(socket, request, accessCode)) return
   sockets.add(socket)
-  send(socket, {
-    type: "settings",
+  const missions = conversation.snapshot().missions
+  for (const event of helloEvents({
     level: house.level,
     language: house.language,
     workStatusPollMs: WORK_STATUS_POLL_MS,
-  })
-  send(socket, readyState())
-  send(socket, vaultState())
-  send(socket, {
-    type: "thread",
-    messages: conversation.snapshot().messages.map((message) => ({
-      role: message.role,
-      text: message.text,
-    })),
-  })
-  if (loop.mission) send(socket, { type: "plan", mission: loop.mission })
-  else {
-    const lastMission = [...conversation.snapshot().missions].at(-1)
-    if (lastMission) send(socket, { type: "plan", mission: lastMission })
+    ready: readyState().ready,
+    mode,
+    vaultItems: vault.list(),
+    messages: conversation.snapshot().messages,
+    mission: loop.mission,
+    lastMission: missions.at(-1) ?? null,
+    pendingCredential: loop.pendingCredential,
+  })) {
+    send(socket, event)
   }
-  if (loop.pendingCredential) send(socket, { type: "credential_request", request: loop.pendingCredential })
   socket.on("message", (raw) => {
     void onMessage(socket, String(raw))
   })
   socket.on("close", () => sockets.delete(socket))
 })
 
+function inboundCtx(socket: WebSocket): InboundCtx {
+  return {
+    loop,
+    computer,
+    vault,
+    get house() {
+      return house
+    },
+    setHouse(next) {
+      house = withSettings(house, next.level, next.language)
+    },
+    canThink: mode === "fake" || Boolean(xaiKey),
+    workStatus,
+    reply: (event) => send(socket, event),
+    broadcast,
+    touchActivity,
+    persist,
+    saveKey: (key) => handleSaveKey(socket, key),
+  }
+}
+
 async function onMessage(socket: WebSocket, raw: string): Promise<void> {
   const parsed = readSocketFrame(raw)
   if (!parsed) return
-  const event = parsed as {
-    type: string
-    text?: string
-    end?: string
-    level?: Level
-    language?: Language
-    x?: number
-    y?: number
-    key?: string
-    direction?: "up" | "down"
-    description?: string
-    value?: string
-    id?: string
-    fieldId?: string
-    name?: string
-    website?: string
-    fields?: unknown
-    requestId?: string
-  }
-  if (event.type === "save_key" && typeof event.key === "string") {
-    await handleSaveKey(socket, event.key.trim())
-    return
-  }
-  if (event.type === "vault_list") {
-    send(socket, vaultState())
-    return
-  }
-  if (event.type === "vault_save" && typeof event.description === "string" && typeof event.value === "string") {
-    const description = event.description.trim()
-    const value = event.value
-    if (!description || !value) {
-      send(socket, { type: "vault_result", ok: false, message: "Add a description and a value." })
-      return
-    }
-    await vault.save(description, value)
-    broadcast(vaultState())
-    send(socket, { type: "vault_result", ok: true, message: "Saved." })
-    return
-  }
-  if (event.type === "vault_remove" && typeof event.description === "string") {
-    const ok = await vault.remove(event.description)
-    broadcast(vaultState())
-    send(socket, { type: "vault_result", ok, message: ok ? "Removed." : "Not found." })
-    return
-  }
-  if (event.type === "vault_upsert" && typeof event.name === "string" && typeof event.website === "string" && Array.isArray(event.fields)) {
-    try {
-      await vault.upsert({
-        id: typeof event.id === "string" ? event.id : undefined,
-        name: event.name,
-        website: event.website,
-        fields: readFields(event.fields),
-      })
-      broadcast(vaultState())
-      send(socket, { type: "vault_result", ok: true, message: "Saved." })
-    } catch (error) {
-      send(socket, { type: "vault_result", ok: false, message: error instanceof Error ? error.message : "Not saved." })
-    }
-    return
-  }
-  if (event.type === "vault_delete" && typeof event.id === "string") {
-    const ok = await vault.delete(event.id)
-    broadcast(vaultState())
-    send(socket, { type: "vault_result", ok, message: ok ? "Removed." : "Not found." })
-    return
-  }
-  if (event.type === "vault_reveal" && typeof event.id === "string" && typeof event.fieldId === "string") {
-    const value = vault.reveal(event.id, event.fieldId)
-    if (value !== null) send(socket, { type: "vault_reveal", id: event.id, fieldId: event.fieldId, value })
-    return
-  }
-  if (event.type === "credential_save" && typeof event.requestId === "string" && Array.isArray(event.fields)) {
-    await loop.saveCredentials(
-      event.requestId,
-      readFields(event.fields).map((field) => ({ label: field.label, secret: field.secret, value: field.value ?? "" })),
-    )
-    broadcast(vaultState())
-    return
-  }
-  if (event.type === "credential_skip" && typeof event.requestId === "string") {
-    await loop.skipCredentials(event.requestId)
-    return
-  }
-  if ((event.type === "mission" || event.type === "steer" || event.type === "answer") && event.text) {
-    if (mode !== "fake" && !xaiKey) {
-      send(socket, { type: "message", role: "agent", text: MISSING_GROK_KEY_SHORT })
-      return
-    }
-    touchActivity()
-    loop.level = house.level
-    loop.language = house.language
-    await loop.acceptMission(event.text)
-  }
-  if (event.type === "edit_end" && event.end) loop.editEnd(event.end)
-  if (event.type === "level" && (event.level === 1 || event.level === 2)) {
-    house = withSettings(house, event.level, house.language)
-    loop.level = event.level
-    persist()
-  }
-  if (event.type === "language" && (event.language === "en" || event.language === "he")) {
-    house = withSettings(house, house.level, event.language)
-    loop.language = event.language
-    persist()
-  }
-  if (event.type === "driver" && (event.text === "user" || event.text === "agent")) {
-    loop.setDriver(event.text)
-    broadcast({ type: "driver", driver: event.text })
-    if (event.text === "agent") await loop.resume()
-  }
-  if (event.type === "work_status") {
-    send(socket, { type: "work_status", status: workStatus.get() })
-    return
-  }
-  if (loop.driver !== "user") return
-  try {
-    if (event.type === "click" && typeof event.x === "number" && typeof event.y === "number") {
-      await computer.pointer(event.x, event.y)
-    }
-    if (event.type === "scroll" && (event.direction === "up" || event.direction === "down")) {
-      await computer.userScroll(event.direction)
-    }
-    if (event.type === "type" && event.text) await computer.userType(event.text)
-    if (event.type === "press" && event.key) await computer.userPress(event.key)
-  } catch (error) {
-    send(socket, {
-      type: "message",
-      role: "agent",
-      text: error instanceof Error ? error.message : "The computer did not take that input.",
-    })
-  }
+  await applyInbound(inboundCtx(socket), parsed)
 }
 
 async function handleSaveKey(socket: WebSocket, key: string): Promise<void> {
