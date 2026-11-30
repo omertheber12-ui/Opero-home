@@ -30,7 +30,7 @@ export function createHttpConnection({
   let open = false
   let blocked = false
   let polling = false
-  // Ask for the hello bundle (after=0) on every (re)connect, as the socket sends it on connect.
+  // Ask for the hello bundle (hello=1) on every (re)connect, as the socket sends it on connect.
   let needHello = true
   let after = 0
   let step = 0
@@ -96,7 +96,8 @@ export function createHttpConnection({
     const hello = needHello
     let body
     try {
-      const res = await fetchImpl(`${base}/events?after=${hello ? 0 : after}`, {
+      // hello=1 asks for the hello bundle; without it, after=0 is just "every event".
+      const res = await fetchImpl(`${base}/events?after=${hello ? "0&hello=1" : after}`, {
         method: "GET",
         headers: headers(false),
         cache: "no-store",

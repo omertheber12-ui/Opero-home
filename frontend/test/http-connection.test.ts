@@ -51,7 +51,7 @@ describe("createHttpConnection", () => {
       screen: { type: "screen", image: "x", width: 1, height: 1 },
     } }])
     await h.conn.connect()
-    expect(h.calls[0].url).toBe("/api/events?after=0")
+    expect(h.calls[0].url).toBe("/api/events?after=0&hello=1")
     // The log is not replayed on top of the hello snapshot (the socket sends only hello on connect).
     expect(h.got).toEqual([{ type: "settings" }, { type: "thread", messages: [] }, { type: "screen", image: "x", width: 1, height: 1 }])
     expect(h.opened).toEqual(["open"])
@@ -131,7 +131,7 @@ describe("createHttpConnection", () => {
     expect(h.conn.isOpen()).toBe(false)
     await h.fire()
     // The socket gets hello on every reconnect; so does this.
-    expect(h.calls[2].url).toBe("/api/events?after=0")
+    expect(h.calls[2].url).toBe("/api/events?after=0&hello=1")
     expect(h.got).toEqual([{ type: "thread", messages: [] }])
     expect(h.opened).toEqual(["open", "open"])
   })
@@ -144,7 +144,7 @@ describe("createHttpConnection", () => {
     ])
     await h.conn.connect()
     await h.fire()
-    expect(h.calls[2].url).toBe("/api/events?after=0")
+    expect(h.calls[2].url).toBe("/api/events?after=0&hello=1")
     expect(h.got).toEqual([{ type: "settings" }])
     await h.fire()
     expect(h.calls[3].url).toBe("/api/events?after=2")
@@ -292,7 +292,7 @@ describe("createHttpConnection", () => {
     release({ status: 200, body: { events: [{ seq: 2, event: { type: "message", role: "agent", text: "x" } }], latest: 2 } })
     await inFlight
     await flush()
-    expect(h.calls[3].url).toBe("/api/events?after=0")
+    expect(h.calls[3].url).toBe("/api/events?after=0&hello=1")
     expect(h.got).toEqual([{ type: "thread", messages: [] }])
     expect(h.opened).toEqual(["open", "open"])
   })
@@ -347,5 +347,27 @@ describe("createHttpConnection", () => {
     const h = harness([{ status: 200, body: { hello: [{ type: "settings" }], events: [], latest: 1 } }])
     await h.conn.connect()
     expect(h.got).toEqual([{ type: "settings" }])
+  })
+
+  it("the hello poll asks hello=1; a normal poll never does", async () => {
+    const h = harness([
+      { status: 200, body: { hello: [{ type: "settings" }], events: [], latest: 4 } },
+      { status: 200, body: { events: [], latest: 4 } },
+    ])
+    await h.conn.connect()
+    expect(h.calls[0].url).toContain("hello=1")
+    await h.fire()
+    expect(h.calls[1].url).toBe("/api/events?after=4")
+  })
+
+  it("after hello on an empty log, polls after=0 without hello and delivers the events", async () => {
+    const h = harness([
+      { status: 200, body: { hello: [{ type: "settings" }], events: [], latest: 0 } },
+      { status: 200, body: { hello: [{ type: "ignored" }], events: [{ seq: 1, event: { type: "plan" } }], latest: 1 } },
+    ])
+    await h.conn.connect()
+    await h.fire()
+    expect(h.calls[1].url).toBe("/api/events?after=0")
+    expect(h.got).toEqual([{ type: "settings" }, { type: "plan" }])
   })
 })
