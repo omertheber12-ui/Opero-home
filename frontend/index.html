@@ -1023,6 +1023,8 @@
       .key-msg { margin-top: 12px; min-height: 1.3em; font-size: 14px; color: var(--text-2); }
       .key-msg.err { color: var(--red-text); }
       .key-msg.ok { color: var(--teal-dark); }
+      .access-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
+      .access-forget { margin-top: 10px; width: 100%; }
       .field-rows { display: grid; gap: 8px; }
       .field-row { display: flex; gap: 8px; align-items: center; }
       .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 13px; font-weight: 600; }
@@ -1179,6 +1181,7 @@
             <label class="field" id="language-label">Language
               <select id="language"><option value="en">English</option><option value="he">עברית</option></select>
             </label>
+            <button class="btn access-forget" id="access-forget" type="button" data-l="accessForget">Forget access code</button>
             </div>
         </div>
       </header>
@@ -1454,10 +1457,24 @@
       </div>
     </div>
 
+    <div class="overlay hidden" id="access-overlay" aria-hidden="true">
+      <div class="key-card" role="dialog" aria-labelledby="access-title">
+        <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
+        <h2 id="access-title" data-l="accessTitle">Enter your access code</h2>
+        <p id="access-body"></p>
+        <div class="row" id="access-row">
+          <input id="access-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Access code" />
+          <button class="btn primary" id="access-connect" type="button" data-l="accessConnect">Connect</button>
+        </div>
+        <div class="key-msg err" id="access-msg" role="status"></div>
+        <a class="access-demo" id="access-demo" data-l="accessDemo" href="?demo=insurance#insurance">Try the demo</a>
+      </div>
+    </div>
+
     <script type="module">
       import { labels as labelMap } from "./labels.js"
       import { mapPictureClick as mapClick } from "./pointer.js"
-      import { HOUSE_WS_URL } from "./config.mjs"
+      import { houseUrlFor, needsHouse } from "./config.mjs"
       import { readFrame } from "./read-frame.mjs"
 
       const $ = (selector) => document.querySelector(selector)
@@ -1512,7 +1529,19 @@
       let screenWidth = VIEWPORT_WIDTH
       let screenHeight = VIEWPORT_HEIGHT
 
-      let socket
+      let socket = null
+      const ACCESS_KEY = "opero.accessCode"
+      const ACCESS_FORMAT = /^[A-Za-z0-9_-]{6,64}$/
+      const BACKOFF_MS = [1000, 2000, 5000, 10000, 15000]
+      let accessMode = "" // "", "code" (ask for the code) or "nohouse"
+      let accessError = ""
+      let accessBlocked = false // the house refused our code; do not retry until a new one is entered
+      let backoffStep = 0
+      let retryTimer = null
+      const readCode = () => { try { return localStorage.getItem(ACCESS_KEY) || "" } catch { return "" } }
+      const writeCode = (value) => { try { localStorage.setItem(ACCESS_KEY, value) } catch {} }
+      const clearCode = () => { try { localStorage.removeItem(ACCESS_KEY) } catch {} }
+      let code = readCode()
       const params = new URLSearchParams(location.search)
       // ?demo=insurance is a design preview: it shows sample data and sends nothing.
       const DEMO = params.get("demo") === "insurance"
@@ -1520,28 +1549,108 @@
       applyLabels(labelMap.en, "en")
 
       const houseOverride = params.get("house")
-      const houseWs = houseOverride || HOUSE_WS_URL
+      const houseWs = houseOverride || houseUrlFor(location)
       const DEMO_IGNORES = new Set(["ready", "thread", "message", "thinking", "question", "status", "plan", "driver", "work_status"])
-      socket = new WebSocket(houseWs)
       const send = (event) => {
         if (DEMO) return false
-        if (socket.readyState !== WebSocket.OPEN) return false
+        if (!socket || socket.readyState !== WebSocket.OPEN) return false
         socket.send(JSON.stringify(event))
         return true
       }
 
-      socket.addEventListener("open", () => {
+      function onOpen() {
+        backoffStep = 0
         connPill.classList.add("live")
         $("#avatar-dot").classList.add("live")
         connText.textContent = labels.connected || "Live"
-      })
-      socket.addEventListener("close", () => {
+      }
+      function onClose(event) {
         connPill.classList.remove("live")
         $("#avatar-dot").classList.remove("live")
         connText.textContent = labels.disconnected || "Offline"
+        if (DEMO) return
+        if (event && event.code === 4401) {
+          accessBlocked = true
+          showAccess("code", code ? "accessWrong" : "")
+          return
+        }
+        scheduleReconnect()
+      }
+      function scheduleReconnect() {
+        if (DEMO || !houseWs || accessBlocked || retryTimer) return
+        const wait = BACKOFF_MS[Math.min(backoffStep, BACKOFF_MS.length - 1)]
+        backoffStep += 1
+        retryTimer = setTimeout(() => { retryTimer = null; connect() }, wait)
+      }
+      function connect() {
+        if (DEMO || !houseWs) return
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
+        if (socket && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return
+        let ws
+        try {
+          ws = code ? new WebSocket(houseWs, ["opero-access", code]) : new WebSocket(houseWs)
+        } catch {
+          scheduleReconnect()
+          return
+        }
+        socket = ws
+        ws.addEventListener("open", () => { if (ws === socket) onOpen() })
+        ws.addEventListener("close", (event) => { if (ws === socket) onClose(event) })
+        ws.addEventListener("message", (event) => { if (ws === socket) onMessage(event) })
+      }
+      function reconnectNow() {
+        if (DEMO || accessBlocked || !houseWs) return
+        if (socket && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return
+        backoffStep = 0
+        connect()
+      }
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reconnectNow() })
+      window.addEventListener("online", reconnectNow)
+
+      // Access card: asks for the house code, or says there is no house yet.
+      function renderAccess() {
+        const overlay = $("#access-overlay")
+        const open = accessMode !== ""
+        overlay.classList.toggle("hidden", !open)
+        overlay.setAttribute("aria-hidden", open ? "false" : "true")
+        $("#access-body").textContent = accessMode === "nohouse" ? (labels.accessNoHouse || "") : (labels.accessBody || "")
+        $("#access-row").hidden = accessMode !== "code"
+        $("#access-msg").textContent = accessError ? (labels[accessError] || "") : ""
+        $("#access-input").setAttribute("aria-label", labels.accessLabel || "Access code")
+      }
+      function showAccess(mode, error = "") {
+        accessMode = mode
+        accessError = error
+        renderAccess()
+        if (mode === "code") $("#access-input").focus()
+      }
+      function submitAccess() {
+        const value = $("#access-input").value.trim()
+        if (!ACCESS_FORMAT.test(value)) {
+          accessError = "accessInvalid"
+          renderAccess()
+          return
+        }
+        code = value
+        writeCode(value)
+        $("#access-input").value = ""
+        accessMode = ""
+        accessError = ""
+        accessBlocked = false
+        renderAccess()
+        backoffStep = 0
+        connect()
+      }
+      $("#access-connect").addEventListener("click", submitAccess)
+      $("#access-input").addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) submitAccess()
+      })
+      $("#access-forget").addEventListener("click", () => {
+        clearCode()
+        location.reload()
       })
 
-      socket.addEventListener("message", (event) => {
+      function onMessage(event) {
         const message = readFrame(event.data)
         if (!message) return
         if (DEMO && DEMO_IGNORES.has(message.type)) return
@@ -1613,7 +1722,7 @@
           if (done) done(message.value)
         }
         if (message.type === "work_status") showWork(message.status)
-      })
+      }
 
       $("#composer").addEventListener("submit", (event) => {
         event.preventDefault()
@@ -2825,6 +2934,7 @@
         $("#key-save").textContent = text.keySave
         keyInput.placeholder = text.keyPlaceholder
         end.placeholder = text.endPlaceholder
+        renderAccess()
         $("#vault-open-text").textContent = text.vault
         $("#vault-open").setAttribute("aria-label", text.vault)
         if ($("#vault-title")) $("#vault-title").textContent = text.vaultTitle
@@ -2868,6 +2978,8 @@
       renderVault()
       route()
       updateAvatar()
+      if (needsHouse(DEMO, houseWs)) showAccess("nohouse")
+      else connect()
       if (DEMO) {
         ready = true
         keyOverlay.classList.add("hidden")
