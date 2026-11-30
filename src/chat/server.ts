@@ -42,7 +42,8 @@ await loadEnvFile()
 
 const port = Number(process.env.PORT ?? DEFAULT_PORT)
 const accessCode = process.env.OPERO_ACCESS_CODE?.trim() || undefined
-const problem = startupProblem(BIND_HOST, accessCode)
+const bindHost = process.env.HOST?.trim() || BIND_HOST
+const problem = startupProblem(bindHost, accessCode)
 if (problem) {
   console.error(problem)
   process.exit(1)
@@ -504,12 +505,12 @@ process.on("SIGTERM", () => {
   void shutdown().finally(() => process.exit(0))
 })
 
-server.listen(port, BIND_HOST, () => {
+server.listen(port, bindHost, () => {
   const waiting = [
     xaiKey || mode === "fake" ? "" : "waiting for Grok key",
     browserbaseKey || mode === "fake" ? "" : "waiting for Browserbase key",
   ].filter(Boolean)
-  console.log(`Opero Home → http://${BIND_HOST}:${port} (${mode}, ${accessCode ? "access code required" : "no access code"}${waiting.length ? `, ${waiting.join(", ")}` : ""})`)
+  console.log(`Opero Home → http://${bindHost}:${port} (${mode}, ${accessCode ? "access code required" : "no access code"}${waiting.length ? `, ${waiting.join(", ")}` : ""})`)
 })
 
 export { server }

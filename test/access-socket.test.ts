@@ -25,15 +25,20 @@ function open(url: string, protocols?: string[]) {
   socket.on("message", (data) => messages.push(String(data)))
   const closed = new Promise<number>((resolve) => socket.on("close", (code) => resolve(code)))
   const opened = new Promise<void>((resolve) => socket.on("open", resolve))
+  const firstMessage = new Promise<string>((resolve) => socket.once("message", (data) => resolve(String(data))))
   socket.on("error", () => {})
-  return { socket, messages, closed, opened }
+  return { socket, messages, closed, opened, firstMessage }
 }
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 afterEach(async () => {
-  wss?.clients.forEach((c) => c.terminate())
-  await new Promise((r) => wss?.close(r))
-  await new Promise((r) => server?.close(r))
+  const w = wss
+  const s = server
+  wss = undefined
+  server = undefined
+  w?.clients.forEach((c) => c.terminate())
+  if (w) await new Promise((r) => w.close(r))
+  if (s) await new Promise((r) => s.close(r))
 })
 
 describe("access code on a real socket", () => {
@@ -49,18 +54,26 @@ describe("access code on a real socket", () => {
   })
   it("keeps a client with the right code open and sends data", async () => {
     const c = open(await start(CODE), [ACCESS_PROTOCOL, CODE])
-    await c.opened
-    await pause(150)
+    expect(await c.firstMessage).toBe("secret thread")
     expect(c.socket.readyState).toBe(WebSocket.OPEN)
     expect(c.socket.protocol).toBe(ACCESS_PROTOCOL)
-    expect(c.messages).toEqual(["secret thread"])
     c.socket.close()
+  })
+  it("finds the code when other protocols come first", async () => {
+    const c = open(await start(CODE), ["x", ACCESS_PROTOCOL, CODE])
+    expect(await c.firstMessage).toBe("secret thread")
+    c.socket.close()
+  })
+  it("rejects a client that offers only another protocol", async () => {
+    const c = open(await start(CODE), ["something-else"])
+    await c.closed
+    await pause(100)
+    expect(c.messages).toEqual([])
+    expect(c.socket.protocol).toBe("")
   })
   it("lets anyone in when no code is configured", async () => {
     const c = open(await start(undefined))
-    await c.opened
-    await pause(150)
-    expect(c.messages).toEqual(["secret thread"])
+    expect(await c.firstMessage).toBe("secret thread")
     c.socket.close()
   })
 })

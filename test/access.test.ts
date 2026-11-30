@@ -54,7 +54,17 @@ describe("startupProblem", () => {
     expect(startupProblem("0.0.0.0", undefined)).toMatch(/OPERO_ACCESS_CODE/)
   })
   it("accepts a public host with a good code", () => {
-    expect(startupProblem("0.0.0.0", "secret1")).toBeNull()
+    expect(startupProblem("0.0.0.0", "a".repeat(24))).toBeNull()
+  })
+  it("wants at least 24 characters on a public host", () => {
+    expect(startupProblem("0.0.0.0", "secret1")).toMatch(/24/)
+    expect(startupProblem("0.0.0.0", "a".repeat(23))).toMatch(/24/)
+    expect(startupProblem("127.0.0.1", "secret1")).toBeNull()
+  })
+  it("treats other spellings as public", () => {
+    for (const host of ["::", "", "::ffff:127.0.0.1"]) {
+      expect(startupProblem(host, undefined)).toMatch(/OPERO_ACCESS_CODE/)
+    }
   })
   it("refuses a malformed code anywhere", () => {
     expect(startupProblem("127.0.0.1", "short")).toMatch(/6/)

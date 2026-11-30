@@ -4,6 +4,7 @@ import type { WebSocket } from "ws"
 
 export const ACCESS_PROTOCOL = "opero-access"
 export const ACCESS_CLOSE_CODE = 4401
+const PUBLIC_MIN_LENGTH = 24
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"])
 
 export function checkAccessCodeFormat(code: string): boolean {
@@ -32,6 +33,9 @@ export function accessAllowed(header: string | undefined, expected: string | und
 export function startupProblem(host: string, code: string | undefined): string | null {
   if (code !== undefined && code !== "") {
     if (!checkAccessCodeFormat(code)) return "OPERO_ACCESS_CODE must be 6 to 64 characters: letters, digits, - or _."
+    if (!LOOPBACK_HOSTS.has(host) && code.length < PUBLIC_MIN_LENGTH) {
+      return `OPERO_ACCESS_CODE must be at least ${PUBLIC_MIN_LENGTH} characters when HOST is reachable from outside. Try: openssl rand -hex 24`
+    }
     return null
   }
   if (!LOOPBACK_HOSTS.has(host)) return `HOST is ${host}, which is reachable from outside. Set OPERO_ACCESS_CODE first.`
@@ -48,5 +52,6 @@ export function guardConnection(socket: WebSocket, request: IncomingMessage, exp
   const header = request.headers["sec-websocket-protocol"]
   if (accessAllowed(Array.isArray(header) ? header.join(",") : header, expected)) return true
   socket.close(ACCESS_CLOSE_CODE, "Access code needed")
+  setTimeout(() => socket.terminate(), 1000).unref()
   return false
 }
