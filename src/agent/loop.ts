@@ -29,6 +29,9 @@ import {
   NEED_DECISION,
   NEED_DIFFERENT_APPROACH,
   NEED_VAULT_DETAIL,
+  SIGN_IN_SAVED,
+  SIGN_IN_SAVED_ROW,
+  SIGN_IN_SKIPPED,
   ON_IT_MESSAGE,
   OPENING_PREFIX,
   PAUSE_QUESTION,
@@ -104,6 +107,7 @@ import { failureClass, type TraceEvent, type TraceWriter } from "../domain/trace
 import type { AgentAction, AskReason, Language, Level, Mission, Step } from "../domain/types.js"
 import type { Executor } from "./executor.js"
 import type { Planner, Steer } from "./planner.js"
+import { credentialForMissing, withRequestId, type CredentialDraft, type CredentialRequest } from "../vault/credential-request.js"
 import { transcript } from "../vault/vault.js"
 import type { Vault } from "../vault/vault.js"
 
@@ -114,6 +118,7 @@ export type LoopEvent =
   | { type: "status"; status: Mission["status"] }
   | { type: "driver"; driver: "agent" | "user" }
   | { type: "thinking"; text: string }
+  | { type: "credential_request"; request: CredentialRequest | null }
 
 type Deps = {
   planner: Planner
@@ -130,11 +135,13 @@ type Deps = {
 
 export class HouseLoop {
   mission: Mission | null = null
+  pendingCredential: CredentialRequest | null = null
   queue: string[] = []
   driver: "agent" | "user" = "agent"
   private lastActivityMs = Date.now()
   clickInFlight = false
   notes: string[] = []
+  private carryNotes: string[] = []
   level: Level
   language: Language
   private replans = 0
@@ -414,6 +421,10 @@ export class HouseLoop {
         }
         return "drive"
       }
+      case "credentials": {
+        this.requestCredentials(steer.text, withRequestId(steer.draft))
+        return "idle"
+      }
       default: {
         const _exhaustive: never = steer
         return _exhaustive
@@ -526,7 +537,8 @@ export class HouseLoop {
     this.beforeControls = ""
     this.actionErrors = 0
     this.challengeAttempts = 0
-    this.notes = []
+    this.notes = this.carryNotes
+    this.carryNotes = []
     this.setDriver("agent")
     this.deps.emit({ type: "driver", driver: "agent" })
     this.mission = blankMission(`m${this.id++}`, request, this.level)
@@ -543,6 +555,10 @@ export class HouseLoop {
       this.bumpModelCalls()
     } catch (error) {
       this.block(error instanceof Error ? error.message : PLANNER_FAILED)
+      return
+    }
+    if (planned.type === "credentials") {
+      this.requestCredentials(planned.text, withRequestId(planned.draft))
       return
     }
     if (planned.type === "ask") {
@@ -591,6 +607,10 @@ export class HouseLoop {
       this.bumpModelCalls()
     } catch (error) {
       this.block(error instanceof Error ? error.message : PLANNER_FAILED)
+      return
+    }
+    if (planned.type === "credentials") {
+      this.requestCredentials(planned.text, withRequestId(planned.draft))
       return
     }
     if (planned.type === "ask") {
@@ -844,7 +864,11 @@ export class HouseLoop {
         return
       }
       if (decision.kind === "ask_failed_detail") {
-        this.ask(`${MISSING_DETAIL_PREFIX}${action.type === "fill_detail" ? action.description : "that field"}.`, "secret")
+        const description = action.type === "fill_detail" ? action.description : "that field"
+        this.requestCredentials(
+          `${MISSING_DETAIL_PREFIX}${description}.`,
+          credentialForMissing(description, url, this.currentStepText() || this.mission.request),
+        )
         return
       }
       if (decision.kind === "ask_wrong_account") {
@@ -1159,7 +1183,10 @@ export class HouseLoop {
           text: transcript([`${action.description}: ${status.status}`], this.deps.vault.values()),
         })
         if (status.status === "missing") {
-          this.ask(`${MISSING_DETAIL_PREFIX}${action.description}.`, "secret")
+          this.requestCredentials(
+            `${MISSING_DETAIL_PREFIX}${action.description}.`,
+            credentialForMissing(action.description, url, this.currentStepText() || this.mission.request),
+          )
           return true
         }
         const value = this.deps.vault.readValue(action.description, url)
@@ -1303,6 +1330,62 @@ export class HouseLoop {
     this.deps.emit({ type: "message", role: "agent", text })
     this.deps.emit({ type: "status", status: "blocked" })
     this.noteStatus("blocked", text)
+  }
+
+  private requestCredentials(text: string, request: CredentialRequest): void {
+    if (!this.mission) return
+    if (text.trim()) this.say(text)
+    this.pendingCredential = request
+    this.mission = { ...this.mission, status: "waiting_on_user", question: request.purpose, questionReason: "secret" }
+    this.deps.emit({ type: "credential_request", request })
+    this.deps.emit({ type: "status", status: "waiting_on_user" })
+    void this.trace("ask", { question: "credentials", reason: "secret", site: request.domain, fields: request.fields.map((field) => field.label) })
+  }
+
+  async saveCredentials(requestId: string, fields: Array<{ label: string; secret: boolean; value: string }>): Promise<void> {
+    const request = this.pendingCredential
+    if (!request || request.id !== requestId || !this.mission) return
+    const kept = fields.filter((field) => field.label.trim() && field.value !== "")
+    if (kept.length === 0) return
+    await this.deps.vault.upsert({
+      name: request.site,
+      website: request.domain,
+      purpose: request.purpose,
+      usedBy: this.mission.request.slice(0, 60),
+      fields: kept,
+    })
+    this.pendingCredential = null
+    this.deps.emit({ type: "credential_request", request: null })
+    this.deps.emit({ type: "message", role: "agent", text: SIGN_IN_SAVED_ROW(request.site, kept.length) })
+    this.notes.push(`Sign-in details for ${request.site} are saved. Use fill_detail with: ${kept.map((field) => `"${request.site} ${field.label}"`).join(", ")}.`)
+    this.say(SIGN_IN_SAVED(request.site))
+    await this.continueAfterCard()
+  }
+
+  async skipCredentials(requestId: string): Promise<void> {
+    const request = this.pendingCredential
+    if (!request || request.id !== requestId || !this.mission) return
+    this.pendingCredential = null
+    this.deps.emit({ type: "credential_request", request: null })
+    this.notes.push(`The person skipped signing in to ${request.site}. Continue without signing in, or ask what to do if nothing is possible without it.`)
+    this.say(SIGN_IN_SKIPPED)
+    await this.continueAfterCard()
+  }
+
+  private async continueAfterCard(): Promise<void> {
+    if (!this.mission) return
+    if (this.mission.steps.length === 0) {
+      this.carryNotes = [...this.notes]
+      await this.occupy(() => this.startBody(this.mission!.request))
+      return
+    }
+    this.mission = { ...this.mission, status: "running", question: null, questionReason: null }
+    this.deps.emit({ type: "status", status: "running" })
+    await this.resume()
+  }
+
+  private currentStepText(): string {
+    return this.mission?.steps.find((step) => step.status !== "done")?.text ?? ""
   }
 
   private ask(question: string, reason: AskReason): void {

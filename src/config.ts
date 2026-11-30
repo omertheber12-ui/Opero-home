@@ -106,6 +106,10 @@ export const UNGROUNDED_DONE_COPY =
 export const NEED_DIFFERENT_APPROACH = "I need a different approach. Tell me how to continue."
 export const NEED_DECISION = "I need a decision before I continue."
 export const NEED_VAULT_DETAIL = "I need a detail that is not in the vault."
+export const SIGN_IN_SAVED = (site: string) => `Thanks. Signing in to ${site} now — you can watch it on my computer.`
+export const SIGN_IN_SAVED_ROW = (site: string, count: number) => `Saved to your Vault · ${site} · ${count} ${count === 1 ? "field" : "fields"}`
+export const SIGN_IN_SKIPPED = "Sign-in skipped. I'll continue with what I can see without signing in."
+export const SIGN_IN_WAITING = "Waiting for your sign-in details"
 export const NEED_CODE_OR_PHONE =
   "This step needs a code or a confirmation on your phone. Send it, or take the screen."
 export const WRONG_DETAIL_ASK = "The site rejected that detail. I will not try it again."

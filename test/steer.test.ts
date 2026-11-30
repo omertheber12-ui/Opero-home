@@ -127,7 +127,7 @@ describe("vault rule", () => {
 
   it("tells the chat agent to offer the Vault and names saved details only", () => {
     const text = converse(["Har HaBituach ID number"]).map((message) => String(message.content)).join("\n")
-    expect(text).toContain("offer the Vault")
+    expect(text).toContain('"type":"credentials"')
     expect(text).toContain('"Har HaBituach ID number"')
   })
 
@@ -138,6 +138,39 @@ describe("vault rule", () => {
 
   it("puts the vault rule in the plan prompt", () => {
     const system = String(buildPlanMessages({ request: "Log in to my bank", language: "en", vaultItems: [] })[0]?.content)
-    expect(system).toContain("offer the Vault")
+    expect(system).toContain('"type":"credentials"')
+  })
+})
+
+describe("credentials reply", () => {
+  const record = {
+    type: "credentials",
+    text: "To read your policies I need to sign in to Har HaBituach. I won't change anything.",
+    site: "Har HaBituach",
+    domain: "harb.cma.gov.il",
+    purpose: "Read your policies on Har HaBituach",
+    fields: [{ label: "ID number", secret: false }, { label: "Password", secret: true }],
+  }
+
+  it("is read by parsePlan", () => {
+    const result = parsePlan(record)
+    expect(result.type).toBe("credentials")
+    if (result.type === "credentials") {
+      expect(result.text).toContain("Har HaBituach")
+      expect(result.draft.fields).toHaveLength(2)
+    }
+  })
+
+  it("is read by parseSteer", () => {
+    expect(parseSteer(record).type).toBe("credentials")
+  })
+
+  it("falls back to a reply when the purpose is missing", () => {
+    expect(parseSteer({ ...record, purpose: "" })).toEqual({ type: "reply", text: record.text })
+  })
+
+  it("tells the planner to return credentials instead of asking in chat", () => {
+    const system = String(buildPlanMessages({ request: "Check my insurance", language: "he", vaultItems: [] })[0]?.content)
+    expect(system).toContain('"type":"credentials"')
   })
 })

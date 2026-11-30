@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { HouseLoop, type LoopEvent } from "../src/agent/loop.js"
 import { createStatusBoard, type StatusBoard } from "../src/agent/work-status.js"
 import type { Executor } from "../src/agent/executor.js"
-import type { Planner } from "../src/agent/planner.js"
+import type { Planner, PlanResult, Steer } from "../src/agent/planner.js"
 import { FakeComputer } from "../src/computer/computer.js"
 import {
   CHALLENGE_ATTEMPT_LIMIT,
@@ -151,6 +151,39 @@ async function loopWithVaultLogin(input: {
     emit: (event) => events.push(event),
   })
   return { loop, events, typed }
+}
+
+async function loopWithPlanner(results: Array<PlanResult | Steer>) {
+  const dir = await mkdtemp(join(tmpdir(), "opero-loop-"))
+  const computer = new FakeComputer(dir)
+  computer.text = "login form"
+  const events: LoopEvent[] = []
+  const vault = new Vault(join(dir, "vault.json"), loadKey(randomBytes(32).toString("base64")))
+  const queue = [...results]
+  const loop = new HouseLoop({
+    planner: {
+      async plan() {
+        const result = queue.shift()
+        if (result && (result.type === "plan" || result.type === "ask" || result.type === "credentials")) return result
+        return { type: "ask", question: "I need a decision." }
+      },
+      async review() {
+        return { type: "approve" }
+      },
+      async converse() {
+        const result = queue.shift()
+        if (result && result.type !== "plan" && result.type !== "ask") return result
+        return { type: "reply", text: "stub" }
+      },
+    },
+    executor: executor([]),
+    computer,
+    vault,
+    level: 2,
+    language: "en",
+    emit: (event) => events.push(event),
+  })
+  return { loop, events, vault }
 }
 
 describe("mission loop", () => {
@@ -1580,5 +1613,60 @@ describe("mission loop", () => {
     const { order } = await run(2, [{ type: "done", evidence: "heading visible" }], [], { events })
     expect(events.some((event) => event.type === "message" && event.text === ON_IT_MESSAGE)).toBe(true)
     expect(order[0]).toBe("end-then-wake")
+  })
+})
+
+describe("sign-in card", () => {
+  const draft = {
+    site: "Har HaBituach",
+    domain: "harb.cma.gov.il",
+    portal: "",
+    purpose: "Read your policies",
+    fields: [{ label: "ID number", secret: false }, { label: "Password", secret: true }],
+  }
+
+  it("emits a credential request and waits", async () => {
+    const { loop, events } = await loopWithPlanner([{ type: "credentials", text: "I need to sign in.", draft }])
+    await loop.acceptMission("Check my insurance")
+    const request = events.find((event) => event.type === "credential_request")
+    expect(request && request.type === "credential_request" ? request.request?.purpose : null).toBe("Read your policies")
+    expect(loop.mission?.status).toBe("waiting_on_user")
+    expect(loop.pendingCredential?.fields).toHaveLength(2)
+  })
+
+  it("saves to the vault without the values reaching the chat, then plans again", async () => {
+    const { loop, events, vault } = await loopWithPlanner([
+      { type: "credentials", text: "I need to sign in.", draft },
+      { type: "plan", end: "policies listed", outcome: "read", steps: [{ id: "s1", text: "Sign in", site: "harb.cma.gov.il", doneWhen: "policies shown", commit: false }] },
+    ])
+    await loop.acceptMission("Check my insurance")
+    const id = loop.pendingCredential!.id
+    await loop.saveCredentials(id, [
+      { label: "ID number", secret: false, value: "123456789" },
+      { label: "Password", secret: true, value: "pa55" },
+    ])
+    expect(vault.descriptions()).toEqual(["Har HaBituach ID number", "Har HaBituach Password"])
+    expect(JSON.stringify(events)).not.toContain("pa55")
+    expect(JSON.stringify(events)).not.toContain("123456789")
+    expect(events.some((event) => event.type === "credential_request" && event.request === null)).toBe(true)
+    expect(loop.pendingCredential).toBeNull()
+  })
+
+  it("skips and says what it will do instead", async () => {
+    const { loop, events } = await loopWithPlanner([
+      { type: "credentials", text: "I need to sign in.", draft },
+      { type: "plan", end: "public quotes listed", outcome: "read", steps: [{ id: "s1", text: "Read public quotes", site: "harb.cma.gov.il", doneWhen: "quotes shown", commit: false }] },
+    ])
+    await loop.acceptMission("Check my insurance")
+    await loop.skipCredentials(loop.pendingCredential!.id)
+    expect(events.some((event) => event.type === "message" && event.text.startsWith("Sign-in skipped"))).toBe(true)
+    expect(loop.pendingCredential).toBeNull()
+  })
+
+  it("ignores a save for a request that is not pending", async () => {
+    const { loop, vault } = await loopWithPlanner([{ type: "credentials", text: "I need to sign in.", draft }])
+    await loop.acceptMission("Check my insurance")
+    await loop.saveCredentials("cr-wrong", [{ label: "Password", secret: true, value: "x" }])
+    expect(vault.descriptions()).toEqual([])
   })
 })

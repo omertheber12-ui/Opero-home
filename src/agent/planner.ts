@@ -19,6 +19,7 @@ import {
   type ThreadLine,
 } from "../model/chat-client.js"
 import type { AgentAction, Language, Mission, Outcome, Step, Verdict } from "../domain/types.js"
+import { parseCredentialDraft, type CredentialDraft } from "../vault/credential-request.js"
 
 export type SteerInput = {
   request: string
@@ -51,10 +52,12 @@ export type Steer =
   | { type: "resume"; text: string }
   | { type: "stop"; question: string }
   | { type: "start" }
+  | { type: "credentials"; text: string; draft: CredentialDraft }
 
 export type PlanResult =
   | { type: "plan"; end: string; steps: Step[]; outcome: Outcome }
   | { type: "ask"; question: string }
+  | { type: "credentials"; text: string; draft: CredentialDraft }
 
 export type Planner = {
   plan(input: PlanInput): Promise<PlanResult>
@@ -75,9 +78,14 @@ export type Planner = {
 /** Tells the chat agent the vault exists, so it offers it instead of refusing or asking for a secret in chat. */
 export function vaultRule(items: string[] = []): string {
   const saved = items.length > 0 ? items.map((item) => JSON.stringify(item)).join(", ") : "none yet"
-  return `The person has a Vault in Opero for passwords, ID numbers, usernames and other sensitive details. Saved vault details (names only): ${saved}.
-Never ask the person to type a password, ID number, card number or code value into this chat, and never repeat one. When a mission needs a sensitive detail that is not saved, or the person asks how to give you one safely, offer the Vault: tell them to press the Vault button at the top of the page (the lock), save the detail with a short name of what it is for, then tell you here when it is saved. The browser agent types saved details straight into the site; the value never enters the chat.
-A one-time SMS code is not stored in the Vault: the person types it into the site after pausing the agent, or sends it when the agent asks for it.`
+  return `The person has a Vault in Opero for sign-in details. Saved vault details (names only): ${saved}.
+Never ask the person to type a password, ID number, card number or code value into this chat, and never repeat one.
+When the mission needs a login that is not saved, or the person asks how to give you one safely, reply {"type":"credentials","text":"...","site":"...","domain":"...","portal":"...","purpose":"...","fields":[{"label":"...","secret":false}]}.
+text: one plain message saying why you need to sign in there, and promising you will not pay, sign or change anything without their OK.
+purpose: one line saying what the details are used for, shown on the card under USED FOR. Always send it.
+fields: the fields that site's sign-in form asks for, in its order (usually Username and Password). secret is true for passwords, PINs and codes.
+The page shows a small sign-in card in the chat; the values go straight to the Vault, never to the chat. Do not return credentials when the needed details are already saved.
+A one-time SMS code is not stored in the Vault: the person sends it when the agent asks for it.`
 }
 
 function planRules(language: Language, vaultItems?: string[]): string {
@@ -190,6 +198,9 @@ Reply {"type":"approve"} or {"type":"replace","action":{...}} or {"type":"ask","
 }
 export function parsePlan(value: unknown): PlanResult {
   const record = asRecord(value)
+  const credentials = credentialsFrom(record)
+  if (credentials) return credentials
+  if (record.type === "credentials") return { type: "ask", question: steerText(record) || DEFAULT_ASK_QUESTION }
   if (record.type === "ask" || (typeof record.question === "string" && record.question.trim() && !record.end && !Array.isArray(record.steps))) {
     return {
       type: "ask",
@@ -208,6 +219,9 @@ export function parsePlan(value: unknown): PlanResult {
 
 export function parseSteer(value: unknown): Steer {
   const record = asRecord(value)
+  const credentials = credentialsFrom(record)
+  if (credentials) return credentials
+  if (record.type === "credentials") return { type: "reply", text: steerText(record) || UNREAD_PLAN }
   // "queue" is accepted as start so an older model reply still begins the new mission.
   if (record.type === "start" || record.type === "queue") return { type: "start" }
   if (record.type === "resume") return { type: "resume", text: steerText(record) }
@@ -231,6 +245,12 @@ export function parseSteer(value: unknown): Steer {
 
 function steerText(record: Record<string, unknown>): string {
   return typeof record.text === "string" ? record.text : ""
+}
+
+function credentialsFrom(record: Record<string, unknown>): { type: "credentials"; text: string; draft: CredentialDraft } | null {
+  if (record.type !== "credentials") return null
+  const draft = parseCredentialDraft(record)
+  return draft ? { type: "credentials", text: steerText(record), draft } : null
 }
 
 export function parseVerdict(value: unknown): Verdict {
