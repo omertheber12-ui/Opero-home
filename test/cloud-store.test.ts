@@ -1,12 +1,14 @@
-import { describe, expect, it } from "vitest"
-import { memoryStore, redisStore, type CloudStore } from "../src/cloud/store.js"
+import { afterAll, describe, expect, it } from "vitest"
+import { Redis } from "@upstash/redis"
+import { EVENT_KEEP, memoryStore, redisStore, type CloudStore } from "../src/cloud/store.js"
 
 function suite(name: string, make: () => CloudStore) {
   describe(name, () => {
     it("state round-trips and starts null", async () => {
       const s = make()
       expect(await s.loadState()).toBeNull()
-      await s.saveState({ v: 1, hello: "x" } as never)
+      const tok = (await s.lock(5000))!
+      expect(await s.saveState({ v: 1, hello: "x" } as never, tok)).toBe(true)
       expect(await s.loadState()).toEqual({ v: 1, hello: "x" })
     })
     it("events get increasing seq and can be read after N", async () => {
@@ -36,6 +38,59 @@ function suite(name: string, make: () => CloudStore) {
       await s.unlock(a!)
       expect(await s.lock(5000)).toBeTruthy()
     })
+    it("inbox returns strings and objects as they went in", async () => {
+      const s = make()
+      await s.pushInbox("hi")
+      await s.pushInbox({ a: 1 })
+      expect(await s.drainInbox()).toEqual(["hi", { a: 1 }])
+    })
+    it("saveState with a stale token is refused and changes nothing", async () => {
+      const s = make()
+      const tok = (await s.lock(5000))!
+      expect(await s.saveState({ n: 1 }, tok)).toBe(true)
+      expect(await s.saveState({ n: 2 }, "stale")).toBe(false)
+      expect(await s.loadState()).toEqual({ n: 1 })
+    })
+    it("an expired lock's token cannot save once someone else holds the lock", async () => {
+      const s = make()
+      const old = (await s.lock(20))!
+      await new Promise((r) => setTimeout(r, 40))
+      const fresh = (await s.lock(5000))!
+      expect(fresh).toBeTruthy()
+      expect(await s.saveState({ n: 1 }, old)).toBe(false)
+      expect(await s.saveState({ n: 2 }, fresh)).toBe(true)
+      expect(await s.loadState()).toEqual({ n: 2 })
+    })
+    it("string values stay strings", async () => {
+      const s = make()
+      for (const v of ["123", "true", ""]) {
+        await s.set("key", v)
+        expect(await s.get("key")).toBe(v)
+      }
+      expect(await s.get("missing")).toBeNull()
+    })
+    it("eventsAfter works with screens sharing the seq", async () => {
+      const s = make()
+      await s.appendEvents([{ type: "a" }])
+      await s.saveScreen({ image: "A", width: 1, height: 1 })
+      await s.appendEvents([{ type: "b" }])
+      const all = await s.eventsAfter(0)
+      expect(all.events.map((e) => e.event.type)).toEqual(["a", "b"])
+      expect(all.latest).toBe(3)
+      const later = await s.eventsAfter(all.events[0].seq)
+      expect(later.events.map((e) => e.event.type)).toEqual(["b"])
+      expect((await s.eventsAfter(all.latest)).events).toEqual([])
+    })
+    it("trims to the newest EVENT_KEEP events", async () => {
+      const s = make()
+      const n = EVENT_KEEP + 5
+      await s.appendEvents(Array.from({ length: n }, (_, i) => ({ type: "e", i })))
+      const all = await s.eventsAfter(0)
+      expect(all.events).toHaveLength(EVENT_KEEP)
+      expect(all.events[0].event.i).toBe(5)
+      expect(all.events.at(-1)!.event.i).toBe(n - 1)
+      expect(all.latest).toBe(n)
+    })
     it("keeps the latest screen with its seq", async () => {
       const s = make()
       await s.saveScreen({ image: "AAA", width: 10, height: 20 })
@@ -60,6 +115,34 @@ describe("memoryStore lock expiry", () => {
   })
 })
 
-describe.skipIf(!process.env.UPSTASH_REDIS_REST_URL)("redisStore (live)", () => {
-  suite("redisStore", () => redisStore({ prefix: `opero-test:${Date.now()}:${Math.random()}` }))
+const liveUrl = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL
+describe.skipIf(!liveUrl)("redisStore (live)", () => {
+  const prefixes: string[] = []
+  afterAll(async () => {
+    const live = new Redis({
+      url: liveUrl!,
+      token: (process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN)!,
+    })
+    for (const p of prefixes) {
+      const keys = await live.keys(`${p}:*`)
+      if (keys.length) await live.del(...keys)
+    }
+  })
+  suite("redisStore", () => {
+    const prefix = `opero-test:${Date.now()}:${Math.random()}`
+    prefixes.push(prefix)
+    return redisStore({ prefix })
+  })
+})
+
+describe("redisStore config", () => {
+  it("throws a clear error without credentials", () => {
+    const saved = { ...process.env }
+    for (const key of ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"]) delete process.env[key]
+    try {
+      expect(() => redisStore()).toThrow(/UPSTASH_REDIS_REST_URL/)
+    } finally {
+      process.env = saved
+    }
+  })
 })

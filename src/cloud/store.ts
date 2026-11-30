@@ -4,9 +4,15 @@ import { Redis } from "@upstash/redis"
 export type Screen = { image: string; width: number; height: number }
 export type StoredEvent = { seq: number; event: { type: string; [k: string]: unknown } }
 
+/**
+ * appendEvents, saveScreen and saveState must be called by the lock holder.
+ * The lock TTL must exceed the function maxDuration, or a slow round can lose
+ * the lock to a second round. saveState is fenced: it writes only while the
+ * given token still owns the lock, and returns false otherwise.
+ */
 export type CloudStore = {
   loadState<T>(): Promise<T | null>
-  saveState<T>(state: T): Promise<void>
+  saveState<T>(state: T, token: string): Promise<boolean>
   appendEvents(events: Array<{ type: string; [k: string]: unknown }>): Promise<void>
   eventsAfter(seq: number): Promise<{ events: StoredEvent[]; latest: number }>
   pushInbox(event: unknown): Promise<void>
@@ -32,7 +38,11 @@ export function memoryStore(): CloudStore {
   const kv = new Map<string, string>()
   return {
     async loadState<T>() { return (state as T) ?? null },
-    async saveState(s) { state = structuredClone(s) },
+    async saveState(s, token) {
+      if (!lockToken || token !== lockToken || Date.now() >= lockUntil) return false
+      state = structuredClone(s)
+      return true
+    },
     async appendEvents(list) {
       for (const event of list) events.push({ seq: ++seq, event: structuredClone(event) })
       events = events.slice(-EVENT_KEEP)
@@ -54,36 +64,65 @@ export function memoryStore(): CloudStore {
 
 const UNLOCK_LUA = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end`
 const DRAIN_LUA = `local items = redis.call("lrange", KEYS[1], 0, -1) redis.call("del", KEYS[1]) return items`
+// KEYS: lock, state. ARGV: token, state JSON. Writes only for the lock owner.
+const SAVE_STATE_LUA = `if redis.call("get", KEYS[1]) == ARGV[1] then redis.call("set", KEYS[2], ARGV[2]) return 1 else return 0 end`
+// KEYS: seq, events. ARGV: one JSON string per event. Atomic: seq, add, trim.
+const APPEND_LUA = `
+local n = #ARGV
+local last = redis.call("incrby", KEYS[1], n)
+for i = 1, n do
+  local seq = last - n + i
+  redis.call("zadd", KEYS[2], seq, '{"seq":' .. seq .. ',"event":' .. ARGV[i] .. '}')
+end
+redis.call("zremrangebyrank", KEYS[2], 0, -(${EVENT_KEEP} + 1))
+return last`
+// KEYS: seq, screen. ARGV: screen JSON. Stores {"seq":N,"screen":...}.
+const SCREEN_LUA = `
+local seq = redis.call("incr", KEYS[1])
+redis.call("set", KEYS[2], '{"seq":' .. seq .. ',"screen":' .. ARGV[1] .. '}')
+return seq`
+// KEYS: seq, events. ARGV: after. Returns {latest, member...}. Idle path exits early.
+const EVENTS_LUA = `
+local latest = tonumber(redis.call("get", KEYS[1]) or "0") or 0
+local after = tonumber(ARGV[1])
+if after >= latest then return {latest} end
+local out = redis.call("zrangebyscore", KEYS[2], "(" .. ARGV[1], "+inf")
+table.insert(out, 1, latest)
+return out`
 
 export function redisStore(opts: { prefix?: string; redis?: Redis } = {}): CloudStore {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN
+  if (!opts.redis && (!url || !token)) {
+    throw new Error(
+      "redisStore: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL and KV_REST_API_TOKEN)",
+    )
+  }
   const redis = opts.redis ?? new Redis({ url: url!, token: token! })
   const p = opts.prefix ?? "opero"
   const k = (name: string) => `${p}:${name}`
+  // @upstash/redis auto-parses JSON in command results, including eval results,
+  // so a row may arrive already parsed or still as a string. Accept both.
+  const row = <T>(r: unknown): T => (typeof r === "string" ? (JSON.parse(r) as T) : (r as T))
   return {
     async loadState<T>() { return ((await redis.get<T>(k("state"))) ?? null) },
-    async saveState(s) { await redis.set(k("state"), s) },
+    async saveState(s, t) {
+      const r = await redis.eval(SAVE_STATE_LUA, [k("lock"), k("state")], [t, JSON.stringify(s)])
+      return Number(r) === 1
+    },
     async appendEvents(list) {
       if (list.length === 0) return
-      const last = await redis.incrby(k("seq"), list.length)
-      const first = last - list.length + 1
-      const rows = list.map((event, i) => JSON.stringify({ seq: first + i, event }))
-      await redis.rpush(k("events"), ...rows)
-      await redis.ltrim(k("events"), -EVENT_KEEP, -1)
+      await redis.eval(APPEND_LUA, [k("seq"), k("events")], list.map((e) => JSON.stringify(e)))
     },
     async eventsAfter(after) {
-      const [rows, latest] = await Promise.all([
-        redis.lrange<string | StoredEvent>(k("events"), 0, -1),
-        redis.get<number>(k("seq")),
-      ])
-      const parsed = rows.map((r) => (typeof r === "string" ? (JSON.parse(r) as StoredEvent) : r))
-      return { events: parsed.filter((e) => e.seq > after), latest: latest ?? 0 }
+      const r = (await redis.eval(EVENTS_LUA, [k("seq"), k("events")], [String(after)])) as unknown[]
+      const [latest, ...members] = r
+      return { events: members.map((m) => row<StoredEvent>(m)), latest: Number(latest) }
     },
     async pushInbox(e) { await redis.rpush(k("inbox"), JSON.stringify(e)) },
     async drainInbox() {
-      const items = (await redis.eval(DRAIN_LUA, [k("inbox")], [])) as Array<string | unknown>
-      return items.map((i) => (typeof i === "string" ? JSON.parse(i) : i))
+      // Results are already auto-parsed by the client; do not parse again.
+      return (await redis.eval(DRAIN_LUA, [k("inbox")], [])) as unknown[]
     },
     async lock(ttlMs) {
       const t = randomUUID()
@@ -92,11 +131,18 @@ export function redisStore(opts: { prefix?: string; redis?: Redis } = {}): Cloud
     },
     async unlock(t) { await redis.eval(UNLOCK_LUA, [k("lock")], [t]) },
     async saveScreen(s) {
-      const seq = await redis.incr(k("seq"))
-      await redis.set(k("screen"), { ...s, seq })
+      await redis.eval(SCREEN_LUA, [k("seq"), k("screen")], [JSON.stringify(s)])
     },
-    async latestScreen() { return (await redis.get<Screen & { seq: number }>(k("screen"))) ?? null },
-    async get(name) { return (await redis.get<string>(k(name))) ?? null },
-    async set(name, v) { await redis.set(k(name), v) },
+    async latestScreen() {
+      const r = await redis.get<{ seq: number; screen: Screen }>(k("screen"))
+      return r ? { ...r.screen, seq: r.seq } : null
+    },
+    // Plain strings: stored JSON-encoded, and returned as strings even if the
+    // client auto-parses ("123", "true", "" must stay strings).
+    async get(name) {
+      const r = await redis.get<unknown>(k(name))
+      return r == null ? null : typeof r === "string" ? r : JSON.stringify(r)
+    },
+    async set(name, v) { await redis.set(k(name), JSON.stringify(v)) },
   }
 }
