@@ -287,7 +287,8 @@ describe("cloud house", () => {
     expect(await e.store.loadState()).toBeNull()
     expect((await e.store.eventsAfter(0)).events).toEqual([])
     expect(await e.store.latestScreen()).toBeNull()
-    expect(e.scheduler.sent).toEqual([])
+    // Only a kick for the requeued line: no events, no round, no grace.
+    expect(e.scheduler.sent).toEqual([{ kind: "kick", delayMs: 2000 }])
     expect(e.computer.calls).toContain("detach")
     expect(await e.store.drainInbox()).toEqual([{ type: "mission", text: "check example" }])
   })
@@ -383,6 +384,7 @@ describe("cloud house", () => {
       { type: "mission", text: "one" },
       { type: "steer", text: "two" },
     ])
+    expect(e.scheduler.sent.at(-1)).toEqual({ kind: "kick", delayMs: 2000 })
   })
 
   it("a throw inside supervise blocks the mission instead of failing the round", async () => {
@@ -511,5 +513,113 @@ describe("cloud house", () => {
       await done
       expect(await e.store.lock(1_000)).not.toBeNull()
     })
+  })
+
+  it("a line sent while a retry chain holds the house is not stranded", async () => {
+    const e = env()
+    const other = await e.store.lock(60_000) // some other call holds the house
+    await e.store.pushInbox({ type: "steer", text: "A" })
+    await kick(e) // claims kick-pending, queues a retry
+    expect(e.scheduler.sent).toEqual([{ kind: "kick", attempt: 1, delayMs: 2000 }])
+    await e.store.unlock(other!)
+
+    // t=2: the retry takes the house and drains A; something holds it again right after.
+    await runStep(e, { kind: "kick", attempt: 1 })
+    const again = await e.store.lock(60_000)
+    // t=2.5: line C, inside the 3 s claim of the chain that just finished.
+    await e.store.pushInbox({ type: "steer", text: "C" })
+    const sentBefore = e.scheduler.sent.length
+    await kick(e)
+    expect(e.scheduler.sent.slice(sentBefore)).toEqual([{ kind: "kick", attempt: 1, delayMs: 2000 }])
+    await e.store.unlock(again!)
+  })
+
+  it("recoverIfStale kicks when lines wait in the inbox", async () => {
+    const e = env()
+    await kick(e)
+    await e.store.pushInbox({ type: "steer", text: "waiting" })
+    const sentBefore = e.scheduler.sent.length
+    await recoverIfStale(e)
+    expect(e.scheduler.sent.slice(sentBefore)).toEqual([{ kind: "kick", delayMs: 0 }])
+  })
+
+  it("a brain that throws once leaves the stored state intact", async () => {
+    const e = env()
+    await e.store.pushInbox({ type: "mission", text: "keep me" })
+    await kick(e)
+    const before = await e.store.loadState<CloudState>()
+    const brain = e.brain
+    let throws = 1
+    e.brain = () => {
+      if (throws-- > 0) throw new Error("brain offline")
+      return brain()
+    }
+    await e.store.pushInbox({ type: "steer", text: "later" })
+    await expect(kick(e)).rejects.toThrow("brain offline")
+    expect(await e.store.loadState<CloudState>()).toEqual(before)
+    expect(await e.store.drainInbox()).toEqual([{ type: "steer", text: "later" }])
+    await kick(e)
+    const after = await e.store.loadState<CloudState>()
+    expect(after?.loop.mission?.request).toBe("keep me")
+    const { events } = await e.store.eventsAfter(0)
+    expect(events.some((x) => x.event.text === RESET_MESSAGE)).toBe(false)
+  })
+
+  it("a requeue leaves out user input already applied to the browser", async () => {
+    const base = memoryStore()
+    const store: CloudStore = {
+      ...base,
+      async saveState(state, token) {
+        await base.unlock(token) // the lock expired mid-run
+        return base.saveState(state, token)
+      },
+    }
+    const e = env(undefined, store)
+    let wakes = 0
+    e.computer.wake = async () => {
+      wakes += 1
+      if (wakes === 1) throw new Error("not yet")
+      e.computer.awake = true
+    }
+    await e.store.pushInbox({ type: "driver", text: "user" })
+    await e.store.pushInbox({ type: "click", x: 1, y: 1 }) // wake fails: not applied
+    await e.store.pushInbox({ type: "type", text: "hi" }) // applied
+    await kick(e)
+    expect(e.computer.calls).toContain("userType:hi")
+    expect(await e.store.drainInbox()).toEqual([
+      { type: "driver", text: "user" },
+      { type: "click", x: 1, y: 1 },
+    ])
+  })
+
+  it("user driving counts as activity", async () => {
+    const e = env()
+    await kick(e)
+    await e.store.pushInbox({ type: "driver", text: "user" })
+    await kick(e)
+    await e.store.pushInbox({ type: "click", x: 5, y: 5 })
+    await kick({ ...e, now: () => 500_000 })
+    const state = await e.store.loadState<CloudState>()
+    expect(state?.lastActivityMs).toBe(500_000)
+    expect(state?.loop.lastActivityMs).toBe(500_000)
+  })
+
+  it("a long mission sends no grace check per round", async () => {
+    const actions = [
+      ...Array.from({ length: 5 }, () => ({ type: "goto", url: "https://example.com" })),
+      { type: "done", evidence: "plan ready" },
+    ] as AgentAction[]
+    const e = env(actions)
+    await e.store.pushInbox({ type: "mission", text: "x" })
+    await kick(e)
+    expect(graces(e)).toHaveLength(1)
+    let now = 1_000
+    for (let i = 0; i < 6; i++) {
+      now += 10_000
+      const at = now
+      await runStep({ ...e, now: () => at }, lastRound(e))
+    }
+    expect(e.actions()).toBeGreaterThanOrEqual(5)
+    expect(graces(e)).toHaveLength(1)
   })
 })

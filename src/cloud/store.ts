@@ -21,6 +21,10 @@ export type CloudStore = {
   requeueInbox(events: unknown[]): Promise<void>
   /** Take `name` for `ttlMs` (SET NX PX). True only for the caller that took it. */
   claim(name: string, ttlMs: number): Promise<boolean>
+  /** Free `name` at once (DEL), whoever took it. */
+  unclaim(name: string): Promise<void>
+  /** How many events wait in the inbox (LLEN). */
+  inboxLength(): Promise<number>
   lock(ttlMs: number): Promise<string | null>
   unlock(token: string): Promise<void>
   saveScreen(screen: Screen): Promise<void>
@@ -61,6 +65,8 @@ export function memoryStore(): CloudStore {
       claims.set(name, Date.now() + ttlMs)
       return true
     },
+    async unclaim(name) { claims.delete(name) },
+    async inboxLength() { return inbox.length },
     async lock(ttlMs) {
       if (lockToken && Date.now() < lockUntil) return null
       lockToken = randomUUID(); lockUntil = Date.now() + ttlMs; return lockToken
@@ -145,6 +151,8 @@ export function redisStore(opts: { prefix?: string; redis?: Redis } = {}): Cloud
       const ok = await redis.set(k(`claim:${name}`), "1", { nx: true, px: ttlMs })
       return ok === "OK"
     },
+    async unclaim(name) { await redis.del(k(`claim:${name}`)) },
+    async inboxLength() { return Number(await redis.llen(k("inbox"))) },
     async lock(ttlMs) {
       const t = randomUUID()
       const ok = await redis.set(k("lock"), t, { nx: true, px: ttlMs })

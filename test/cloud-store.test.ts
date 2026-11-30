@@ -57,6 +57,22 @@ function suite(name: string, make: () => CloudStore) {
       await new Promise((resolve) => setTimeout(resolve, 20))
       expect(await s.claim("short", 5000)).toBe(true)
     })
+    it("unclaim frees a claim at once", async () => {
+      const s = make()
+      expect(await s.claim("k", 60_000)).toBe(true)
+      await s.unclaim("k")
+      await s.unclaim("never-claimed")
+      expect(await s.claim("k", 60_000)).toBe(true)
+    })
+    it("inboxLength counts waiting events", async () => {
+      const s = make()
+      expect(await s.inboxLength()).toBe(0)
+      await s.pushInbox({ n: 1 })
+      await s.pushInbox("two")
+      expect(await s.inboxLength()).toBe(2)
+      await s.drainInbox()
+      expect(await s.inboxLength()).toBe(0)
+    })
     it("inbox returns strings and objects as they went in", async () => {
       const s = make()
       await s.pushInbox("hi")

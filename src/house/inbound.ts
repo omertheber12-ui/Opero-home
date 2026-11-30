@@ -185,6 +185,10 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
     return
   }
   if (loop.driver !== "user") return
+  // The user driving the browser is activity: grace and the quiet-mission abort must wait.
+  if (event.type === "click" || event.type === "scroll" || event.type === "type" || event.type === "press") {
+    ctx.touchActivity()
+  }
   try {
     if (event.type === "click" && typeof event.x === "number" && typeof event.y === "number") {
       await computer.pointer(event.x, event.y)

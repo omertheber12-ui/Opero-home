@@ -59,6 +59,8 @@ export const BACKOFF_MS = [2000, 4000, 8000, 15_000] as const
 /** A grace check that finds the house busy tries once more after this. */
 export const GRACE_RETRY_MS = 30_000
 export const DETACH_TIMEOUT_MS = 5000
+/** Delay of the kick that follows a requeue of the inbox. */
+export const BUSY_KICK_MS = 2000
 export const RESET_MESSAGE = "I had to reset my memory after an update."
 
 const USER_INPUT = new Set(["click", "scroll", "type", "press"])
@@ -80,7 +82,7 @@ type Held = {
   /** Whether a round will be queued (the loop asked, or the job decided). */
   readonly roundRequested: boolean
   requestRound(delayMs?: number): void
-  /** Queue a grace check due at `dueAt`, unless one is already pending at or after it. */
+  /** Queue a grace check due at `dueAt`, unless one is still pending. */
   armGrace(dueAt: number): void
 }
 
@@ -89,6 +91,11 @@ type Job = {
   admit?(state: CloudState): boolean
   /** Apply the page messages waiting in the inbox. */
   inbox: boolean
+  /**
+   * A kick: free the `kick-pending` claim before draining, so a line sent after this drain
+   * starts its own retry chain instead of trusting one that has already run.
+   */
+  unclaimKick?: boolean
   /** Arm a grace check after the job. Off for the grace check itself, which arms its own. */
   graceAfter: boolean
   body(h: Held): Promise<void>
@@ -142,6 +149,7 @@ async function withTimeout(work: Promise<unknown>, ms: number): Promise<void> {
 export async function kick(env: CloudEnv, attempt = 0): Promise<void> {
   const outcome = await withHouse(env, {
     inbox: true,
+    unclaimKick: true,
     graceAfter: true,
     async body(h) {
       if (h.roundRequested || !h.loop.roundIsScheduled) return
@@ -155,15 +163,19 @@ export async function kick(env: CloudEnv, attempt = 0): Promise<void> {
 }
 
 /**
- * Lost-round recovery while the user only watches. Task 7's events endpoint calls this on each poll.
+ * Recovery while the user only watches. Task 7's events endpoint calls this on each poll.
+ * Kicks when a queued round is lost, or when lines wait in the inbox with nothing to drain them.
  * Throttled, and reads without the lock: it only sends a kick, which checks again under the lock.
  */
 export async function recoverIfStale(env: CloudEnv): Promise<void> {
   if (!(await env.store.claim("recover", RECOVER_THROTTLE_MS))) return
   const state = await env.store.loadState<Partial<CloudState>>()
   const queuedAt = state?.lastRoundQueuedAt
-  if (!state?.loop?.roundScheduled || queuedAt === null || queuedAt === undefined) return
-  if ((env.now ?? Date.now)() - queuedAt > LOST_ROUND_MS) await env.scheduler.send({ kind: "kick" }, 0)
+  const lostRound =
+    state?.loop?.roundScheduled === true &&
+    typeof queuedAt === "number" &&
+    (env.now ?? Date.now)() - queuedAt > LOST_ROUND_MS
+  if (lostRound || (await env.store.inboxLength()) > 0) await env.scheduler.send({ kind: "kick" }, 0)
 }
 
 /** Queue consumer body: one round, a kick, or a grace check. */
@@ -231,7 +243,16 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
   let vault: Vault | null = null
   let vaultDir: string | null = null
   let drained: unknown[] = []
+  /** Indexes of drained user input already sent to the browser: never replayed. */
+  const applied = new Set<number>()
+  let requeued = false
   let committed = false
+  const requeue = async () => {
+    const rest = drained.filter((event, i) => !(applied.has(i) && isUserInput(event)))
+    if (rest.length === 0) return
+    await env.store.requeueInbox(rest)
+    requeued = true
+  }
   let outcome: Outcome = "skipped"
   try {
     const now = clock()
@@ -292,22 +313,23 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         schedule: (delayMs) => requestRound(delayMs ?? 0),
         now: clock,
       })
-      loop.restore(state.loop)
       current = loop
       return { saved, status, houseEmit, loop }
     }
 
-    let house: ReturnType<typeof assemble> | null = null
+    // Any throw while building is transient (brain, store): it takes the normal throw path.
+    let house = assemble()
     if (!reset) {
       try {
-        house = assemble()
+        house.loop.restore(state.loop)
       } catch {
-        // A snapshot this code cannot restore must not poison every later call.
+        // Only a snapshot this code cannot restore is reset, so it does not poison every later call.
         reset = true
         state = resetState()
+        house = assemble()
       }
     }
-    house ??= assemble()
+    if (reset) house.loop.restore(state.loop)
     const { saved, status, houseEmit, loop } = house
     if (reset) houseEmit.emit({ type: "message", role: "agent", text: RESET_MESSAGE })
 
@@ -322,7 +344,8 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
       },
       requestRound,
       armGrace(dueAt) {
-        if (state.graceDueAt !== null && state.graceDueAt >= dueAt) return
+        // One pending check is enough: when it comes, it re-arms itself to the real deadline.
+        if (state.graceDueAt !== null && state.graceDueAt > now) return
         state.graceDueAt = dueAt
         flags.graceDelayMs = Math.max(0, dueAt - now)
       },
@@ -351,8 +374,9 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         touchActivity,
         persist: () => undefined,
       }
+      if (job.unclaimKick) await env.store.unclaim("kick-pending")
       drained = await env.store.drainInbox()
-      for (const event of drained) {
+      for (const [index, event] of drained.entries()) {
         try {
           // Each call starts detached: the user's input needs the browser connected first.
           if (loop.driver === "user" && isUserInput(event)) {
@@ -363,6 +387,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
               continue
             }
           }
+          applied.add(index)
           await applyInbound(ctx, event)
         } catch (error) {
           reply({ type: "message", role: "agent", text: errorText(error, "That message was not handled.") })
@@ -385,7 +410,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     }
     if (!(await env.store.saveState(state, token))) {
       // Another call owns the house now; what this call drained is still to be done.
-      if (drained.length > 0) await env.store.requeueInbox(drained).catch(() => undefined)
+      await requeue().catch(() => undefined)
       return "lost"
     }
     committed = true
@@ -401,11 +426,13 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     if (flags.graceDelayMs !== null) outgoing.push({ message: { kind: "grace" }, delayMs: flags.graceDelayMs })
     outcome = "saved"
   } catch (error) {
-    if (!committed && drained.length > 0) await env.store.requeueInbox(drained).catch(() => undefined)
+    if (!committed) await requeue().catch(() => undefined)
     throw error
   } finally {
     if (computer) await withTimeout(computer.detach(), DETACH_TIMEOUT_MS)
     await env.store.unlock(token)
+    // Requeued lines need something to drain them. Best effort: recoverIfStale also catches them.
+    if (requeued) await env.scheduler.send({ kind: "kick" }, BUSY_KICK_MS).catch(() => undefined)
     try {
       await vault?.whenIdle()
       if (vaultDir) rmSync(vaultDir, { recursive: true, force: true })
