@@ -52,6 +52,8 @@ The messages in this file are identical on both transports. Only the carrier cha
   - `GET /api/events?after=<seq>`: returns `{ events: [{ seq, event }], latest, screen?, hello? }`.
     - `hello` (only when `after=0`) is the list of messages the socket sends on connect.
     - `screen` is the newest `screen` message, when it is newer than `after`.
+    - `workStatus` is the current `work_status.status` (`object | null`). Over HTTP the page reads it from here instead of sending `work_status`; the house ignores a posted `work_status`.
+    - With `after=0` the `events` list is empty; `hello` carries the snapshot, and the page continues from `latest`.
     - If `latest < after`, the house was reset: the page starts again from `after=0`.
   - `GET /api/health`: open, no code needed.
   - The access code goes in `Authorization: Bearer <code>`. Never in the URL.
