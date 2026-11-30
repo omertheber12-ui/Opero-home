@@ -35,7 +35,7 @@ import {
 } from "../config.js"
 import { openConversation } from "../store/conversation-store.js"
 import { openHouse, saveHouse, withSettings } from "../store/house-store.js"
-import { loadKey, Vault } from "../vault/vault.js"
+import { loadKey, Vault, type VaultEntryView, type VaultFieldInput } from "../vault/vault.js"
 
 await loadEnvFile()
 
@@ -138,8 +138,21 @@ function readyState(): { type: "ready"; ready: boolean; mode: string } {
   return { type: "ready", ready: mode === "fake" || Boolean(xaiKey), mode }
 }
 
-function vaultState(): { type: "vault"; items: string[] } {
-  return { type: "vault", items: vault.descriptions() }
+function vaultState(): { type: "vault"; items: VaultEntryView[] } {
+  return { type: "vault", items: vault.list() }
+}
+
+function readFields(raw: unknown[]): VaultFieldInput[] {
+  return raw
+    .map((item) => (item && typeof item === "object" ? (item as Record<string, unknown>) : {}))
+    .map((item) => ({
+      id: typeof item.id === "string" ? item.id : undefined,
+      label: typeof item.label === "string" ? item.label : "",
+      secret: item.secret === true,
+      value: typeof item.value === "string" ? item.value : undefined,
+    }))
+    .filter((field) => field.label.trim())
+    .slice(0, 12)
 }
 
 const workStatus = createStatusBoard()
@@ -263,6 +276,7 @@ wss.on("connection", (socket) => {
     const lastMission = [...conversation.snapshot().missions].at(-1)
     if (lastMission) send(socket, { type: "plan", mission: lastMission })
   }
+  if (loop.pendingCredential) send(socket, { type: "credential_request", request: loop.pendingCredential })
   socket.on("message", (raw) => {
     void onMessage(socket, String(raw))
   })
@@ -284,6 +298,12 @@ async function onMessage(socket: WebSocket, raw: string): Promise<void> {
     direction?: "up" | "down"
     description?: string
     value?: string
+    id?: string
+    fieldId?: string
+    name?: string
+    website?: string
+    fields?: unknown
+    requestId?: string
   }
   if (event.type === "save_key" && typeof event.key === "string") {
     await handleSaveKey(socket, event.key.trim())
@@ -309,6 +329,44 @@ async function onMessage(socket: WebSocket, raw: string): Promise<void> {
     const ok = await vault.remove(event.description)
     broadcast(vaultState())
     send(socket, { type: "vault_result", ok, message: ok ? "Removed." : "Not found." })
+    return
+  }
+  if (event.type === "vault_upsert" && typeof event.name === "string" && typeof event.website === "string" && Array.isArray(event.fields)) {
+    try {
+      await vault.upsert({
+        id: typeof event.id === "string" ? event.id : undefined,
+        name: event.name,
+        website: event.website,
+        fields: readFields(event.fields),
+      })
+      broadcast(vaultState())
+      send(socket, { type: "vault_result", ok: true, message: "Saved." })
+    } catch (error) {
+      send(socket, { type: "vault_result", ok: false, message: error instanceof Error ? error.message : "Not saved." })
+    }
+    return
+  }
+  if (event.type === "vault_delete" && typeof event.id === "string") {
+    const ok = await vault.delete(event.id)
+    broadcast(vaultState())
+    send(socket, { type: "vault_result", ok, message: ok ? "Removed." : "Not found." })
+    return
+  }
+  if (event.type === "vault_reveal" && typeof event.id === "string" && typeof event.fieldId === "string") {
+    const value = vault.reveal(event.id, event.fieldId)
+    if (value !== null) send(socket, { type: "vault_reveal", id: event.id, fieldId: event.fieldId, value })
+    return
+  }
+  if (event.type === "credential_save" && typeof event.requestId === "string" && Array.isArray(event.fields)) {
+    await loop.saveCredentials(
+      event.requestId,
+      readFields(event.fields).map((field) => ({ label: field.label, secret: field.secret, value: field.value ?? "" })),
+    )
+    broadcast(vaultState())
+    return
+  }
+  if (event.type === "credential_skip" && typeof event.requestId === "string") {
+    await loop.skipCredentials(event.requestId)
     return
   }
   if ((event.type === "mission" || event.type === "steer" || event.type === "answer") && event.text) {
