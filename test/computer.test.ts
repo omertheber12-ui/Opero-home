@@ -2,7 +2,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
-import type { Browser, BrowserContext, Page } from "playwright"
+import type { Browser, BrowserContext, Page } from "playwright-core"
 import { AgentFrozen, FakeComputer } from "../src/computer/computer.js"
 import { openChrome } from "../src/computer/playwright-computer.js"
 

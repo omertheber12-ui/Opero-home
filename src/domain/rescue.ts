@@ -47,9 +47,10 @@ export function buildRescuePacket(input: {
   recent: RecentResult[]
   failure: string
   screenshot?: Buffer
+  nowMs: number
 }): RescuePacket {
   const step = input.mission.steps.find((item) => item.status !== "done")
-  const elapsedMs = Math.max(0, Date.now() - (input.mission.startedAt || Date.now()))
+  const elapsedMs = Math.max(0, input.nowMs - (input.mission.startedAt || input.nowMs))
   return {
     url: input.url,
     step,

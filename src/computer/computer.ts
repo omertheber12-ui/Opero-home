@@ -20,6 +20,8 @@ export type PageSnapshot = {
 export type Computer = {
   wake(): Promise<void>
   close(): Promise<void>
+  /** Drop the connection but keep the remote browser session alive for the next wake(). */
+  detach(): Promise<void>
   screenshot(): Promise<Buffer>
   screenshotForModel(secrets?: string[]): Promise<Buffer>
   pageText(): Promise<string>
@@ -39,6 +41,7 @@ export type Computer = {
   fill(selector: string, text: string): Promise<void>
   cookies(): Promise<Array<{ name: string; value: string }>>
   liveView(): string
+  /** Must be synchronous and side-effect-free; called on restore before wake. */
   setDriver(driver: "agent" | "user"): void
 }
 
@@ -64,6 +67,10 @@ export class FakeComputer implements Computer {
   async close(): Promise<void> {
     this.calls.push("close")
     this.awake = false
+  }
+
+  async detach(): Promise<void> {
+    this.calls.push("detach")
   }
 
   async screenshot(): Promise<Buffer> {

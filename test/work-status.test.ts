@@ -26,4 +26,9 @@ describe("work status", () => {
     })
     expect(board.get()?.challenge).toBe(true)
   })
+
+  it("starts from an initial status", () => {
+    const initial = { missionId: "m1", phase: "browsing", stepHint: "", lastAction: "", challenge: false, updatedAt: 1, detail: "" } as const
+    expect(createStatusBoard(initial).get()).toEqual(initial)
+  })
 })

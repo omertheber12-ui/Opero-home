@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { laneError } from "../scripts/check-lanes.mjs"
+import { laneError, zoneOf } from "../scripts/check-lanes.mjs"
 
 describe("pull request lanes", () => {
   it("allows a page diff and a house diff", () => {
@@ -22,5 +22,10 @@ describe("pull request lanes", () => {
     expect(laneError(["frontend/index.html", "src/chat/server.ts"])).toMatch(/mixes the page and the house/)
     expect(laneError(["frontend/index.html", "frontend/socket-contract.json"])).toMatch(/contract/)
     expect(laneError(["src/agent/loop.ts", "frontend/CONTRACT.md"])).toMatch(/contract/)
+  })
+
+  it("treats api/ and the root vercel.json as house", () => {
+    expect(zoneOf("api/send.ts")).toBe("house")
+    expect(zoneOf("vercel.json")).toBe("house")
   })
 })

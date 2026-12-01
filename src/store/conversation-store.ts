@@ -119,14 +119,35 @@ export async function openConversation(
     }
   }
 
-  let nextMessageId = data.messages.length + 1
+  const store = createConversationStore(data, (snapshot) => writeFile(file, JSON.stringify(snapshot, null, 2)))
 
-  async function persist(): Promise<void> {
+  return { store, abortedLeftover }
+}
+
+/**
+ * The in-memory conversation. `save` gets the whole snapshot each time it changes;
+ * the file house writes it to disk, the cloud house to its store.
+ */
+export function createConversationStore(
+  snapshot: ConversationSnapshot,
+  save: (snapshot: ConversationSnapshot) => Promise<void>,
+): ConversationStore {
+  const data = structuredClone(snapshot)
+  // Ids count up from the loaded thread; this relies on a single writer per house (the cloud lock).
+  let nextMessageId = data.messages.length + 1
+  let chain: Promise<void> = Promise.resolve()
+
+  /** Saves a copy of the current data, after any save already under way. */
+  function persist(): Promise<void> {
     data.updatedAt = Date.now()
-    await writeFile(file, JSON.stringify(data, null, 2))
+    const copy = structuredClone(data)
+    const next = chain.then(() => save(copy))
+    // A failed save still rejects for its caller, but must not stop the saves after it.
+    chain = next.catch(() => undefined)
+    return next
   }
 
-  const store: ConversationStore = {
+  return {
     snapshot() {
       return {
         id: data.id,
@@ -168,6 +189,4 @@ export async function openConversation(
       return aborted
     },
   }
-
-  return { store, abortedLeftover }
 }

@@ -1,7 +1,7 @@
-import { chromium, type Browser, type BrowserContext, type Page } from "playwright"
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core"
 import { loadBrowserbaseKey } from "../boot/secrets.js"
 import { AgentFrozen, type Computer, type PageSnapshot } from "./computer.js"
-import { browserbaseApi, openCloudSession, type BrowserbaseApi } from "./browserbase.js"
+import { browserbaseApi, openCloudSession, type SessionCreateApi } from "./browserbase.js"
 import { collectControls } from "./snapshot.js"
 import {
   BLANK_URL,
@@ -21,12 +21,21 @@ import {
 
 const MISSING_KEY = MISSING_BROWSERBASE_KEY
 
+/** Opens (or reattaches to) a cloud browser session. `release` ends the session for good. */
+export type SessionPort = {
+  open(): Promise<{ browser: Browser; liveView: string; release: () => Promise<void> }>
+  /** End the stored session without connecting to it (a close in a call that never woke). */
+  releaseStored(): Promise<void>
+}
+
 export type CloudDeps = {
   apiKey?: string
   projectId?: string
-  api?: BrowserbaseApi
+  api?: SessionCreateApi
   connect?: (url: string) => Promise<Browser>
   fetch?: typeof fetch
+  /** When set, wake() opens through this port and never releases a session it can reattach to. */
+  session?: SessionPort
 }
 
 export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise<Computer> {
@@ -77,6 +86,13 @@ export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise
     }
   }
 
+  const dropConnection = async () => {
+    await browser?.close().catch(() => undefined)
+    browser = null
+    context = null
+    page = null
+  }
+
   const dropSession = async () => {
     await browser?.close().catch(() => undefined)
     await release?.().catch(() => undefined)
@@ -90,6 +106,19 @@ export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise
   return {
     async wake() {
       if (sessionAlive()) return
+      if (deps.session) {
+        // The port decides whether the stored session can be reused; do not release it here.
+        await dropConnection()
+        release = null
+        const opened = await deps.session.open()
+        browser = opened.browser
+        release = opened.release
+        liveViewUrl = opened.liveView
+        context = browser.contexts()[0] ?? (await browser.newContext())
+        page = context.pages()[0] ?? (await context.newPage())
+        await page.setViewportSize({ width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT })
+        return
+      }
       await dropSession()
       const apiKey = deps.apiKey ?? (await loadBrowserbaseKey(dataDir))
       if (!deps.api && !apiKey) throw new Error(MISSING_KEY)
@@ -105,7 +134,16 @@ export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise
       await page.setViewportSize({ width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT })
     },
     async close() {
+      // A cloud call that never woke has no release closure; end the stored session, never wake for it.
+      if (!release && deps.session) await deps.session.releaseStored().catch(() => undefined)
       await dropSession()
+    },
+    async detach() {
+      // End of a cloud round: drop the CDP connection, keep the Browserbase session alive.
+      // The caller must await any in-flight action first; detaching mid-action breaks it.
+      // liveViewUrl is kept on purpose: the session, and so its live view, is still alive.
+      // `release` is kept too, so close() after detach() still ends the session.
+      await dropConnection()
     },
     async screenshot() {
       if (!page) return Buffer.from("")

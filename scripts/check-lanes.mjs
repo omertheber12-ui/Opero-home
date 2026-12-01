@@ -22,6 +22,8 @@ export function zoneOf(file) {
   if (
     file.startsWith("src/") ||
     file.startsWith("test/") ||
+    file.startsWith("api/") ||
+    file === "vercel.json" ||
     file === "package.json" ||
     file === "package-lock.json" ||
     file === "docs/architecture.md" ||
