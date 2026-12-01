@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opero Vault</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F7FA}
+a{color:#293754}a:hover{color:#1a2440}
+.op-primary:hover{background:#1a2440 !important}
+.op-secondary:hover{background:#EEF1F5 !important}
+.op-icon:hover{background:#EEF1F5 !important;color:#293754 !important}
+.op-danger:hover{background:#FCE8E6 !important}
+.op-field:focus{outline:2px solid #293754;outline-offset:-1px;background:#ffffff !important}
+.op-add:hover{background:#EAF9F7 !important}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F5F7FA; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; color: #293754">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 28px; border-bottom: 1px solid #E3E7EE; background: #ffffff">
+<div style="display: flex; align-items: center; gap: 20px">
+<a href="Home.dc.html" aria-label="Opero Home" style="display: flex; align-items: center; gap: 2px; text-decoration: none; color: #293754">
+<svg role="img" aria-label="Opero" viewBox="0 0 100 100" width="30" height="30"><rect x="0" y="0" width="100" height="100" rx="46" fill="#293754"></rect><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#ffffff"></rect><circle cx="50" cy="50.5" r="24.6" fill="#000000"></circle><circle cx="42" cy="50" r="4.9" fill="#09C8B8"></circle><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"></circle></svg>
+<span style="font-family: 'Inter Tight', Inter, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.02em; line-height: 1">PERO</span>
+</a>
+<span style="font-size: 14px; color: #5E6A82">Home <span aria-hidden="true">/</span> <span style="color: #293754; font-weight: 600">Vault</span></span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<a href="Vault.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 22px; background: #EEF1F5; color: #293754; font-size: 14px; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Vault</a>
+<button aria-label="Account" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #293754; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">O</button>
+</div>
+</header>
+
+<main style="max-width: 960px; margin: 0 auto; padding: 48px 32px 96px; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-family: 'Inter Tight', Inter, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.025em; line-height: 1.1">Vault</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: #4A5672">The sign-in details your agents use on your behalf.</p>
+</div>
+<button class="op-primary" onClick="{{ addLogin }}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 24px; border: 0; background: #293754; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Add login</button>
+</div>
+
+<section aria-label="How your Vault is protected" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; padding: 24px 28px; border-radius: 24px; background: #293754; color: #ffffff">
+<div style="display: flex; gap: 12px; align-items: flex-start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5CE1D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">Encrypted</span><span style="font-size: 14px; line-height: 1.5; color: #C9D2E3">Stored encrypted. Only you can see or change it.</span></div></div>
+<div style="display: flex; gap: 12px; align-items: flex-start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5CE1D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a14 14 0 0 1 0 18"></path><path d="M12 3a14 14 0 0 0 0 18"></path></svg><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">One site each</span><span style="font-size: 14px; line-height: 1.5; color: #C9D2E3">An agent uses a login only on the site it belongs to.</span></div></div>
+<div style="display: flex; gap: 12px; align-items: flex-start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5CE1D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">Every use logged</span><span style="font-size: 14px; line-height: 1.5; color: #C9D2E3">Each sign-in shows up in that agent’s activity.</span></div></div>
+</section>
+
+<div style="position: relative; display: flex">
+<label for="vault-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search logins</label>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 18px; top: 15px"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input id="vault-search" class="op-field" value="{{ query }}" onChange="{{ onQuery }}" placeholder="Search logins" autocomplete="off" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 18px 0 46px; border-radius: 24px; border: 1px solid #D5DBE4; background: #ffffff; color: #293754; font-family: inherit; font-size: 15px">
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ entries }}" as="e" hint-placeholder-count="3">
+<article style="display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 20px; background: #ffffff; border: {{ e.border }}">
+
+<sc-if value="{{ e.viewing }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 14px; min-width: 0">
+<div style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: #EEF1F5; font-size: 18px; font-weight: 700">{{ e.initial }}</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ e.name }}</h2><span style="font-size: 14px; color: #4A5672">{{ e.site }}</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button class="op-secondary" onClick="{{ e.edit }}" style="display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #D5DBE4; background: #ffffff; color: #293754; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path></svg>Edit</button>
+<button class="op-icon" onClick="{{ e.askDelete }}" aria-label="Delete {{ e.name }}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #4A5672; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M6 7l1 13h10l1-13"></path><path d="M9 7V4h6v3"></path></svg></button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 12px 14px; border-radius: 12px; background: #F5F7FA; font-size: 14px; line-height: 1.45">
+<span><span style="font-weight: 600">Used for:</span> {{ e.purpose }}</span>
+<span style="color: #4A5672">{{ e.usedBy }}</span>
+</div>
+
+<dl style="margin: 0; display: flex; flex-direction: column">
+<sc-for list="{{ e.fields }}" as="f" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 16px; min-height: 48px; border-bottom: {{ f.divider }}">
+<dt style="width: 150px; flex-shrink: 0; font-size: 14px; color: #4A5672">{{ f.label }}</dt>
+<dd style="margin: 0; flex-grow: 1; min-width: 0; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: {{ f.spacing }}">{{ f.display }}</dd>
+<sc-if value="{{ f.secret }}" hint-placeholder-val="{{ false }}">
+<button class="op-icon" onClick="{{ f.toggleReveal }}" aria-label="{{ f.revealLabel }}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #4A5672; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{ f.hidden }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if>
+<sc-if value="{{ f.shown }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1"></path><path d="M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg></sc-if>
+</button>
+</sc-if>
+</div>
+</sc-for>
+</dl>
+
+<sc-if value="{{ e.confirming }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #FCE8E6; color: #8C1D18">
+<span style="font-size: 14px; font-weight: 600">Delete this login? {{ e.usedByShort }} will ask you again next time it needs it.</span>
+<div style="display: flex; gap: 8px"><button onClick="{{ e.doDelete }}" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: #B3261E; color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Delete</button><button class="op-secondary" onClick="{{ e.cancelDelete }}" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #D5DBE4; background: #ffffff; color: #293754; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Keep</button></div>
+</div>
+</sc-if>
+
+<span style="font-size: 13px; color: #5E6A82">{{ e.lastUsed }}</span>
+</sc-if>
+
+<sc-if value="{{ e.editing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ e.editTitle }}</h2>
+<span style="font-size: 13px; color: #5E6A82">Editing</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="{{ e.nameId }}" style="font-size: 13px; font-weight: 600; color: #4A5672">Name</label><input id="{{ e.nameId }}" class="op-field" value="{{ e.name }}" onChange="{{ e.onName }}" placeholder="e.g. Insurer A" autocomplete="off" style="height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #D5DBE4; background: #F5F7FA; color: #293754; font-family: inherit; font-size: 15px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="{{ e.siteId }}" style="font-size: 13px; font-weight: 600; color: #4A5672">Website</label><input id="{{ e.siteId }}" class="op-field" value="{{ e.site }}" onChange="{{ e.onSite }}" placeholder="e.g. insurer-a.co.il" autocomplete="off" style="height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #D5DBE4; background: #F5F7FA; color: #293754; font-family: inherit; font-size: 15px"></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; color: #4A5672">Fields</span>
+<sc-for list="{{ e.fields }}" as="f" hint-placeholder-count="2">
+<div style="display: flex; gap: 8px; align-items: center">
+<label for="{{ f.labelId }}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Field name</label>
+<input id="{{ f.labelId }}" class="op-field" value="{{ f.label }}" onChange="{{ f.onLabel }}" placeholder="Field name" autocomplete="off" style="width: 170px; flex-shrink: 0; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid #D5DBE4; background: #F5F7FA; color: #293754; font-family: inherit; font-size: 14px; font-weight: 600">
+<div style="position: relative; flex-grow: 1; min-width: 0; display: flex">
+<label for="{{ f.valueId }}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{ f.label }}</label>
+<input id="{{ f.valueId }}" class="op-field" type="{{ f.type }}" value="{{ f.value }}" onChange="{{ f.onValue }}" placeholder="Value" autocomplete="off" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 46px 0 14px; border-radius: 12px; border: 1px solid #D5DBE4; background: #F5F7FA; color: #293754; font-family: inherit; font-size: 15px">
+<sc-if value="{{ f.secret }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="op-icon" onClick="{{ f.toggleReveal }}" aria-label="{{ f.revealLabel }}" style="position: absolute; right: 2px; top: 2px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: #4A5672; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+</sc-if>
+</div>
+<button type="button" class="op-icon" onClick="{{ f.remove }}" disabled="{{ f.cantRemove }}" aria-label="Remove this field" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 12px; background: transparent; color: {{ f.removeColor }}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+</div>
+</sc-for>
+<button type="button" class="op-add" onClick="{{ e.addField }}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px dashed #D5DBE4; background: transparent; color: #293754; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Add field</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid #EEF1F5">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #4A5672"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A8F84" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z"></path><path d="m9 12 2 2 4-4"></path></svg>Changes are saved encrypted.</span>
+<div style="display: flex; gap: 8px">
+<button class="op-secondary" onClick="{{ e.cancel }}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #D5DBE4; background: #ffffff; color: #293754; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Cancel</button>
+<button class="op-primary" onClick="{{ e.save }}" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: #293754; color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Save changes</button>
+</div>
+</div>
+</sc-if>
+</article>
+</sc-for>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      query: '',
+      editing: null,
+      confirming: null,
+      reveal: {},
+      entries: [
+        { id: 'a', name: 'Insurer A', site: 'insurer-a.co.il', purpose: 'Signing in to read and compare your car insurance quote', usedBy: 'Insurance agent', lastUsed: 'Last used today, 09:21 by Insurance agent',
+          fields: [{ id: 1, label: 'Username', value: 'omer.ber', secret: false }, { id: 2, label: 'Password', value: 'opero-demo-pass', secret: true }] },
+        { id: 'h', name: 'Har HaBituach', site: 'gov.il', purpose: 'Reading the list of your active policies', usedBy: 'Insurance agent', lastUsed: 'Last used today, 09:12 by Insurance agent',
+          fields: [{ id: 1, label: 'ID number', value: '000000018', secret: true }, { id: 2, label: 'Password', value: 'demo-password', secret: true }] },
+        { id: 'e', name: 'Employer benefits portal', site: 'benefits.example.co.il', purpose: 'Checking what your work health policy covers', usedBy: 'Insurance agent', lastUsed: 'Last used Nov 21 by Insurance agent',
+          fields: [{ id: 1, label: 'Employee number', value: '48213', secret: false }, { id: 2, label: 'Username', value: 'omer.ber', secret: false }, { id: 3, label: 'Password', value: 'demo-pass-2', secret: true }] }
+      ]
+    };
+    this.snap = null;
+    this.nid = 100;
+  }
+  patchEntry(id, fn) {
+    this.setState((s) => ({ entries: s.entries.map((e) => (e.id === id ? fn(e) : e)) }));
+  }
+  patchField(eid, fid, patch) {
+    this.patchEntry(eid, (e) => Object.assign({}, e, { fields: e.fields.map((f) => (f.id === fid ? Object.assign({}, f, patch) : f)) }));
+  }
+  renderVals() {
+    const s = this.state;
+    const q = (s.query || '').toLowerCase();
+    const list = s.entries.filter((e) => !q || e.name.toLowerCase().indexOf(q) >= 0 || e.site.toLowerCase().indexOf(q) >= 0);
+    return {
+      query: s.query,
+      onQuery: (ev) => this.setState({ query: ev.target.value }),
+      addLogin: () => {
+        const id = 'n' + (this.nid++);
+        this.snap = null;
+        this.setState((st) => ({ editing: id, query: '', entries: [{ id: id, isNew: true, name: '', site: '', purpose: 'Added by you', usedBy: 'Not used yet', lastUsed: 'Not used yet',
+          fields: [{ id: 1, label: 'Username', value: '', secret: false }, { id: 2, label: 'Password', value: '', secret: true }] }].concat(st.entries) }));
+      },
+      entries: list.map((e) => {
+        const editing = s.editing === e.id;
+        const one = e.fields.length <= 1;
+        return {
+          name: e.name,
+          site: e.site,
+          initial: (e.name || '?').charAt(0).toUpperCase(),
+          purpose: e.purpose,
+          usedBy: 'Used by ' + e.usedBy,
+          usedByShort: e.usedBy === 'Not used yet' ? 'Your agent' : e.usedBy,
+          lastUsed: e.lastUsed,
+          viewing: !editing,
+          editing: editing,
+          confirming: s.confirming === e.id,
+          border: editing ? '1.5px solid #293754' : '1px solid #E3E7EE',
+          editTitle: e.isNew ? 'New login' : 'Edit ' + e.name,
+          nameId: 'nm-' + e.id,
+          siteId: 'st-' + e.id,
+          onName: (ev) => this.patchEntry(e.id, (x) => Object.assign({}, x, { name: ev.target.value })),
+          onSite: (ev) => this.patchEntry(e.id, (x) => Object.assign({}, x, { site: ev.target.value })),
+          edit: () => { this.snap = JSON.parse(JSON.stringify(e)); this.setState({ editing: e.id, confirming: null }); },
+          cancel: () => {
+            if (e.isNew) { this.setState((st) => ({ editing: null, entries: st.entries.filter((x) => x.id !== e.id) })); return; }
+            const snap = this.snap;
+            this.setState((st) => ({ editing: null, entries: st.entries.map((x) => (x.id === e.id && snap ? snap : x)) }));
+          },
+          save: () => { this.patchEntry(e.id, (x) => Object.assign({}, x, { isNew: false, name: x.name || 'Untitled login' })); this.setState({ editing: null }); },
+          askDelete: () => this.setState({ confirming: e.id }),
+          cancelDelete: () => this.setState({ confirming: null }),
+          doDelete: () => this.setState((st) => ({ confirming: null, entries: st.entries.filter((x) => x.id !== e.id) })),
+          addField: () => this.patchEntry(e.id, (x) => Object.assign({}, x, { fields: x.fields.concat([{ id: this.nid++, label: '', value: '', secret: false }]) })),
+          fields: e.fields.map((f, i) => {
+            const key = e.id + '-' + f.id;
+            const shown = !!s.reveal[key];
+            return {
+              label: f.label,
+              value: f.value,
+              secret: f.secret,
+              hidden: !shown,
+              shown: shown,
+              display: f.secret && !shown ? '••••••••••' : f.value,
+              spacing: f.secret && !shown ? '0.12em' : '0',
+              type: f.secret && !shown ? 'password' : 'text',
+              revealLabel: shown ? 'Hide ' + f.label : 'Show ' + f.label,
+              divider: i < e.fields.length - 1 ? '1px solid #EEF1F5' : '0',
+              labelId: 'fl-' + key,
+              valueId: 'fv-' + key,
+              cantRemove: one,
+              removeColor: one ? '#C9D0DB' : '#4A5672',
+              toggleReveal: () => this.setState((st) => { const r = Object.assign({}, st.reveal); r[key] = !r[key]; return { reveal: r }; }),
+              onLabel: (ev) => this.patchField(e.id, f.id, { label: ev.target.value }),
+              onValue: (ev) => this.patchField(e.id, f.id, { value: ev.target.value }),
+              remove: () => { if (!one) this.patchEntry(e.id, (x) => Object.assign({}, x, { fields: x.fields.filter((y) => y.id !== f.id) })); }
+            };
+          })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

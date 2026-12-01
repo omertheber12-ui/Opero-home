@@ -40,11 +40,29 @@ describe("house page", () => {
       expect(manifest.display).toBe("standalone")
       expect(manifest.start_url).toBe("./#home")
       expect(manifest.scope).toBe("./")
-      expect(manifest.theme_color).toBe("#FFFFFF")
+      expect(manifest.theme_color).toBe("#F5F7FA")
       expect(manifest.background_color).toBe("#F5F7FA")
+      expect(manifest.orientation).toBe("portrait")
       expect(manifest.icons.map((icon: { purpose?: string }) => icon.purpose)).toContain("maskable")
       for (const icon of manifest.icons) expect(await exists(icon.src)).toBe(true)
       expect(await exists("assets/icons/apple-touch-icon.png")).toBe(true)
+      for (const icon of [
+        "assets/icons/icon-1024.png",
+        "assets/icons/favicon-32.png",
+        "assets/icons/icon.svg",
+        "assets/icons/icon-maskable.svg",
+      ]) {
+        expect(await exists(icon)).toBe(true)
+      }
+    })
+
+    it("has the phone design handoff on disk for implementers", async () => {
+      const repo = (name: string) =>
+        access(new URL(`../../design/${name}`, import.meta.url)).then(() => true, () => false)
+      expect(await repo("docs/PHONE-APP.md")).toBe(true)
+      expect(await repo("docs/opero-design-rules.md")).toBe(true)
+      expect(await repo("screens/91-phone-launch.png")).toBe(true)
+      expect(await repo("design-source/PhoneHome.dc.html")).toBe(true)
     })
 
     it("declares the manifest, apple tags and safe-area viewport in the head", async () => {
@@ -56,7 +74,7 @@ describe("house page", () => {
       expect(html).toContain('name="mobile-web-app-capable" content="yes"')
       expect(html).toContain('name="apple-mobile-web-app-title" content="Opero"')
       expect(html).toContain('name="apple-mobile-web-app-status-bar-style"')
-      expect(html).toContain('name="theme-color"')
+      expect(html).toContain('name="theme-color" content="#F5F7FA"')
       expect(html).toContain("env(safe-area-inset-bottom)")
     })
 
