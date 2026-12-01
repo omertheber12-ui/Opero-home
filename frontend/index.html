@@ -196,6 +196,7 @@
       .app-main,
       .app > .home,
       .app > .vault-page,
+      .app > .account-page,
       .app > .workspace {
         overflow-y: auto;
         min-height: 0;
@@ -1147,7 +1148,121 @@
         font-weight: 600;
         text-decoration: none;
       }
-      .tab-bar [aria-current="page"] { color: var(--navy); }
+      .tab-bar [aria-current="page"] { color: var(--navy); font-weight: 700; }
+      .tab-bar [aria-current="page"] svg { stroke: var(--navy); }
+      .tab-bar [aria-current="page"] svg.tab-fill { fill: var(--navy); }
+
+      .account-page { overflow: visible; min-height: 0; }
+      .account-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 8px calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .account-title {
+        margin: 0;
+        padding-inline: 4px;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 32px;
+        letter-spacing: -0.025em;
+        line-height: 1.08;
+      }
+      .account-profile {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .account-profile .account-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 28px;
+        flex-shrink: 0;
+        background: var(--navy);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .account-profile .who-text { flex: 1 1 auto; min-width: 0; }
+      .account-profile .who-text strong { font-size: 18px; font-weight: 700; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account-profile .who-text span { font-size: 15px; color: var(--text-2); }
+      .account-profile .btn { flex-shrink: 0; min-height: 44px; border-radius: 22px; }
+      .account-profile .name-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--navy);
+      }
+      .account-profile .name-input::placeholder { color: var(--text-3); font-weight: 500; }
+      .account-section { display: flex; flex-direction: column; gap: 8px; }
+      .account-section > h2 {
+        margin: 0;
+        padding-inline: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+      .account-group {
+        display: flex;
+        flex-direction: column;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .account-group label.field,
+      .account-group .account-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        margin: 0;
+        padding: 0 16px;
+        border-block-end: 1px solid var(--surface-2);
+        font-size: 16px;
+        font-weight: 400;
+        color: var(--navy);
+        text-decoration: none;
+      }
+      .account-group label.field:last-child,
+      .account-group .account-link:last-child { border-block-end: 0; }
+      .account-group label.field select {
+        margin-inline-start: auto;
+        min-height: 40px;
+        max-width: 52%;
+        border: 0;
+        background: transparent;
+        text-align: end;
+        color: var(--text-2);
+        font-size: 16px;
+        font-weight: 400;
+      }
+      .account-group .account-link .aside {
+        margin-inline-start: auto;
+        font-size: 16px;
+        color: var(--text-2);
+      }
+      .account-group .account-link svg.chevron {
+        flex-shrink: 0;
+        color: var(--text-3);
+        transform: scaleX(var(--flip, 1));
+      }
 
       /* Bottom sheet (product switcher, etc.) */
       .sheet-scrim {
@@ -1249,22 +1364,10 @@
           <div class="sr-only" id="conn-pill" role="status"><span class="dot"></span><span id="conn-text">Offline</span></div>
           <a class="lang-btn vault-btn" id="vault-open" href="#vault"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="vault-open-text">Vault</span></a>
           <button class="lang-btn" id="lang-toggle" type="button" lang="he">עברית</button>
-          <button class="avatar" id="settings-open" type="button" aria-expanded="false" aria-controls="settings-pop" data-l-aria="settings" aria-label="Settings">
+          <a class="avatar" id="account-open" href="#account" data-l-aria="accountTitle" aria-label="Account">
             <span id="avatar-initial" aria-hidden="true">O</span>
             <span class="avatar-dot" id="avatar-dot" aria-hidden="true"></span>
-          </button>
-          <div class="popover" id="settings-pop" hidden>
-            <p class="eyebrow" data-l="settings">Settings</p>
-            <label class="field" id="name-label"><span data-l="yourName">Your name</span>
-              <input id="user-name" type="text" autocomplete="given-name" spellcheck="false" />
-            </label>
-            <label class="field" id="level-label">Level
-              <select id="level"><option value="1">1</option><option value="2" selected>2</option></select>
-            </label>
-            <label class="field" id="language-label">Language
-              <select id="language"><option value="en">English</option><option value="he">עברית</option></select>
-            </label>
-            </div>
+          </a>
         </div>
       </header>
 
@@ -1329,6 +1432,43 @@
           <label class="search-pill"><span class="sr-only" data-l="vaultSearch">Search</span><input id="vault-search" type="search" /></label>
           <div class="vault-msg" id="vault-msg" role="status"></div>
           <div class="vault-entries" id="vault-entries"></div>
+        </div>
+      </main>
+
+      <main class="account-page" id="view-account" hidden>
+        <div class="account-inner">
+          <h1 class="account-title" data-l="accountTitle">Account</h1>
+          <div class="account-profile">
+            <span class="account-avatar" id="account-avatar" aria-hidden="true">O</span>
+            <label class="who-text" id="name-label">
+              <span class="sr-only" data-l="yourName">Your name</span>
+              <input class="name-input" id="user-name" type="text" autocomplete="given-name" spellcheck="false" placeholder="Your name" />
+            </label>
+            <button class="btn" id="account-edit" type="button" data-l="edit">Edit</button>
+          </div>
+
+          <section class="account-section" aria-labelledby="account-pref-heading">
+            <h2 id="account-pref-heading" data-l="accountPreferences">Preferences</h2>
+            <div class="account-group">
+              <label class="field" id="language-label"><span data-l="language">Language</span>
+                <select id="language"><option value="en">English</option><option value="he">עברית</option></select>
+              </label>
+              <label class="field" id="level-label"><span data-l="explanationLevel">How much Opero explains</span>
+                <select id="level"><option value="1" data-l="levelShort">Short</option><option value="2" selected data-l="levelBalanced">Balanced</option></select>
+              </label>
+            </div>
+          </section>
+
+          <section class="account-section" aria-labelledby="account-sec-heading">
+            <h2 id="account-sec-heading" data-l="accountSecurity">Security</h2>
+            <div class="account-group">
+              <a class="account-link" id="account-vault-link" href="#vault">
+                <span data-l="vault">Vault</span>
+                <span class="aside" id="account-vault-count" aria-hidden="true"></span>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
+            </div>
+          </section>
         </div>
       </main>
 
@@ -1419,7 +1559,7 @@
           </section>
         </section>
 
-        <aside class="agent-panel" id="agent-panel" aria-labelledby="panel-name">
+        <aside class="agent-panel" id="agent-panel" hidden aria-labelledby="panel-name">
           <div class="panel-head">
             <div class="who">
               <svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#000"/><circle cx="38" cy="50" r="8" fill="#09C8B8"/><circle cx="62" cy="50" r="8" fill="#09C8B8"/></svg>
@@ -1478,7 +1618,20 @@
           </div>
         </aside>
       </div>
-      <nav class="tab-bar" id="tab-bar" hidden aria-label="Main navigation"></nav>
+      <nav class="tab-bar" id="tab-bar" hidden data-l-aria="mainNav" aria-label="Main navigation">
+        <a href="#home">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="tab-fill" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9z"/></svg>
+          <span data-l="tabHome">Home</span>
+        </a>
+        <a href="#vault">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-l="tabVault">Vault</span>
+        </a>
+        <a href="#account">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6z"/></svg>
+          <span data-l="tabAccount">Account</span>
+        </a>
+      </nav>
     </div>
 
     <div class="dock" id="dock" hidden>
@@ -1563,8 +1716,7 @@
       const full = $("#full")
       const dock = $("#dock")
       const panel = $("#agent-panel")
-      const settingsPop = $("#settings-pop")
-      const settingsOpen = $("#settings-open")
+      const tabBar = $("#tab-bar")
       const introVideo = $("#intro-video")
 
       const INTRO_SEEN = "opero.introSeen"
@@ -1709,6 +1861,7 @@
         if (message.type === "vault") {
           vaultItems = Array.isArray(message.items) ? message.items.filter((item) => item && typeof item === "object") : []
           if (vaultEditing === null) renderVault()
+          if (!$("#view-account").hidden) renderAccount()
         }
         if (message.type === "vault_result") {
           const vaultMsg = $("#vault-msg")
@@ -1790,7 +1943,22 @@
       })
       function updateAvatar() {
         const name = savedName()
-        $("#avatar-initial").textContent = name ? name.charAt(0).toUpperCase() : "O"
+        const initial = name ? name.charAt(0).toUpperCase() : "O"
+        $("#avatar-initial").textContent = initial
+        $("#account-avatar").textContent = initial
+      }
+
+      function renderAccount() {
+        const count = vaultItems.length
+        const aside = $("#account-vault-count")
+        if (count > 0) {
+          aside.textContent = labels.vaultLoginCount.replace("{n}", String(count))
+          aside.removeAttribute("aria-hidden")
+        } else {
+          aside.textContent = ""
+          aside.setAttribute("aria-hidden", "true")
+        }
+        updateAvatar()
       }
 
       // Panel tabs
@@ -1859,6 +2027,7 @@
 
       // Phone-first shell: agent starts in the dock until opened (Task 5 replaces dock with push navigation).
       if (!navigator.webdriver) setPanel(false, true)
+      else setPanel(true, true)
 
       function openFull(opener) {
         if (!full.hidden) return
@@ -1866,6 +2035,7 @@
         $("#stage-slot").append(screenFrame)
         full.hidden = false
         document.body.style.overflow = "hidden"
+        updateTabBar()
         $("#full-close").focus()
       }
 
@@ -1873,6 +2043,7 @@
         if (full.hidden) return
         $("#thumb-slot").append(screenFrame)
         full.hidden = true
+        updateTabBar()
         const target = fullOpener && document.contains(fullOpener) && !fullOpener.closest("[hidden]") ? fullOpener : $("#watch-open")
         fullOpener = null
         target.focus()
@@ -1881,7 +2052,6 @@
       document.addEventListener("keydown", (event) => {
         if (event.defaultPrevented) return
         if (event.key === "Escape") {
-          if (!settingsPop.hidden) return closeSettings(true)
           if (!full.hidden) return closeFull()
         }
         if (event.key === "Tab" && !full.hidden) trapFocus(event)
@@ -1905,34 +2075,21 @@
         }
       }
 
-      // Settings popover
-      settingsOpen.addEventListener("click", () => {
-        if (settingsPop.hidden) {
-          settingsPop.hidden = false
-          settingsOpen.setAttribute("aria-expanded", "true")
-          $("#level").focus()
-        } else closeSettings(true)
-      })
-      document.addEventListener("click", (event) => {
-        if (settingsPop.hidden) return
-        if (settingsPop.contains(event.target) || settingsOpen.contains(event.target)) return
-        closeSettings()
-      })
-      function closeSettings(refocus) {
-        if (settingsPop.hidden) return
-        settingsPop.hidden = true
-        settingsOpen.setAttribute("aria-expanded", "false")
-        if (refocus) settingsOpen.focus()
-      }
+      $("#account-edit").addEventListener("click", () => $("#user-name").focus())
 
-      // Views: #intro, #home, #vault, and the house agent (default)
+      // Views: #intro, #home, #vault, #account, and agent screens (#house / #insurance)
       let currentView = "house"
       let lastHash = ""
       function route() {
         const hash = location.hash
         if (hash === "#intro" && lastHash && lastHash !== "#intro") setIntroTarget(lastHash)
         lastHash = hash
-        const view = hash === "#intro" ? "intro" : hash === "#home" ? "home" : hash === "#vault" ? "vault" : hash === "#insurance" ? "insurance" : "house"
+        const view = hash === "#intro" ? "intro"
+          : hash === "#home" ? "home"
+          : hash === "#vault" ? "vault"
+          : hash === "#account" ? "account"
+          : hash === "#insurance" ? "insurance"
+          : "house"
         currentView = view
         const workspace = view === "house" || view === "insurance"
         $("#view-intro").hidden = view !== "intro"
@@ -1940,6 +2097,7 @@
         $("#view-home").hidden = view !== "home"
         $("#view-house").hidden = !workspace
         $("#view-vault").hidden = view !== "vault"
+        $("#view-account").hidden = view !== "account"
         $("#results-house").hidden = view !== "house"
         $("#results-insurance").hidden = view !== "insurance"
         $("#switcher").hidden = view !== "home"
@@ -1948,15 +2106,28 @@
         else $("#vault-open").removeAttribute("aria-current")
         dock.hidden = !workspace || !panel.hidden
         updateAgentContext()
-        if (location.hash === "#vault") $("#subtitle").textContent = labels.vault
+        updateTabBar(view)
+        if (view === "vault") $("#subtitle").textContent = labels.vault
+        else if (view === "account") $("#subtitle").textContent = labels.accountTitle
         if (view === "insurance") renderInsurance()
         if (view === "intro") startIntro()
         else stopIntro()
         if (view === "home") renderHome()
+        if (view === "account") renderAccount()
         if (view === "vault") {
           if (vaultPrefill) vaultEditing = "new"
           renderVault()
           send({ type: "vault_list" })
+        }
+      }
+
+      function updateTabBar(view = currentView) {
+        const show = (view === "home" || view === "vault" || view === "account") && full.hidden
+        tabBar.hidden = !show
+        for (const link of tabBar.querySelectorAll("a[href]")) {
+          const active = link.getAttribute("href") === location.hash
+          if (active) link.setAttribute("aria-current", "page")
+          else link.removeAttribute("aria-current")
         }
       }
       window.addEventListener("hashchange", route)
@@ -2899,7 +3070,9 @@
           if (value) node.setAttribute("title", value)
         }
         $("#title").textContent = text.title
-        $("#subtitle").textContent = location.hash === "#vault" ? text.vault : text.subtitle
+        $("#subtitle").textContent = location.hash === "#vault" ? text.vault
+          : location.hash === "#account" ? text.accountTitle
+          : text.subtitle
         mission.placeholder = text.placeholder
         $("#send-text").textContent = text.send
         const langButton = $("#lang-toggle")
@@ -2910,8 +3083,16 @@
         $("#take").textContent = text.take
         $("#hand").textContent = text.handBack
         $("#end-label").childNodes[0].textContent = text.end + " "
-        $("#level-label").childNodes[0].textContent = text.level + " "
-        $("#language-label").childNodes[0].textContent = text.language + " "
+        const levelLabel = $("#level-label").querySelector("span") || $("#level-label").firstChild
+        if (levelLabel) levelLabel.textContent = text.explanationLevel
+        const langLabel = $("#language-label").querySelector("span") || $("#language-label").firstChild
+        if (langLabel) langLabel.textContent = text.language
+        for (const option of $("#level").options) {
+          const key = option.dataset.l
+          if (key && text[key]) option.textContent = text[key]
+        }
+        const userName = $("#user-name")
+        if (userName) userName.placeholder = text.yourName
         $("#plan-label").textContent = text.plan
         $("#chat-heading").textContent = text.mission
         $("#screen-heading").textContent = text.computerCard
@@ -2939,7 +3120,9 @@
           renderInsurance()
           updateAgentContext()
           if (location.hash === "#vault") $("#subtitle").textContent = labels.vault
+          else if (location.hash === "#account") $("#subtitle").textContent = labels.accountTitle
           updateAvatar()
+          if (!$("#view-account").hidden) renderAccount()
           if (DEMO) renderDemoChat()
         }
       }

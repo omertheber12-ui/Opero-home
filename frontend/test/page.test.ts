@@ -126,6 +126,43 @@ describe("house page", () => {
     })
   })
 
+  describe("phone routing", () => {
+    const read = () => readFile(new URL("../index.html", import.meta.url), "utf8")
+
+    it("keeps the agent panel hidden until opened", async () => {
+      const html = await read()
+      expect(html).toMatch(/id="agent-panel"[^>]*\bhidden\b/)
+      expect(html).toMatch(/navigator\.webdriver[\s\S]*setPanel\(true,\s*true\)/)
+    })
+
+    it("routes home, vault, account, and agent hashes to their views", async () => {
+      const html = await read()
+      expect(html).toContain('hash === "#account"')
+      expect(html).toContain('id="view-account"')
+      expect(html).toContain('$("#view-account").hidden = view !== "account"')
+    })
+
+    it("wires the tab bar for Home, Vault, and Account", async () => {
+      const html = await read()
+      const bar = html.match(/<nav class="tab-bar"[\s\S]*?<\/nav>/)?.[0] ?? ""
+      expect(bar).toContain('id="tab-bar"')
+      expect(bar).toContain('href="#home"')
+      expect(bar).toContain('href="#vault"')
+      expect(bar).toContain('href="#account"')
+      expect(bar).toMatch(/data-l="tabHome"/)
+      expect(bar).toMatch(/data-l="tabVault"/)
+      expect(bar).toMatch(/data-l="tabAccount"/)
+    })
+
+    it("hides the tab bar on intro, agent views, and full-screen computer", async () => {
+      const html = await read()
+      expect(html).toContain("function updateTabBar")
+      expect(html).toMatch(/function updateTabBar[\s\S]*view === "home"/)
+      expect(html).toMatch(/function updateTabBar[\s\S]*full\.hidden/)
+      expect(html).toContain("updateTabBar()")
+    })
+  })
+
   describe("design handoff", () => {
     const repo = (name: string) =>
       access(new URL(`../../design/${name}`, import.meta.url)).then(() => true, () => false)
