@@ -26,8 +26,8 @@ The page opens `ws://127.0.0.1:8787` by default (configurable, for example via f
 
 ## Ownership of strings
 
-- **Page owns chrome strings** (titles, placeholders, button captions, status-pill wording, vault/key card copy). After the split those live in `frontend/labels.js`. The page applies them from `settings.language` and when the language select changes.
-- **House owns server result strings** shown as message text, for example `"Saved."`, `"Removed."`, `"Not found."`, `"Key saved on this machine."`, `"Paste a Grok API key."`, `"Checking key…"`, and agent chat lines. The page displays `message` / `key_result.message` / `vault_result.message` as received.
+- **Page owns chrome strings** (titles, placeholders, button captions, status-pill wording, vault copy). After the split those live in `frontend/labels.js`. The page applies them from `settings.language` and when the language select changes.
+- **House owns server result strings** shown as message text, for example `"Saved."`, `"Removed."`, `"Not found."`, and agent chat lines. The page displays `message` / `vault_result.message` as received.
 
 ## `labels` is removed
 
@@ -75,7 +75,6 @@ Generated from `frontend/socket-contract.json`. Edit the JSON, then run `node sc
 | `level` | `level` (1 | 2) |
 | `language` | `language` ("en" | "he") |
 | `driver` | `text` ("user" | "agent") |
-| `save_key` | `key` (string) |
 | `vault_list` | _(none)_ |
 | `vault_save` | `description` (string), `value` (string) |
 | `vault_remove` | `description` (string) |
@@ -98,7 +97,6 @@ The house still accepts `steer` and `answer` as aliases of `mission` for older c
 | --- | --- |
 | `settings` | `level` (1 | 2), `language` ("en" | "he"), `workStatusPollMs` (number) |
 | `ready` | `ready` (boolean), `mode` (string) |
-| `key_result` | `ok` (boolean | null), `message` (string) |
 | `thread` | `messages` (array) |
 | `message` | `role` ("user" | "agent"), `text` (string) |
 | `thinking` | `text` (string) |
@@ -128,7 +126,7 @@ Verification (`.cursor/skills/verify-opero`) drives accessible names and these i
 
 ### Stable element ids
 
-`title`, `subtitle`, `conn-pill`, `conn-text`, `mission-pill`, `mission-text`, `level-label`, `level`, `language-label`, `language`, `vault-open`, `chat-heading`, `ready-badge`, `thread`, `composer`, `mission`, `send`, `plan-label`, `end-label`, `end`, `steps`, `steps-empty`, `screen-heading`, `screen`, `screen-idle`, `idle-title`, `idle-text`, `take`, `hand`, `driver-hint`, `key-overlay`, `key-title`, `key-body`, `key-input`, `key-save`, `key-msg`, `vault-overlay`, `vault-title`, `vault-body`, `vault-description`, `vault-value`, `vault-save`, `vault-close`, `vault-msg`, `vault-list`, and the transient `#thinking` line inside `#thread`.
+`title`, `subtitle`, `conn-pill`, `conn-text`, `mission-pill`, `mission-text`, `level-label`, `level`, `language-label`, `language`, `vault-open`, `chat-heading`, `ready-badge`, `thread`, `composer`, `mission`, `send`, `plan-label`, `end-label`, `end`, `steps`, `steps-empty`, `screen-heading`, `screen`, `screen-idle`, `idle-title`, `idle-text`, `take`, `hand`, `driver-hint`, `vault-overlay`, `vault-title`, `vault-body`, `vault-description`, `vault-value`, `vault-save`, `vault-close`, `vault-msg`, `vault-list`, and the transient `#thinking` line inside `#thread`.
 
 ### Button accessible names (English / Hebrew)
 
@@ -141,9 +139,8 @@ Verification (`.cursor/skills/verify-opero`) drives accessible names and these i
 | Vault save | `Save` | `שמירה` |
 | Vault close | `Close` | `סגירה` |
 | Vault remove (per row) | `Remove` | `הסרה` |
-| Save key | `Save key` | `שמירת מפתח` |
 
-Connection and ready copy used by doctor: `Live` / `מחובר`, `Offline` / `מנותק`, `Ready` / `מוכן`, and key-card title `Connect Grok` / `חיבור ל-Grok`.
+Connection and ready copy used by doctor: `Live` / `מחובר`, `Offline` / `מנותק`, `Ready` / `מוכן`.
 
 ## Non-negotiables
 

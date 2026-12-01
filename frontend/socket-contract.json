@@ -6,7 +6,6 @@
     { "type": "level", "fields": [{ "name": "level", "shape": "1 | 2", "required": true }] },
     { "type": "language", "fields": [{ "name": "language", "shape": "\"en\" | \"he\"", "required": true }] },
     { "type": "driver", "fields": [{ "name": "text", "shape": "\"user\" | \"agent\"", "required": true }] },
-    { "type": "save_key", "fields": [{ "name": "key", "shape": "string", "required": true }] },
     { "type": "vault_list", "fields": [] },
     {
       "type": "vault_save",
@@ -67,13 +66,6 @@
       "fields": [
         { "name": "ready", "shape": "boolean", "required": true },
         { "name": "mode", "shape": "string", "required": true }
-      ]
-    },
-    {
-      "type": "key_result",
-      "fields": [
-        { "name": "ok", "shape": "boolean | null", "required": true },
-        { "name": "message", "shape": "string", "required": true }
       ]
     },
     { "type": "thread", "fields": [{ "name": "messages", "shape": "array", "required": true }] },

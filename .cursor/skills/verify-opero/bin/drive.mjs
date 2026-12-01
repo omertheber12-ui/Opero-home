@@ -29,7 +29,6 @@ async function save(name, page, extra) {
 
 async function readState(page) {
   return page.evaluate(() => {
-    const overlay = document.querySelector("#key-overlay")
     const screen = document.querySelector("#screen")
     const steps = document.querySelector("#steps")
     return {
@@ -44,7 +43,6 @@ async function readState(page) {
       idleHidden: document.querySelector("#screen-idle")?.classList.contains("hidden") ?? false,
       screenHidden: Boolean(screen?.hidden),
       screenAlt: screen?.getAttribute("alt") ?? "",
-      keyHidden: overlay?.getAttribute("aria-hidden") ?? "",
       thread: document.querySelector("#thread")?.innerText ?? "",
       thinking: document.querySelector("#thinking")?.textContent ?? null,
       placeholder: document.querySelector("#mission")?.getAttribute("placeholder") ?? "",
@@ -85,7 +83,6 @@ function doctorProblems(snap) {
   const problems = []
   if (snap.title !== "Opero") problems.push("heading is not Opero")
   if (snap.conn !== "Live" && snap.conn !== "מחובר") problems.push(`connection is ${snap.conn || "blank"}`)
-  if (snap.keyHidden !== "true") problems.push("setup card is waiting on a key")
   if (snap.badge !== "Ready" && snap.badge !== "מוכן") problems.push(`badge is ${snap.badge || "blank"}`)
   return problems
 }

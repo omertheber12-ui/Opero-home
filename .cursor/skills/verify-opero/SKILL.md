@@ -24,7 +24,7 @@ In a second terminal:
 npm run dev:page
 ```
 
-Ready means **both** processes are up: `curl -fsS http://127.0.0.1:8787` returns health JSON, and `curl -fsS http://127.0.0.1:8788` (or opening that URL) returns the Opero page. Doctor and drives use `http://127.0.0.1:8788`. A house that only accepts a socket without a page, or a page without a live house, is not ready. `npm run dev:fake` is the stand-in when a claim can be checked without Grok. Do not switch a live house to fake. If the setup card is waiting on a key, stop.
+Ready means **both** processes are up: `curl -fsS http://127.0.0.1:8787` returns health JSON, and `curl -fsS http://127.0.0.1:8788` (or opening that URL) returns the Opero page. Doctor and drives use `http://127.0.0.1:8788`. A house that only accepts a socket without a page, or a page without a live house, is not ready. `npm run dev:fake` is the stand-in when a claim can be checked without Grok. Do not switch a live house to fake. If the ready badge is not Ready or מוכן, stop (live mode needs `XAI_API_KEY`).
 
 Teardown of a house this run started is `kill` on that process id only, after evidence is copied. A reused house stays up. A page process started for this run may be stopped or restarted freely.
 
