@@ -161,6 +161,18 @@ describe("house page", () => {
       expect(html).toMatch(/function updateTabBar[\s\S]*full\.hidden/)
       expect(html).toContain("updateTabBar()")
     })
+
+    it("wires the phone home banner, agents list, and product switcher sheet", async () => {
+      const html = await read()
+      expect(html).toContain('id="home-ok-banner"')
+      expect(html).toContain('id="home-product-open"')
+      expect(html).toContain('id="product-sheet"')
+      expect(html).toContain('class="sheet-scrim"')
+      expect(html).toContain('id="insurance-card"')
+      expect(html).toContain('function setProductSheet')
+      expect(html).toMatch(/topbar\.dataset\.shell = "home"/)
+      expect(html).not.toContain(".popover")
+    })
   })
 
   describe("design handoff", () => {

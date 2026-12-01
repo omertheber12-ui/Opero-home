@@ -294,19 +294,6 @@
         justify-content: center;
       }
       .avatar:hover { background: var(--navy-hover); }
-      .popover {
-        position: absolute;
-        inset-block-start: calc(100% + 10px);
-        inset-inline-end: 0;
-        width: 280px;
-        display: grid;
-        gap: 14px;
-        padding: 18px;
-        border-radius: 20px;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        box-shadow: 0 12px 32px rgba(41, 55, 84, 0.18);
-      }
       label.field {
         display: grid;
         gap: 6px;
@@ -331,51 +318,204 @@
       }
       select:focus, input:focus, textarea:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
 
-      /* Home */
+      /* Home (phone) */
       .home { overflow: visible; min-height: 0; }
       .home-inner {
-        max-width: 1120px;
+        max-width: 430px;
         margin: 0 auto;
-        padding: 40px calc(16px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        padding: 12px calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
         display: flex;
         flex-direction: column;
-        gap: 40px;
+        gap: 24px;
       }
-      .home-hero { display: flex; flex-direction: column; gap: 12px; }
+      .home-hero { display: flex; flex-direction: column; gap: 6px; padding-inline: 4px; }
       .home-hero h1 {
         margin: 0;
         font-family: var(--display);
         font-weight: 800;
-        font-size: clamp(36px, 6vw, 52px);
-        line-height: 1.05;
+        font-size: 32px;
+        line-height: 1.08;
         letter-spacing: -0.025em;
         text-wrap: balance;
       }
-      .home-hero p.sub { margin: 0; max-width: 560px; font-size: 19px; line-height: 1.5; color: var(--text-2); }
-      .agent-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-        gap: 20px;
+      .home-hero p.sub { margin: 0; font-size: 16px; line-height: 1.45; color: var(--text-2); }
+      .home-product {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        padding: 0 10px 0 8px;
+        border: 0;
+        border-radius: 22px;
+        background: none;
+        color: var(--navy);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        cursor: pointer;
       }
-      .agent-card {
+      .home-product:hover { background: var(--surface-2); }
+      .home-product svg.chev { flex-shrink: 0; }
+      .topbar[data-shell="tabs"] #vault-open,
+      .topbar[data-shell="tabs"] #lang-toggle,
+      .topbar[data-shell="tabs"] #switcher { display: none; }
+      .topbar[data-shell="home"] .wordmark,
+      .topbar[data-shell="home"] #crumb,
+      .topbar[data-shell="home"] #switcher { display: none; }
+      .topbar[data-shell="home"],
+      .topbar[data-shell="tabs"] { border-block-end: 0; background: var(--bg); }
+      .topbar[data-shell="home"] .avatar-dot,
+      .topbar[data-shell="tabs"] .avatar-dot { border-color: var(--bg); }
+      .ok-banner {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px;
+        border-radius: 20px;
+        background: var(--navy);
+        color: #fff;
+        text-decoration: none;
+      }
+      .ok-banner:hover { background: var(--navy-hover); }
+      .ok-banner[hidden] { display: none !important; }
+      .ok-count {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.12);
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .ok-banner-text {
+        flex: 1 1 auto;
+        min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 20px;
-        min-height: 260px;
-        padding: 24px;
-        border-radius: 20px;
-        border: 1.5px dashed var(--border-strong);
+        gap: 2px;
+      }
+      .ok-banner-text strong { font-size: 17px; font-weight: 700; }
+      .ok-banner-text span { font-size: 14px; color: #c9d2e3; }
+      .home-section { display: flex; flex-direction: column; gap: 10px; }
+      .home-section > h2 {
+        margin: 0;
+        padding-inline: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--text-3);
       }
-      .agent-card.active {
-        border: 1.5px solid var(--border);
+      .home-group {
+        display: flex;
+        flex-direction: column;
+        border-radius: 20px;
+        border: 1px solid var(--border);
         background: var(--surface);
+        overflow: hidden;
+      }
+      .home-group.dashed {
+        border: 1.5px dashed var(--border-strong);
+        background: transparent;
+      }
+      .home-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 72px;
+        padding: 12px 16px;
+        border-block-end: 1px solid var(--surface-2);
         color: var(--navy);
         text-decoration: none;
-        transition: box-shadow 0.2s, border-color 0.2s;
       }
-      .agent-card.active:hover { border-color: var(--navy); box-shadow: 0 8px 24px rgba(41, 55, 84, 0.1); }
-      .card-top { display: flex; align-items: center; justify-content: space-between; }
+      .home-row:last-child { border-block-end: 0; }
+      .home-row:hover { background: #f8fafc; }
+      .home-row .tile {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: var(--teal-tint);
+      }
+      .home-row.house .tile { background: var(--surface-2); }
+      .home-row-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .home-row-body strong { font-size: 17px; font-weight: 600; }
+      .home-row-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--text-2);
+      }
+      .home-row-status .dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 4px; background: var(--teal); }
+      .home-soon-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 56px;
+        padding: 0 16px;
+        border-block-end: 1px dashed var(--border);
+        color: var(--text-2);
+        font-size: 14px;
+      }
+      .home-soon-row:last-child { border-block-end: 0; }
+      .home-soon-row strong { font-size: 16px; font-weight: 600; color: var(--navy); }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 8px 8px 12px;
+      }
+      .sheet-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
+      .product-radios { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
+      .product-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 72px;
+        padding: 12px 16px;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-2);
+      }
+      .product-row.selected {
+        border: 2px solid var(--navy);
+        color: var(--navy);
+      }
+      .product-row .tile {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: var(--teal-tint);
+      }
+      .product-row.disabled .tile { background: var(--surface-2); }
+      .product-row-text {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .product-row-text strong { font-size: 17px; font-weight: 700; color: var(--navy); }
+      .product-row-text span { font-size: 14px; }
+      .product-row .tag { margin-inline-start: auto; }
       .tile {
         display: flex;
         align-items: center;
@@ -384,21 +524,6 @@
         height: 48px;
         border-radius: 14px;
         background: var(--surface-2);
-      }
-      .agent-card.active .tile { background: var(--teal-tint); }
-      .agent-card h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--navy); }
-      .agent-card p { margin: 0; font-size: 15px; line-height: 1.5; }
-      .agent-card.active p { color: var(--text-2); }
-      .card-body { display: flex; flex-direction: column; gap: 6px; flex-grow: 1; }
-      .card-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding-block-start: 16px;
-        border-block-start: 1px solid var(--surface-2);
-        font-size: 14px;
-        font-weight: 600;
       }
       .status-line { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
 
@@ -1285,7 +1410,7 @@
         margin-inline: auto;
         max-height: min(90vh, 640px);
         padding-block-end: env(safe-area-inset-bottom);
-        border-radius: 20px 20px 0 0;
+        border-radius: 28px 28px 0 0;
         border: 1px solid var(--border);
         border-block-end: 0;
         background: var(--surface);
@@ -1345,7 +1470,7 @@
     </section>
 
     <div class="app app-shell" id="app">
-      <header class="topbar">
+      <header class="topbar" id="topbar">
         <div class="top-start">
           <h1 class="wordmark">
             <a href="#intro" id="brand-link" dir="ltr" data-l-title="replayIntro" title="Opero — replay intro">
@@ -1353,6 +1478,11 @@
               <span class="sr-only" id="title">Opero</span><span class="pero" aria-hidden="true">PERO</span>
             </a>
           </h1>
+          <button class="home-product" id="home-product-open" type="button" hidden data-l-aria="homeProductSwitch" aria-haspopup="dialog">
+            <svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
+            <span data-l="productHome">Home</span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <p class="crumb" id="crumb"><a href="#home" data-l="crumbHome">Home</a> <span aria-hidden="true">/</span> <strong id="subtitle">House</strong></p>
         </div>
         <nav class="switcher" id="switcher" hidden data-l-aria="products" aria-label="Opero products">
@@ -1374,44 +1504,46 @@
       <main class="home" id="view-home" hidden>
         <div class="home-inner">
           <div class="home-hero">
-            <p class="eyebrow" data-l="homeEyebrow">Opero Home</p>
             <h1 id="greeting">Good evening.</h1>
-            <p class="sub" data-l="homeSub">Your agents deal with the bureaucracy. You only see what changed and what needs your OK.</p>
+            <p class="sub" data-l="homeSub">You only see what changed and what needs your OK.</p>
           </div>
-          <div class="agent-grid">
-            <a class="agent-card active" href="#insurance" id="insurance-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg></div>
-                <span class="status-line"><span class="dot" style="background: var(--teal)"></span><span data-l="active">Active</span></span>
-              </div>
-              <div class="card-body"><h2 data-l="insurance">Insurance</h2><p data-l="insuranceBody"></p></div>
-              <div class="card-foot">
-                <span id="insurance-card-foot">Open</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: scaleX(var(--flip, 1))"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-              </div>
-            </a>
-            <div class="agent-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg></div>
-                <span class="tag" data-l="comingSoon">Coming soon</span>
-              </div>
-              <div class="card-body"><h2 data-l="bills">Bills</h2><p data-l="billsBody"></p></div>
+          <a class="ok-banner" id="home-ok-banner" href="#insurance" hidden>
+            <span class="ok-count" id="home-ok-count" aria-hidden="true">0</span>
+            <span class="ok-banner-text">
+              <strong data-l="okBannerTitle">Things need your OK</strong>
+              <span id="home-ok-sub"></span>
+            </span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform: scaleX(var(--flip, 1))"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+          <section class="home-section" aria-labelledby="home-agents-heading">
+            <h2 id="home-agents-heading" data-l="yourAgents">Your agents</h2>
+            <div class="home-group" id="home-agents">
+              <a class="home-row" href="#insurance" id="insurance-card">
+                <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <span class="home-row-body">
+                  <strong data-l="insurance">Insurance</strong>
+                  <span class="home-row-status"><span class="dot" id="insurance-home-dot"></span><span id="insurance-card-foot">Active</span></span>
+                </span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform: scaleX(var(--flip, 1))"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
+              <a class="home-row house" href="#house" id="house-card" hidden>
+                <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>
+                <span class="home-row-body">
+                  <strong data-l="agentName">House agent</strong>
+                  <span class="home-row-status" id="house-home-status"><span id="house-home-dot" hidden aria-hidden="true">✓</span><span id="house-home-line">—</span></span>
+                </span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform: scaleX(var(--flip, 1))"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
             </div>
-            <div class="agent-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></div>
-                <span class="tag" data-l="comingSoon">Coming soon</span>
-              </div>
-              <div class="card-body"><h2 data-l="groceries">Groceries</h2><p data-l="groceriesBody"></p></div>
+          </section>
+          <section class="home-section" aria-labelledby="home-soon-heading">
+            <h2 id="home-soon-heading" data-l="comingSoon">Coming soon</h2>
+            <div class="home-group dashed" id="home-coming-soon">
+              <div class="home-soon-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg><strong data-l="bills">Bills</strong><span data-l="homeBillsSoon">Pays bills and fines</span></div>
+              <div class="home-soon-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><strong data-l="groceries">Groceries</strong><span data-l="homeGroceriesSoon">Orders your basket</span></div>
+              <div class="home-soon-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><strong data-l="food">Food planning</strong><span data-l="homeFoodSoon">Plans the week</span></div>
             </div>
-            <div class="agent-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></div>
-                <span class="tag" data-l="comingSoon">Coming soon</span>
-              </div>
-              <div class="card-body"><h2 data-l="food">Food planning</h2><p data-l="foodBody"></p></div>
-            </div>
-          </div>
+          </section>
         </div>
       </main>
 
@@ -1618,6 +1750,34 @@
           </div>
         </aside>
       </div>
+      <button class="sheet-scrim" id="product-sheet-scrim" type="button" hidden data-l-aria="sheetClose" aria-label="Close"></button>
+      <div class="sheet" id="product-sheet" role="dialog" aria-modal="true" aria-labelledby="product-sheet-title" hidden>
+        <span class="sheet-grabber" aria-hidden="true"></span>
+        <div class="sheet-head">
+          <h2 id="product-sheet-title" data-l="switchProduct">Switch product</h2>
+          <button class="btn round" id="product-sheet-close" type="button" data-l-aria="sheetClose" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="product-radios" role="radiogroup" data-l-aria="products" aria-label="Opero products">
+          <div class="product-row selected" role="radio" aria-checked="true" tabindex="0">
+            <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>
+            <span class="product-row-text"><strong data-l="productHomeName">Opero Home</strong><span data-l="productHomeDesc">Insurance, bills, groceries and more</span></span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+          </div>
+          <div class="product-row disabled" role="radio" aria-checked="false" aria-disabled="true">
+            <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg></span>
+            <span class="product-row-text"><strong data-l="productBusinessName">Opero Business</strong><span data-l="productBusinessDesc">For small businesses</span></span>
+            <span class="tag" data-l="soon">Soon</span>
+          </div>
+          <div class="product-row disabled" role="radio" aria-checked="false" aria-disabled="true">
+            <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+            <span class="product-row-text"><strong data-l="productHealthName">Opero Health</strong><span data-l="productHealthDesc">Appointments, claims, prescriptions</span></span>
+            <span class="tag" data-l="soon">Soon</span>
+          </div>
+        </div>
+      </div>
+
       <nav class="tab-bar" id="tab-bar" hidden data-l-aria="mainNav" aria-label="Main navigation">
         <a href="#home">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="tab-fill" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9z"/></svg>
@@ -2077,6 +2237,18 @@
 
       $("#account-edit").addEventListener("click", () => $("#user-name").focus())
 
+      function setProductSheet(open) {
+        $("#product-sheet").hidden = !open
+        $("#product-sheet-scrim").hidden = !open
+        const trigger = $("#home-product-open")
+        trigger.setAttribute("aria-expanded", String(open))
+        if (open) $("#product-sheet-close").focus()
+        else if (!trigger.hidden) trigger.focus()
+      }
+      $("#home-product-open").addEventListener("click", () => setProductSheet(true))
+      $("#product-sheet-scrim").addEventListener("click", () => setProductSheet(false))
+      $("#product-sheet-close").addEventListener("click", () => setProductSheet(false))
+
       // Views: #intro, #home, #vault, #account, and agent screens (#house / #insurance)
       let currentView = "house"
       let lastHash = ""
@@ -2100,8 +2272,21 @@
         $("#view-account").hidden = view !== "account"
         $("#results-house").hidden = view !== "house"
         $("#results-insurance").hidden = view !== "insurance"
-        $("#switcher").hidden = view !== "home"
+        $("#switcher").hidden = true
         $("#crumb").hidden = !(workspace || view === "vault")
+        const shellTab = view === "home" || view === "vault" || view === "account"
+        const topbar = $("#topbar")
+        if (view === "home") {
+          topbar.dataset.shell = "home"
+          $("#home-product-open").hidden = false
+        } else if (shellTab) {
+          topbar.dataset.shell = "tabs"
+          $("#home-product-open").hidden = true
+        } else {
+          delete topbar.dataset.shell
+          $("#home-product-open").hidden = true
+        }
+        setProductSheet(false)
         if (view === "vault") $("#vault-open").setAttribute("aria-current", "page")
         else $("#vault-open").removeAttribute("aria-current")
         dock.hidden = !workspace || !panel.hidden
@@ -2216,14 +2401,53 @@
       }
 
       function renderHome() {
+        if (!insurance) return
         const hour = new Date().getHours()
         const greeting = hour < 12 ? labels.greetMorning : hour < 18 ? labels.greetAfternoon : labels.greetEvening
         const name = savedName()
         $("#greeting").textContent = name ? greeting.replace(/\.$/, "") + ", " + name + "." : greeting
         const open = insurance.approvals.filter((item) => item.status === "pending").length
-        $("#insurance-card-foot").textContent = open > 0
-          ? labels.needsOkCount.replace("{n}", String(open))
-          : insurance.checkedAt ? labels.insuranceAllGood : labels.notChecked
+        const banner = $("#home-ok-banner")
+        banner.hidden = open === 0
+        $("#home-ok-count").textContent = String(open)
+        const sub = $("#home-ok-sub")
+        if (open > 0 && insurance.summary) {
+          const amount = "₪" + Math.round((insurance.summary.now - insurance.summary.after) * 12).toLocaleString("en-US")
+          sub.textContent = labels.insurance + " · " + labels.homeOkSave.replace("{amount}", amount)
+        } else if (open > 0) {
+          sub.textContent = labels.insurance
+        } else {
+          sub.textContent = ""
+        }
+        const foot = $("#insurance-card-foot")
+        const insDot = $("#insurance-home-dot")
+        if (open > 0) {
+          foot.textContent = labels.needsOkCount.replace("{n}", String(open))
+          insDot.style.background = "var(--teal)"
+        } else if (insurance.checkedAt) {
+          foot.textContent = DEMO ? labels.demoTask : labels.statusWorking
+          insDot.style.background = "var(--teal)"
+        } else {
+          foot.textContent = labels.notChecked
+          insDot.style.background = "var(--text-3)"
+        }
+        const houseCard = $("#house-card")
+        const housePresent = !needsHouse(DEMO, houseWs)
+        houseCard.hidden = !housePresent
+        if (housePresent) {
+          const houseLine = $("#house-home-line")
+          const houseCheck = $("#house-home-dot")
+          if (missionLive) {
+            houseCheck.hidden = true
+            houseLine.textContent = work?.stepHint || statusWord(missionStatus)
+          } else if (missionStatus === "done" || missionStatus === "aborted") {
+            houseCheck.hidden = false
+            houseLine.textContent = labels.homeHouseDone
+          } else {
+            houseCheck.hidden = true
+            houseLine.textContent = labels.statusIdle
+          }
+        }
       }
 
       function updateAgentContext() {
