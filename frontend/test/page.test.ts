@@ -129,10 +129,20 @@ describe("house page", () => {
   describe("phone routing", () => {
     const read = () => readFile(new URL("../index.html", import.meta.url), "utf8")
 
-    it("keeps the agent panel hidden until opened", async () => {
+    it("pushes the found-chat agent screen on insurance and house routes", async () => {
       const html = await read()
-      expect(html).toMatch(/id="agent-panel"[^>]*\bhidden\b/)
-      expect(html).toMatch(/navigator\.webdriver[\s\S]*setPanel\(true,\s*true\)/)
+      expect(html).toContain('id="tab-found"')
+      expect(html).toContain('id="panel-found"')
+      expect(html).toContain('id="agent-back"')
+      expect(html).toContain('id="agent-monitor"')
+      expect(html).toMatch(/data-l="tabFound"/)
+      expect(html).toMatch(/id="tab-chat"/)
+      expect(html).toContain("opero.agentSegment")
+      expect(html).toContain("sessionStorage.setItem")
+      expect(html).toMatch(/function selectAgentSegment/)
+      expect(html).not.toMatch(/id="tab-activity"/)
+      expect(html).toMatch(/id="dock"[^>]*\bhidden\b/)
+      expect(html).toMatch(/function syncAgentScreen[\s\S]*panel\.hidden = false/)
     })
 
     it("routes home, vault, account, and agent hashes to their views", async () => {

@@ -718,17 +718,20 @@
       }
       .tabs button {
         flex: 1 1 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
         height: 40px;
         border: 0;
         border-radius: 999px;
         background: transparent;
-        color: var(--navy);
-        font-size: 14px;
+        color: var(--text-2);
+        font-size: 15px;
         font-weight: 600;
       }
-      .tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(41, 55, 84, 0.12); }
+      .tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(41, 55, 84, 0.14); color: var(--navy); }
       .tabpanel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
-      #panel-activity { padding: 20px 16px; gap: 12px; overflow-y: auto; }
       .upcoming { margin: 0; padding: 0; list-style: none; border-radius: 16px; border: 1px solid var(--border); }
       .upcoming li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-block-end: 1px solid var(--surface-2); }
       .upcoming li:last-child { border-block-end: 0; }
@@ -822,65 +825,162 @@
       .table-card td:first-child { font-weight: 600; }
       .table-card .empty-row td { font-weight: 400; color: var(--text-2); }
 
-      /* Agent panel (overlay in phone shell) */
-      .agent-panel {
-        position: fixed;
-        inset: 0;
-        z-index: 30;
-        min-width: 0;
-        max-width: 430px;
-        margin-inline: auto;
+      /* Agent push screen (Found | Chat) */
+      .workspace.agent-push {
         display: flex;
         flex-direction: column;
         min-height: 0;
-        padding-block-start: env(safe-area-inset-top);
-        padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-        border-inline-start: 0;
-        background: var(--surface);
+        overflow: hidden;
+        background: var(--bg);
       }
-      .panel-head {
+      .agent-panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+      }
+      .agent-push-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 14px 16px 14px 20px;
-        border-block-end: 1px solid var(--surface-2);
+        gap: 4px;
         flex-shrink: 0;
+        padding: calc(10px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 10px calc(8px + env(safe-area-inset-left));
       }
+      .agent-back {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        color: var(--navy);
+      }
+      .agent-push-header > svg { flex-shrink: 0; }
+      .agent-push-header .who-text { flex: 1 1 auto; padding-inline-start: 6px; }
+      .agent-push-header .who-text strong { font-size: 17px; }
+      .agent-status-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text-2);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .agent-status-line::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        flex-shrink: 0;
+        border-radius: 4px;
+        background: var(--teal);
+      }
+      .agent-monitor {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 22px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--navy);
+      }
+      .agent-monitor .live-dot {
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-end: 6px;
+        width: 9px;
+        height: 9px;
+        border-radius: 5px;
+        border: 2px solid #fff;
+        background: var(--teal);
+      }
+      .agent-segments { margin: 0 8px; }
+      .agent-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .agent-body > .tabpanel { flex: 1 1 auto; min-height: 0; }
+      #panel-found { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      #panel-chat { display: flex; flex-direction: column; }
+      #panel-chat #thread {
+        padding: 16px;
+        justify-content: flex-end;
+      }
+      #panel-chat .msg.agent {
+        background: var(--surface);
+        border: 1px solid var(--border);
+      }
+      .computer-strip .strip-live {
+        position: static;
+        inset: auto;
+        font-size: 10px;
+      }
+      .agent-push .results {
+        padding: 6px 16px calc(12px + env(safe-area-inset-bottom));
+        gap: 22px;
+      }
+      .agent-push .results .title-row h1 { display: none; }
+      .agent-push .summary .sentence { font-size: 20px; }
+      .agent-push #end { overflow-wrap: anywhere; font-size: 19px; }
+      .computer-strip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 4px 16px 0;
+        padding: 10px 12px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--navy);
+        text-align: start;
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+      .computer-strip:hover { background: var(--surface-2); }
+      .computer-strip .thumb { width: 64px; height: 42px; }
+      .computer-strip .screen-frame { border-radius: 8px; cursor: pointer; }
+      .computer-strip-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .computer-strip-text strong {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .computer-strip-text .task-line { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .computer-strip-watch { font-size: 14px; font-weight: 600; flex-shrink: 0; }
+      .chat-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        margin-inline-start: 6px;
+        border-radius: 10px;
+        background: var(--navy);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      #composer.is-teaser { cursor: pointer; }
+      #composer.is-teaser textarea#mission { pointer-events: none; color: var(--text-3); }
+      #composer.is-teaser .send-round { pointer-events: none; opacity: 0.85; }
+      .app-shell.agent-route { grid-template-rows: minmax(0, 1fr); }
+      .app-shell.agent-route > .topbar { display: none; }
       .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
       .who-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
       .who-text strong { font-size: 16px; font-weight: 700; }
       .who-text span { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .computer-card {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin: 14px 16px 0;
-        padding: 12px 12px 12px 16px;
-        border-radius: 16px;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        flex-shrink: 0;
-      }
-      .computer-card .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-      .computer-card h2 { margin: 0; font-size: 15px; font-weight: 700; }
-      .computer-card .info > span { font-size: 13px; color: var(--text-2); }
-      .link-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        align-self: flex-start;
-        margin-block-start: 6px;
-        min-height: 32px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--navy);
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .link-btn:hover { text-decoration: underline; }
       .thumb { position: relative; width: 150px; height: 96px; flex-shrink: 0; }
       .screen-frame {
         position: relative;
@@ -1010,13 +1110,13 @@
       }
       #send { min-height: 48px; }
 
-      /* Dock */
+      /* Dock (legacy; hidden — agent push replaces it) */
       .dock {
+        display: none !important;
         position: fixed;
         inset-inline: 0;
         inset-block-end: calc(24px + env(safe-area-inset-bottom));
         z-index: 20;
-        display: flex;
         justify-content: center;
         padding: 0 16px;
         pointer-events: none;
@@ -1608,7 +1708,7 @@
         </div>
       </main>
 
-      <div class="workspace" id="view-house">
+      <div class="workspace agent-push" id="view-house">
         <nav class="agent-nav" data-l-aria="agents" aria-label="Opero Home agents">
           <p class="eyebrow" data-l="homeEyebrow">Opero Home</p>
           <a href="#insurance" id="nav-insurance"><span data-l="insurance">Insurance</span><span class="dot pulse"></span></a>
@@ -1617,6 +1717,30 @@
           <span><span data-l="food">Food planning</span><span class="tag" data-l="soon">Soon</span></span>
         </nav>
 
+        <div class="agent-panel" id="agent-panel" aria-labelledby="panel-name">
+          <header class="agent-push-header">
+            <a class="btn round agent-back" id="agent-back" href="#home" data-l-aria="agentBack" aria-label="Back to Home">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </a>
+            <svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#000"/><circle cx="38" cy="50" r="8" fill="#09C8B8"/><circle cx="62" cy="50" r="8" fill="#09C8B8"/></svg>
+            <div class="who-text">
+              <strong id="panel-name">House agent</strong>
+              <span id="panel-status" class="agent-status-line">Waiting for a mission</span>
+            </div>
+            <button class="btn round agent-monitor" id="agent-monitor" type="button" data-l-aria="watchAgentComputer" aria-label="Watch the agent’s computer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
+              <span class="live-dot" id="agent-monitor-dot" aria-hidden="true"></span>
+            </button>
+          </header>
+
+          <nav class="tabs agent-segments" role="tablist" data-l-aria="agentViews" aria-label="Agent views">
+            <button role="tab" type="button" id="tab-found" aria-selected="true" aria-controls="panel-found" data-l="tabFound">What Opero found</button>
+            <button role="tab" type="button" id="tab-chat" aria-selected="false" aria-controls="panel-chat" data-l="tabChat">Chat<span class="chat-badge" id="chat-badge" hidden></span></button>
+          </nav>
+          <div class="sr-only"><h2 id="chat-heading">Mission</h2><span id="ready-badge">…</span></div>
+
+          <div class="agent-body">
+            <div class="tabpanel" id="panel-found" role="tabpanel" aria-labelledby="tab-found">
         <section class="results" id="results-insurance" aria-labelledby="ins-title" hidden>
           <div class="title-row">
             <h1 id="ins-title" data-l="insurance">Insurance</h1>
@@ -1658,6 +1782,11 @@
               <ol class="log" id="ins-log"></ol>
             </div>
           </section>
+
+          <section class="section" id="upcoming-section" aria-labelledby="upcoming-heading" hidden>
+            <h2 id="upcoming-heading" data-l="upcoming">Upcoming</h2>
+            <ul class="upcoming" id="upcoming"></ul>
+          </section>
         </section>
 
         <section class="results" id="results-house" aria-labelledby="agent-title">
@@ -1694,65 +1823,42 @@
             </div>
           </section>
         </section>
-
-        <aside class="agent-panel" id="agent-panel" hidden aria-labelledby="panel-name">
-          <div class="panel-head">
-            <div class="who">
-              <svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#000"/><circle cx="38" cy="50" r="8" fill="#09C8B8"/><circle cx="62" cy="50" r="8" fill="#09C8B8"/></svg>
-              <div class="who-text">
-                <strong id="panel-name">House agent</strong>
-                <span id="panel-status">Waiting for a mission</span>
-              </div>
             </div>
-            <button class="btn round" id="dock-hide" type="button" data-l-aria="hideDock" aria-label="Hide agent to the dock">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-          </div>
 
-          <div class="computer-card">
-            <div class="info">
-              <h2 id="screen-heading">Computer</h2>
-              <span id="computer-status">Waiting for a mission</span>
-              <button class="link-btn" id="watch-open" type="button"><span data-l="watchFull">Watch full screen</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg></button>
-            </div>
-            <div class="thumb" id="thumb-slot">
-              <div class="screen-frame" id="screen-frame">
-                <img id="screen" alt="" hidden tabindex="0" />
-                <div class="screen-idle" id="screen-idle">
-                  <div>
-                    <strong id="idle-title">Computer</strong>
-                    <span class="idle-text" id="idle-text">The house computer wakes when a mission starts</span>
+            <div class="tabpanel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
+              <button type="button" class="computer-strip" id="chat-computer">
+                <span class="thumb" id="thumb-slot">
+                  <div class="screen-frame" id="screen-frame">
+                    <img id="screen" alt="" hidden tabindex="0" />
+                    <div class="screen-idle" id="screen-idle">
+                      <div>
+                        <strong id="idle-title">Computer</strong>
+                        <span class="idle-text" id="idle-text">The house computer wakes when a mission starts</span>
+                      </div>
+                    </div>
+                    <span class="live-badge" id="live-badge" hidden><span class="dot pulse"></span><span id="live-text">LIVE</span></span>
                   </div>
-                </div>
-                <span class="live-badge" id="live-badge" hidden><span class="dot pulse"></span><span id="live-text">LIVE</span></span>
-              </div>
+                </span>
+                <span class="computer-strip-text">
+                  <strong><span id="screen-heading" data-l="computerCard">Agent’s computer</span><span class="live-badge strip-live" id="strip-live" hidden><span class="dot pulse"></span><span data-l="live">LIVE</span></span></strong>
+                  <span class="task-line" id="computer-status">Waiting for a mission</span>
+                </span>
+                <span class="computer-strip-watch" data-l="watchShort">Watch</span>
+              </button>
+              <button type="button" id="watch-open" class="sr-only" data-l="watchFull">Watch full screen</button>
+              <div id="thread"></div>
             </div>
           </div>
 
-          <div class="tabs" role="tablist" data-l-aria="agentPanel" aria-label="Agent panel">
-            <button role="tab" id="tab-chat" type="button" aria-selected="true" aria-controls="panel-chat" data-l="tabChat">Chat</button>
-            <button role="tab" id="tab-activity" type="button" aria-selected="false" aria-controls="panel-activity" tabindex="-1" data-l="tabActivity">Activity</button>
-          </div>
-
-          <div class="tabpanel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
-            <div class="sr-only"><h2 id="chat-heading">Mission</h2><span id="ready-badge">…</span></div>
-            <div id="thread"></div>
-            <form id="composer">
-              <label for="mission" class="sr-only" data-l="mission">Mission</label>
-              <textarea id="mission" placeholder="Give a mission…" rows="1"></textarea>
-              <button class="send-round" id="send" type="submit">
-                <span class="sr-only" id="send-text">Send</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
-              </button>
-            </form>
-          </div>
-
-          <div class="tabpanel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
-            <h3 class="eyebrow" data-l="upcoming">Upcoming</h3>
-            <ul class="upcoming" id="upcoming"></ul>
-          </div>
-        </aside>
+          <form id="composer">
+            <label for="mission" class="sr-only" data-l="mission">Mission</label>
+            <textarea id="mission" placeholder="Give a mission…" rows="1"></textarea>
+            <button class="send-round" id="send" type="submit">
+              <span class="sr-only" id="send-text">Send</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            </button>
+          </form>
+        </div>
       </div>
       <button class="sheet-scrim" id="product-sheet-scrim" type="button" hidden data-l-aria="sheetClose" aria-label="Close"></button>
       <div class="sheet" id="product-sheet" role="dialog" aria-modal="true" aria-labelledby="product-sheet-title" hidden>
@@ -2045,6 +2151,10 @@
 
       $("#composer").addEventListener("submit", (event) => {
         event.preventDefault()
+        if (agentSegment === "found") {
+          selectAgentSegment("chat", { focusMission: true })
+          return
+        }
         const text = mission.value.trim()
         if (!text) return
         if (DEMO) {
@@ -2125,26 +2235,69 @@
         updateAvatar()
       }
 
-      // Panel tabs
-      for (const tab of [$("#tab-chat"), $("#tab-activity")]) {
-        tab.addEventListener("click", () => selectTab(tab.id === "tab-chat" ? "chat" : "activity"))
+      const AGENT_SEGMENT = "opero.agentSegment"
+      let agentSegment = "found"
+
+      function agentSegmentKey() {
+        return currentView === "insurance" ? "insurance" : "house"
+      }
+      function loadAgentSegment() {
+        try {
+          const saved = sessionStorage.getItem(`${AGENT_SEGMENT}.${agentSegmentKey()}`)
+          if (saved === "chat" || saved === "found") return saved
+        } catch {}
+        return "found"
+      }
+      function saveAgentSegment(which) {
+        try { sessionStorage.setItem(`${AGENT_SEGMENT}.${agentSegmentKey()}`, which) } catch {}
+      }
+
+      for (const tab of [$("#tab-found"), $("#tab-chat")]) {
+        tab.addEventListener("click", () => selectAgentSegment(tab.id === "tab-chat" ? "chat" : "found"))
         tab.addEventListener("keydown", (event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
           event.preventDefault()
-          const next = tab.id === "tab-chat" ? "activity" : "chat"
-          selectTab(next)
-          $(next === "chat" ? "#tab-chat" : "#tab-activity").focus()
+          const next = tab.id === "tab-found" ? "chat" : "found"
+          selectAgentSegment(next)
+          $(next === "chat" ? "#tab-chat" : "#tab-found").focus()
         })
       }
-      function selectTab(which) {
-        const chat = which === "chat"
-        $("#tab-chat").setAttribute("aria-selected", String(chat))
-        $("#tab-activity").setAttribute("aria-selected", String(!chat))
-        $("#tab-chat").tabIndex = chat ? 0 : -1
-        $("#tab-activity").tabIndex = chat ? -1 : 0
-        $("#panel-chat").hidden = !chat
-        $("#panel-activity").hidden = chat
+
+      function updateChatBadge() {
+        const badge = $("#chat-badge")
+        if (!badge) return
+        const unread = agentSegment === "found" ? thread.querySelectorAll(".msg.agent").length : 0
+        if (unread > 0) {
+          badge.hidden = false
+          badge.textContent = String(Math.min(unread, 9))
+        } else {
+          badge.hidden = true
+          badge.textContent = ""
+        }
       }
+
+      function selectAgentSegment(which, { focusMission } = {}) {
+        agentSegment = which === "chat" ? "chat" : "found"
+        saveAgentSegment(agentSegment)
+        const chat = agentSegment === "chat"
+        $("#tab-found").setAttribute("aria-selected", String(!chat))
+        $("#tab-chat").setAttribute("aria-selected", String(chat))
+        $("#tab-found").tabIndex = chat ? -1 : 0
+        $("#tab-chat").tabIndex = chat ? 0 : -1
+        $("#panel-found").hidden = chat
+        $("#panel-chat").hidden = !chat
+        $("#composer").classList.toggle("is-teaser", !chat)
+        if (chat) updateChatBadge()
+        else updateChatBadge()
+        if (focusMission) mission.focus()
+      }
+
+      $("#composer").addEventListener("click", (event) => {
+        if (agentSegment !== "found") return
+        if (event.target.closest("#send")) return
+        event.preventDefault()
+        selectAgentSegment("chat", { focusMission: true })
+      })
       $("#vault-add").addEventListener("click", () => { vaultEditing = "new"; renderVault() })
       $("#vault-search").addEventListener("input", () => { if (vaultEditing === null) renderVault() })
       screen.addEventListener("click", (event) => {
@@ -2176,22 +2329,26 @@
         if (driver !== "user" && full.hidden) openFull(screenFrame)
       })
       $("#watch-open").addEventListener("click", (event) => openFull(event.currentTarget))
-      $("#dock-watch").addEventListener("click", (event) => openFull(event.currentTarget))
+      $("#agent-monitor").addEventListener("click", (event) => openFull(event.currentTarget))
+      $("#chat-computer").addEventListener("click", (event) => {
+        if (event.target.closest("#screen-frame") && driver === "user") return
+        openFull(event.currentTarget)
+      })
       $("#full-close").addEventListener("click", closeFull)
-      $("#dock-hide").addEventListener("click", () => setPanel(false))
-      $("#dock-open").addEventListener("click", () => setPanel(true))
 
-      function setPanel(open, quiet) {
-        panel.hidden = !open
-        dock.hidden = open || $("#view-house").hidden
-        if (quiet) return
-        if (open) $("#dock-hide").focus()
-        else $("#dock-open").focus()
+      function syncAgentScreen() {
+        const onAgent = currentView === "house" || currentView === "insurance"
+        panel.hidden = !onAgent
+        if (onAgent) {
+          panel.hidden = false
+          $("#app").classList.add("agent-route")
+          agentSegment = loadAgentSegment()
+          selectAgentSegment(agentSegment)
+        } else {
+          $("#app").classList.remove("agent-route")
+        }
+        dock.hidden = true
       }
-
-      // Phone-first shell: agent starts in the dock until opened (Task 5 replaces dock with push navigation).
-      if (!navigator.webdriver) setPanel(false, true)
-      else setPanel(true, true)
 
       function openFull(opener) {
         if (!full.hidden) return
@@ -2208,7 +2365,7 @@
         $("#thumb-slot").append(screenFrame)
         full.hidden = true
         updateTabBar()
-        const target = fullOpener && document.contains(fullOpener) && !fullOpener.closest("[hidden]") ? fullOpener : $("#watch-open")
+        const target = fullOpener && document.contains(fullOpener) && !fullOpener.closest("[hidden]") ? fullOpener : $("#agent-monitor")
         fullOpener = null
         target.focus()
       }
@@ -2282,6 +2439,7 @@
         $("#view-account").hidden = view !== "account"
         $("#results-house").hidden = view !== "house"
         $("#results-insurance").hidden = view !== "insurance"
+        $("#upcoming-section").hidden = view !== "insurance"
         $("#switcher").hidden = true
         $("#crumb").hidden = !(workspace || view === "vault")
         const shellTab = view === "home" || view === "vault" || view === "account"
@@ -2299,7 +2457,7 @@
         setProductSheet(false)
         if (view === "vault") $("#vault-open").setAttribute("aria-current", "page")
         else $("#vault-open").removeAttribute("aria-current")
-        dock.hidden = !workspace || !panel.hidden
+        syncAgentScreen()
         updateAgentContext()
         updateTabBar(view)
         if (view === "vault") $("#subtitle").textContent = labels.vault
@@ -2692,8 +2850,7 @@
           secondary.className = "btn"
           secondary.textContent = word(item.secondary)
           secondary.addEventListener("click", () => {
-            if (panel.hidden) setPanel(true)
-            selectTab("chat")
+            selectAgentSegment("chat", { focusMission: true })
             demoSay(word(item.ask), word(item.answer))
           })
           row.append(approve, secondary)
@@ -2706,7 +2863,6 @@
         if (!ready) return
         const text = labels.insuranceMission
         send({ type: "mission", text })
-        if (panel.hidden) setPanel(true)
       })
 
       function mapPictureClick(clientX, clientY) {
@@ -2879,8 +3035,7 @@
         thread.scrollTop = thread.scrollHeight
         credentialCard = form
         $("#panel-status").textContent = labels.waitingSignIn
-        if (panel.hidden) setPanel(true)
-        selectTab("chat")
+        selectAgentSegment("chat", { focusMission: true })
         ;(rows.firstEmpty() || form.querySelector("input")).focus()
       }
 
@@ -2921,6 +3076,7 @@
         row.textContent = text
         thread.append(row)
         thread.scrollTop = thread.scrollHeight
+        updateChatBadge()
       }
 
       function showPlan(next) {
@@ -3092,8 +3248,7 @@
         if (pending.reason === "secret") reply.className = "btn"
         reply.textContent = labels.reply
         reply.addEventListener("click", () => {
-          if (panel.hidden) setPanel(true)
-          mission.focus()
+          selectAgentSegment("chat", { focusMission: true })
         })
         const watch = document.createElement("button")
         watch.type = "button"
@@ -3127,9 +3282,12 @@
         const nowText = work && work.stepHint && missionLive ? work.stepHint : (missionLive ? statusWord(missionStatus) : labels.nothingYet)
         $("#fig-now").textContent = nowText
         const liveWord = driver === "user" ? labels.pausedBadge : labels.live
-        $("#live-badge").hidden = !hasScreen && !DEMO
+        const liveOn = hasScreen || DEMO
+        $("#live-badge").hidden = !liveOn
+        $("#strip-live").hidden = !liveOn
+        $("#agent-monitor-dot").style.opacity = liveOn ? "1" : "0.35"
         $("#live-text").textContent = liveWord
-        $("#full-live").hidden = !hasScreen && !DEMO
+        $("#full-live").hidden = !liveOn
         $("#full-live-text").textContent = liveWord
       }
 
