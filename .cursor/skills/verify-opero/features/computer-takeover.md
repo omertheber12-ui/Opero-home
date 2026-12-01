@@ -1,6 +1,6 @@
 # Computer takeover
 
-Pause agent stops Opero and lets the person click, type, and scroll the Computer picture. Resume agent hands the same page back.
+Pause stops Opero and lets the person click, type, and scroll the Computer picture. Resume hands the same page back. On the phone shell, full-screen buttons often read **Pause** / **Resume** (`fullPause` / `fullResume`); longer names **Pause agent** / **Resume agent** may still appear in contracts and older copy.
 
 ## Sub-features
 
@@ -10,25 +10,26 @@ Pause agent stops Opero and lets the person click, type, and scroll the Computer
 
 ## How to get to it (user POV)
 
-- While a mission shows the Computer picture, press Pause agent.
-- Click a link on the picture, type in a field, and scroll.
-- Click the empty margin around the picture.
-- Press Resume agent.
+- Open agent → open Computer via **Watch the agent’s computer** (`#agent-monitor`) or Chat strip **Watch** (prefer over sr-only Watch full screen).
+- Press Pause (or Pause agent).
+- Click / type / scroll the picture; click empty margin (no effect).
+- Press Resume (or Resume agent).
 
 ## Driving it with control-ui
 
 Preconditions:
 
 - Doctor passes.
-- The Computer image is visible (`screenHidden` is false in a snapshot). A hidden picture means this journey cannot be finished.
+- Computer image visible (`screenHidden` false) for picture-input.
 
-- **Pause agent.** Press the button named Pause agent or השהיית הסוכן. Run `node .cursor/skills/verify-opero/bin/drive.mjs handoff` for the hint cycle. The hint says the person is driving.
-- **Use the picture.** Click the image named Computer or מחשב, type a character, and scroll the wheel while the hint says the person is driving. The picture changes from those inputs. A click on the frame padding does not move the page.
-- **Hand back.** Press Resume agent or המשך הסוכן. The hint says Opero is driving. The following agent step starts from the page just left.
-- **Proof.** `evidence/handoff-driving/state.json` and `evidence/handoff-returned/state.json` record the hint before and after. Picture proof needs a later snapshot whose image differs after the click.
+- **Open Computer.** Prefer `#agent-monitor` or Chat Watch. `drive.mjs handoff` opens full screen then cycles pause/resume using live `#take` / `#hand` textContent.
+- **Pause.** Click `#take` by its visible name. Hint / driver UI shows person driving (`#driver-hint` may be clipped visually in `#full` but stays in DOM).
+- **Use the picture.** Click image Computer / מחשב; type; wheel. Padding click does not send.
+- **Hand back.** Click `#hand` by visible name.
+- **Proof.** `evidence/handoff-driving/` and `handoff-returned/` hint cycle; picture change needs a later image snapshot.
 
 ## Gotchas
 
-- Without a visible picture, the click, key, wheel, and margin checks are not reachable. Do not treat the hint change as those checks.
-- Pause agent on an idle Computer still changes the hint. That does not prove a click reached the browser.
-- Resume agent resumes the agent. Do not hand back during a real payment or booking.
+- Without a visible picture, click/key/wheel are Not checked — hint change alone is not enough.
+- Do not hand back during real payment or booking.
+- Phone one-tap open is also covered in [phone-ui-shell](./phone-ui-shell.md).

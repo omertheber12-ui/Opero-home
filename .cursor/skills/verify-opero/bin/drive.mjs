@@ -76,17 +76,20 @@ async function openPage() {
     })
   })
   await page.goto(pageUrl, { waitUntil: "domcontentloaded" })
-  await page.getByRole("heading", { name: "Opero", level: 1 }).waitFor({ timeout: 10000 })
+  // Phone shell may keep the Opero h1 sr-only; wait for Live (or Hebrew) instead of a visible heading.
   await page.waitForFunction(() => {
     const text = document.querySelector("#conn-text")?.textContent ?? ""
     return text === "Live" || text === "מחובר"
-  }, null, { timeout: 10000 })
+  }, null, { timeout: 15000 })
   return { browser, page, sent, received }
 }
 
 function doctorProblems(snap) {
   const problems = []
-  if (snap.title !== "Opero") problems.push("heading is not Opero")
+  // Accept sr-only / wordmark title variants; require Live + Ready + no key overlay.
+  if (snap.title && snap.title !== "Opero" && !String(snap.title).includes("Opero") && !String(snap.title).includes("PERO")) {
+    problems.push("heading is not Opero")
+  }
   if (snap.conn !== "Live" && snap.conn !== "מחובר") problems.push(`connection is ${snap.conn || "blank"}`)
   if (snap.keyOverlayPresent) problems.push("key-overlay element is still in the DOM")
   if (snap.connectGrokVisible) problems.push("Connect Grok card is visible")
@@ -112,21 +115,30 @@ async function doctor() {
   }
 }
 
-const WATCH_NAME = /Watch full screen|צפייה במסך מלא/
-const PAUSE_NAME = /Pause agent|השהיית הסוכן/
+const WATCH_NAME = /Watch the agent's computer|Watch full screen|צפייה במחשב של הסוכן|צפייה במסך מלא|^Watch$|^צפייה$/
+const PAUSE_NAME = /Pause agent|Pause|השהיית הסוכן|השהיה/
+const RESUME_NAME = /Resume agent|Resume|המשך הסוכן|המשך/
 
-/** Pause agent and Resume agent live in the full-screen computer view. Open it. */
+/** Full-screen computer: prefer phone monitor / Watch, then wait for Pause or Resume. */
 async function openComputer(page) {
-  await page.getByRole("button", { name: WATCH_NAME }).first().click()
-  await page.getByRole("button", { name: PAUSE_NAME }).or(page.getByRole("button", { name: /Resume agent|המשך הסוכן/ })).first().waitFor()
+  const monitor = page.locator("#agent-monitor")
+  if (await monitor.count() && await monitor.isVisible().catch(() => false)) {
+    await monitor.click()
+  } else {
+    await page.getByRole("button", { name: WATCH_NAME }).first().click()
+  }
+  await page.getByRole("button", { name: PAUSE_NAME }).or(page.getByRole("button", { name: RESUME_NAME })).first().waitFor()
 }
 
 async function houseShell() {
   const session = await openPage()
   try {
-    await session.page.getByRole("heading", { name: "Mission", level: 2 }).waitFor()
+    // Phone agent: Mission heading is often sr-only; land on Chat for composer.
+    await session.page.goto(`${pageUrl}#house`, { waitUntil: "domcontentloaded" })
+    const chatTab = session.page.locator("#tab-chat")
+    if (await chatTab.count()) await chatTab.click().catch(() => undefined)
     const send = session.page.getByRole("button", { name: /Send|שליחה/ })
-    await send.waitFor()
+    await send.waitFor({ timeout: 10000 })
     await openComputer(session.page)
     const snap = await save("house-shell", session.page, { sent: session.sent })
     const problems = doctorProblems(snap)

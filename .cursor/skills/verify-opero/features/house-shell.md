@@ -1,29 +1,33 @@
 # House shell
 
-The house page is one chat, one plan, and one Computer. A person can see all three before sending a mission.
+The agent workspace is the phone push screen: Found | Chat, with plan on Found and thread + computer strip on Chat. A person reaches it from Home (or `#house` / `#insurance` under automation).
 
 ## Sub-features
 
-- `shell-open` shows Opero, the mission composer, the plan, and the Computer.
+- `shell-open` shows the agent push chrome (Found | Chat), composer (on Chat), plan surfaces on Found, and a path to the Computer.
 - `shell-ready` shows Ready or מוכן when the house can think (fake mode or `XAI_API_KEY`).
 
 ## How to get to it (user POV)
 
-- Open `http://127.0.0.1:8788`.
+- Prefer `OPERO_URL` preview, or open `http://127.0.0.1:8788`.
+- Automation: empty hash often lands on `#house`. For tabs first, go `#home` then open an agent.
+- Switch to **Chat** to use the mission composer; **Found** shows End / steps / Needs your OK.
 
 ## Driving it with control-ui
 
 Preconditions:
 
-- `node .cursor/skills/verify-opero/bin/drive.mjs doctor` exits 0.
+- Doctor exits 0 (`OPERO_URL=… node .cursor/skills/verify-opero/bin/drive.mjs doctor`, or phone Live/Ready doctor when Opero heading is sr-only).
 
-- **Open the house.** Go to the page. Run `node .cursor/skills/verify-opero/bin/drive.mjs house-shell`. The heading Opero is visible, the connection pill says Live or מחובר, and the badge says Ready or מוכן.
-- **See the composer.** The mission textbox shows placeholder Give a mission… or תנו משימה…. The Send button is named Send or שליחה.
-- **See the plan.** The End textbox is named End or סיום. Empty steps say that steps appear after a mission, or the current mission's steps are listed.
-- **See the Computer.** The computer card heading is Agent’s computer or המחשב של הסוכן. Watch full screen opens the full-screen view, where Pause agent is a button and Resume agent appears while paused. The idle line is visible when no picture has arrived.
-- **Proof.** `evidence/house-shell/aria.txt` names those controls, and `state.json` records the badge, mission pill, and whether the picture is hidden.
+- **Open the agent.** `node .cursor/skills/verify-opero/bin/drive.mjs house-shell` (opens `#house`) or navigate `#home` → agent. Viewport ~390×844 for phone truth.
+- **See Found | Chat.** Tabs named What Opero found / Chat (or Hebrew). Plan End + steps live on Found.
+- **See the composer on Chat.** Placeholder Give a mission… or תנו משימה…. Send / שליחה.
+- **See the Computer.** Prefer `#agent-monitor` (Watch the agent’s computer) or Chat strip Watch. Full screen `#full` has Close and **Pause** / **Resume** (not only “Pause agent”). Idle line when no picture.
+- **Proof.** `evidence/house-shell/` records Live/Ready, composer, take/hand names, screen/idle.
 
 ## Gotchas
 
-- Button names follow the house language. An English-only name misses a Hebrew house.
-- This server is shared. Opening the page does not clear a mission that is already waiting.
+- Do not expect chat, plan, and computer all visible at once — Found and Chat are segments.
+- `#watch-open` (Watch full screen) may be sr-only; prefer `#agent-monitor`.
+- Full-screen pause button often reads **Pause** / **השהיה**; `labels.take` “Pause agent” is the longer name used elsewhere.
+- Button names follow language. Empty hash ≠ Home tab bar.
