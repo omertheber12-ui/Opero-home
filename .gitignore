@@ -8,3 +8,6 @@ data/
 !.env.local.example
 *.log
 .DS_Store
+
+.worktrees/
+.superpowers/
