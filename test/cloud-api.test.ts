@@ -380,13 +380,13 @@ describe("api routes", () => {
 })
 
 describe("productionEnv", () => {
-  it("reads the model key from env and has no access code", async () => {
+  it("builds without an access code and does not soft-gate on the model key", async () => {
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io")
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "t")
     vi.stubEnv("XAI_API_KEY", "")
     const { productionEnv } = await import("../src/cloud/env.js")
     const e = productionEnv()
     expect("accessCode" in e).toBe(false)
-    expect(e.canThink).toBe(false)
+    expect(e.canThink).toBeUndefined()
   })
 })

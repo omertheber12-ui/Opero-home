@@ -42,7 +42,7 @@ export type CloudEnv = {
   makeComputer: () => Promise<Computer>
   brain: () => { planner: Planner; executor: Executor }
   now?: () => number
-  /** False when the deployment has no model key. Defaults to true. */
+  /** Optional test override. Production omits this; the cloud house is always ready. */
   canThink?: boolean
 }
 
