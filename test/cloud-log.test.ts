@@ -54,6 +54,29 @@ describe("logCloud", () => {
     expect(line.password).toBeUndefined()
     expect(line.token).toBeUndefined()
   })
+
+  it("does not let fields overwrite core keys", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    logCloud({
+      level: "error",
+      where: "house.inbound",
+      message: "apply failed",
+      err: new Error("real"),
+      fields: {
+        level: "info",
+        where: "spoof",
+        message: "fake",
+        err: "fake err",
+        type: "mission",
+      },
+    })
+    const line = JSON.parse(String(spy.mock.calls[0][0]))
+    expect(line.level).toBe("error")
+    expect(line.where).toBe("house.inbound")
+    expect(line.message).toBe("apply failed")
+    expect(line.err).toBe("real")
+    expect(line.type).toBe("mission")
+  })
 })
 
 describe("redactForCloudLog", () => {
@@ -98,11 +121,15 @@ describe("redactForCloudLog", () => {
       event: { mission: "do taxes", body: { text: "secret mission" } },
       mission: { goal: "hidden" },
       body: "full payload",
+      screen: "frame",
+      screenshot: "bytes",
     }) as Record<string, unknown>
     expect(out.type).toBe("send")
     expect(out.event).toBeUndefined()
     expect(out.mission).toBeUndefined()
     expect(out.body).toBeUndefined()
+    expect(out.screen).toBeUndefined()
+    expect(out.screenshot).toBeUndefined()
   })
 
   it("redacts nested objects", () => {
@@ -116,8 +143,8 @@ describe("redactForCloudLog", () => {
 
   it("strips long base64-looking strings in values", () => {
     const jpeg = "A".repeat(200)
-    const out = redactForCloudLog({ label: "shot", screenshot: jpeg }) as Record<string, unknown>
+    const out = redactForCloudLog({ label: "shot", detail: jpeg }) as Record<string, unknown>
     expect(out.label).toBe("shot")
-    expect(out.screenshot).toBe("[redacted]")
+    expect(out.detail).toBe("[redacted]")
   })
 })

@@ -8,7 +8,9 @@ export type CloudLogInput = {
   fields?: Record<string, unknown>
 }
 
-const BODY_KEYS = new Set(["body", "event", "mission", "payload", "snapshot", "screen"])
+const BODY_KEYS = new Set(["body", "event", "mission", "payload", "snapshot", "screen", "screenshot"])
+
+const RESERVED_LOG_KEYS = new Set(["level", "where", "message", "err"])
 
 const SENSITIVE_RE =
   /^(password|passwd|secret|token|apikey|api_key|authorization|credential|vault|value|image|signingkey|signing_key|connecturl|connect_url|xai|browserbase)/i
@@ -47,18 +49,20 @@ function errText(err: unknown): string {
 }
 
 export function logCloud(input: CloudLogInput): void {
-  const payload: Record<string, unknown> = {
-    level: input.level,
-    where: input.where,
-    message: input.message,
-  }
-  if (input.err !== undefined) payload.err = errText(input.err)
+  const payload: Record<string, unknown> = {}
   if (input.fields) {
     const redacted = redactForCloudLog(input.fields)
     if (redacted && typeof redacted === "object" && !Array.isArray(redacted)) {
-      Object.assign(payload, redacted as Record<string, unknown>)
+      for (const [key, value] of Object.entries(redacted as Record<string, unknown>)) {
+        if (RESERVED_LOG_KEYS.has(key)) continue
+        payload[key] = value
+      }
     }
   }
+  payload.level = input.level
+  payload.where = input.where
+  payload.message = input.message
+  if (input.err !== undefined) payload.err = errText(input.err)
   const line = JSON.stringify(payload)
   switch (input.level) {
     case "error":
