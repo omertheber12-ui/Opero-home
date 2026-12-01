@@ -37,8 +37,6 @@ export type InboundCtx = {
   broadcast(event: unknown): void
   touchActivity(): void
   persist(): void | Promise<void>
-  /** Check and store a model key. Absent in the cloud, where the key is a project env var. */
-  saveKey?(key: string): Promise<void>
   /**
    * The cloud house has no vault yet: vault messages answer an empty vault and change
    * nothing, and sign-in card answers are ignored (the cloud loop shows no card).
@@ -66,7 +64,6 @@ export type InboundEvent = {
   requestId?: string
 }
 
-export const CLOUD_KEY_MESSAGE = "Set XAI_API_KEY in the deployment's environment."
 export const CLOUD_VAULT_MESSAGE = "The vault is not available in the cloud yet."
 
 const VAULT_WRITES = new Set(["vault_save", "vault_remove", "vault_upsert", "vault_delete"])
@@ -94,14 +91,6 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return
   if (typeof (parsed as { type?: unknown }).type !== "string") return
   const event = parsed as InboundEvent
-  if (event.type === "save_key" && typeof event.key === "string") {
-    if (!ctx.saveKey) {
-      ctx.reply({ type: "key_result", ok: false, message: CLOUD_KEY_MESSAGE })
-      return
-    }
-    await ctx.saveKey(event.key.trim())
-    return
-  }
   if (ctx.cloud && handleCloudVault(ctx, event)) return
   if (event.type === "vault_list") {
     ctx.reply(vaultState(vault))

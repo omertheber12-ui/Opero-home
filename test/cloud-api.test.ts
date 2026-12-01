@@ -265,7 +265,7 @@ describe("secrets stay out of the inbox", () => {
       { type: "vault_reveal" },
       { type: "credential_save" },
       { type: "credential_skip" },
-      { type: "save_key", key: "" },
+      { type: "save_key" },
     ])
     expect(JSON.stringify(inbox)).not.toMatch(/pa55|xai-secret|value|fields/)
   })

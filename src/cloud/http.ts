@@ -84,12 +84,16 @@ export function lazyRoute(
 }
 
 /** The cloud house answers these from the type alone: their secrets never reach Redis. */
-const TYPE_ONLY = new Set(["vault_save", "vault_upsert", "vault_reveal", "credential_save", "credential_skip"])
+const TYPE_ONLY = new Set([
+  "vault_save",
+  "vault_upsert",
+  "vault_reveal",
+  "credential_save",
+  "credential_skip",
+  "save_key",
+])
 
 function inboxLine(event: Record<string, unknown>): Record<string, unknown> {
-  // The cloud key is a project env var: never park a pasted key. The house still answers
-  // save_key with the "set it in the environment" line.
-  if (event.type === "save_key") return { type: "save_key", key: "" }
   if (TYPE_ONLY.has(event.type as string)) return { type: event.type }
   return event
 }

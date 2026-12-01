@@ -98,22 +98,13 @@ describe("applyInbound", () => {
     expect(broadcast).not.toHaveBeenCalled()
   })
 
-  it("save_key without a saveKey port tells the user to set the env var", async () => {
-    const { ctx, reply } = setup()
+  it("save_key does nothing", async () => {
+    const { ctx, reply, broadcast, persist, touchActivity } = setup()
     await applyInbound(ctx, { type: "save_key", key: "xai-123" })
-    expect(reply).toHaveBeenCalledWith({
-      type: "key_result",
-      ok: false,
-      message: "Set XAI_API_KEY in the deployment's environment.",
-    })
-  })
-
-  it("save_key hands the trimmed key to saveKey when there is one", async () => {
-    const saveKey = vi.fn(async () => undefined)
-    const { ctx, reply } = setup({ saveKey })
-    await applyInbound(ctx, { type: "save_key", key: "  xai-123 " })
-    expect(saveKey).toHaveBeenCalledWith("xai-123")
     expect(reply).not.toHaveBeenCalled()
+    expect(broadcast).not.toHaveBeenCalled()
+    expect(persist).not.toHaveBeenCalled()
+    expect(touchActivity).not.toHaveBeenCalled()
   })
 
   it("an unknown type does nothing", async () => {
