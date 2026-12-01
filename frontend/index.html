@@ -1857,8 +1857,8 @@
         else $("#dock-open").focus()
       }
 
-      // On a phone the agent starts in the dock, as in the design, and opens as a full sheet.
-      if (window.matchMedia("(max-width: 960px)").matches && !navigator.webdriver) setPanel(false, true)
+      // Phone-first shell: agent starts in the dock until opened (Task 5 replaces dock with push navigation).
+      if (!navigator.webdriver) setPanel(false, true)
 
       function openFull(opener) {
         if (!full.hidden) return
