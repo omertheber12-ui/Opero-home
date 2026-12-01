@@ -21,7 +21,6 @@ export const PAGE_TO_HOUSE_TYPES: ReadonlySet<string> = new Set([
   "level",
   "language",
   "driver",
-  "save_key",
   "vault_list",
   "vault_save",
   "vault_remove",
@@ -84,14 +83,7 @@ export function lazyRoute(
 }
 
 /** The cloud house answers these from the type alone: their secrets never reach Redis. */
-const TYPE_ONLY = new Set([
-  "vault_save",
-  "vault_upsert",
-  "vault_reveal",
-  "credential_save",
-  "credential_skip",
-  "save_key",
-])
+const TYPE_ONLY = new Set(["vault_save", "vault_upsert", "vault_reveal", "credential_save", "credential_skip"])
 
 function inboxLine(event: Record<string, unknown>): Record<string, unknown> {
   if (TYPE_ONLY.has(event.type as string)) return { type: event.type }
