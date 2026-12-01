@@ -17,7 +17,7 @@ npm run dev:page
 
 Open [http://127.0.0.1:8788](http://127.0.0.1:8788). The house socket and health JSON stay on [http://127.0.0.1:8787](http://127.0.0.1:8787). Message types and field shapes live in [frontend/socket-contract.json](frontend/socket-contract.json). [frontend/CONTRACT.md](frontend/CONTRACT.md) explains the boundary. `npm run lanes` fails a diff that mixes the page and the house, or that edits the contract inside a feature change.
 
-If no Grok key is set, the setup card asks for your xAI API key and saves it to `data/xai.key` on this machine.
+Live mode needs `XAI_API_KEY` in the environment (or an existing `data/xai.key` on this machine).
 
 Optional: copy `.env.example` to `.env` and set `XAI_API_KEY` and `BROWSERBASE_API_KEY`.
 
@@ -41,7 +41,7 @@ Runs the house suite, then the frontend suite (`npm test --prefix frontend`).
 
 | Variable | Purpose |
 |----------|---------|
-| `XAI_API_KEY` | Grok / xAI key (or paste in the UI) |
+| `XAI_API_KEY` | Grok / xAI key |
 | `BROWSERBASE_API_KEY` | Cloud Chrome. Required for live browsing |
 | `BROWSERBASE_PROJECT_ID` | Optional. The key identifies the project when this is unset |
 | `OPERO_PLANNER_MODEL` | Default `grok-4.7` |

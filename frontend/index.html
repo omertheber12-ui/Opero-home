@@ -994,7 +994,7 @@
       }
       .full .hint { margin: 0; color: var(--dark-text-2); }
 
-      /* Key and vault cards */
+      /* Overlay cards (no-house notice) */
       .overlay {
         position: fixed;
         inset: 0;
@@ -1020,9 +1020,6 @@
       .key-card .row { display: flex; gap: 8px; }
       .key-card .row input { flex: 1 1 auto; min-width: 0; }
       .key-card .stack { display: grid; gap: 10px; }
-      .key-msg { margin-top: 12px; min-height: 1.3em; font-size: 14px; color: var(--text-2); }
-      .key-msg.err { color: var(--red-text); }
-      .key-msg.ok { color: var(--teal-dark); }
       .nohouse-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
       .nohouse-demo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
       #nohouse-title:focus { outline: none; }
@@ -1444,19 +1441,6 @@
       </div>
     </div>
 
-    <div class="overlay" id="key-overlay" aria-hidden="false">
-      <div class="key-card" role="dialog" aria-labelledby="key-title">
-        <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
-        <h2 id="key-title">Connect Grok</h2>
-        <p id="key-body">Paste your xAI API key. It stays on this machine in data/xai.key and is never shown again.</p>
-        <div class="row">
-          <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="xai-…" aria-labelledby="key-title" />
-          <button class="btn primary" id="key-save" type="button">Save key</button>
-        </div>
-        <div class="key-msg" id="key-msg" role="status"></div>
-      </div>
-    </div>
-
     <div class="overlay hidden" id="nohouse-overlay" aria-hidden="true">
       <div class="key-card" role="dialog" aria-modal="true" aria-labelledby="nohouse-title" aria-describedby="nohouse-body">
         <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
@@ -1483,9 +1467,6 @@
       const screenFrame = $("#screen-frame")
       const screenActions = $("#screen-actions")
       const mission = $("#mission")
-      const keyOverlay = $("#key-overlay")
-      const keyInput = $("#key-input")
-      const keyMsg = $("#key-msg")
       const noHouseOverlay = $("#nohouse-overlay")
       const connPill = $("#conn-pill")
       const connText = $("#conn-text")
@@ -1570,9 +1551,6 @@
         // Drop UI that was waiting on this socket. Mission status is left alone:
         // the house resends status and thread when we reconnect.
         clearThinking()
-        $("#key-save").disabled = false
-        keyMsg.className = "key-msg"
-        keyMsg.textContent = ""
         for (const done of revealWaiters.values()) done(null)
         revealWaiters.clear()
       }
@@ -1587,8 +1565,7 @@
           if (node === noHouseOverlay || node.tagName === "SCRIPT") continue
           node.inert = noHouseOpen
           if (noHouseOpen) node.setAttribute("aria-hidden", "true")
-          else if (node.id !== "key-overlay") node.removeAttribute("aria-hidden")
-          else node.setAttribute("aria-hidden", keyOverlay.classList.contains("hidden") ? "true" : "false")
+          else node.removeAttribute("aria-hidden")
         }
       }
       function showNoHouse() {
@@ -1609,15 +1586,7 @@
         }
         if (message.type === "ready") {
           ready = message.ready
-          readyBadge.textContent = ready ? (labels.keySaved || "Ready") : (labels.keyTitle || "Connect Grok")
-          keyOverlay.classList.toggle("hidden", ready)
-          keyOverlay.setAttribute("aria-hidden", ready ? "true" : "false")
-          if (ready) keyInput.value = ""
-        }
-        if (message.type === "key_result") {
-          keyMsg.className = "key-msg " + (message.ok === true ? "ok" : message.ok === false ? "err" : "")
-          keyMsg.textContent = message.message || ""
-          $("#key-save").disabled = message.ok === null
+          readyBadge.textContent = ready ? (labels.ready || "Ready") : (labels.notReady || "Not ready")
         }
         if (message.type === "thread" && Array.isArray(message.messages)) {
           thread.replaceChildren()
@@ -1681,10 +1650,7 @@
           demoSay(text, labels.demoReply)
           return
         }
-        if (!ready) {
-          keyOverlay.classList.remove("hidden")
-          return
-        }
+        if (!ready) return
         send({ type: "mission", text })
         mission.value = ""
         fitComposer()
@@ -1761,13 +1727,6 @@
         $("#panel-chat").hidden = !chat
         $("#panel-activity").hidden = chat
       }
-      $("#key-save").addEventListener("click", () => {
-        const key = keyInput.value.trim()
-        send({ type: "save_key", key })
-      })
-      keyInput.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") $("#key-save").click()
-      })
       $("#vault-add").addEventListener("click", () => { vaultEditing = "new"; renderVault() })
       $("#vault-search").addEventListener("input", () => { if (vaultEditing === null) renderVault() })
       screen.addEventListener("click", (event) => {
@@ -2253,11 +2212,7 @@
       }
 
       $("#ins-run").addEventListener("click", () => {
-        if (!ready) {
-          keyOverlay.classList.remove("hidden")
-          keyOverlay.setAttribute("aria-hidden", "false")
-          return
-        }
+        if (!ready) return
         const text = labels.insuranceMission
         send({ type: "mission", text })
         if (panel.hidden) setPanel(true)
@@ -2876,10 +2831,6 @@
         $("#screen-heading").textContent = text.computerCard
         $("#idle-title").textContent = text.screen
         $("#idle-text").textContent = text.idleScreen
-        $("#key-title").textContent = text.keyTitle
-        $("#key-body").textContent = text.keyBody
-        $("#key-save").textContent = text.keySave
-        keyInput.placeholder = text.keyPlaceholder
         end.placeholder = text.endPlaceholder
         $("#vault-open-text").textContent = text.vault
         $("#vault-open").setAttribute("aria-label", text.vault)
@@ -2889,7 +2840,7 @@
         screen.alt = text.screen
         if (socketOpen()) connText.textContent = text.connected
         else connText.textContent = text.disconnected
-        readyBadge.textContent = ready ? text.keySaved : text.keyTitle
+        readyBadge.textContent = ready ? text.ready : text.notReady
         missionText.textContent = statusWord(missionStatus)
         updateSoundButton()
         updateDriverUi()
@@ -2928,8 +2879,6 @@
       else connection.connect()
       if (DEMO) {
         ready = true
-        keyOverlay.classList.add("hidden")
-        keyOverlay.setAttribute("aria-hidden", "true")
         renderDemoChat()
       }
     </script>
