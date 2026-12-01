@@ -1,6 +1,5 @@
 export const XAI_API_ORIGIN = "https://api.x.ai/v1"
 export const XAI_CHAT_URL = `${XAI_API_ORIGIN}/chat/completions`
-export const XAI_MODELS_URL = `${XAI_API_ORIGIN}/models`
 
 export const BIND_HOST = process.env.HOST?.trim() || "127.0.0.1"
 export const DEFAULT_PORT = 8787
@@ -67,9 +66,9 @@ export const STEER_FAILED = "I couldn't read that. The current mission is unchan
 export const STEER_STILL = "I'm still on this mission."
 export const UNREAD_PLAN = "I could not read the planner reply."
 export const UNREAD_ACTION = "I could not read the next action."
-export const MISSING_GROK_KEY = "Add your Grok API key in the setup card to run live missions."
-export const MISSING_GROK_KEY_SHORT = "Add your Grok API key in the setup card first."
-export const MISSING_GROK_KEY_ASK = "Add your Grok API key first."
+export const MISSING_GROK_KEY = "Set XAI_API_KEY in the environment to run live missions."
+export const MISSING_GROK_KEY_SHORT = "Set XAI_API_KEY in the environment first."
+export const MISSING_GROK_KEY_ASK = "Set XAI_API_KEY in the environment first."
 export const MISSING_BROWSERBASE_KEY = "Add BROWSERBASE_API_KEY to .env. Live mode uses Browserbase Chrome."
 
 export const COMMIT_QUESTION = "This step submits, deletes, sends, or changes an account. Should I continue?"

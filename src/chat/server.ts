@@ -7,7 +7,7 @@ import { createStatusBoard } from "../agent/work-status.js"
 import { createExecutor, type Executor } from "../agent/executor.js"
 import { createPlanner, type Planner } from "../agent/planner.js"
 import { loadEnvFile } from "../boot/env.js"
-import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey, saveXaiKey, verifyXaiKey } from "../boot/secrets.js"
+import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
 import { FakeComputer } from "../computer/computer.js"
 import { openChrome } from "../computer/playwright-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
@@ -277,7 +277,6 @@ function inboundCtx(socket: WebSocket): InboundCtx {
     broadcast,
     touchActivity,
     persist,
-    saveKey: (key) => handleSaveKey(socket, key),
   }
 }
 
@@ -285,42 +284,6 @@ async function onMessage(socket: WebSocket, raw: string): Promise<void> {
   const parsed = readSocketFrame(raw)
   if (!parsed) return
   await applyInbound(inboundCtx(socket), parsed)
-}
-
-async function handleSaveKey(socket: WebSocket, key: string): Promise<void> {
-  if (mode === "fake") {
-    send(socket, { type: "key_result", ok: true, message: "Fake mode does not need a key." })
-    send(socket, readyState())
-    return
-  }
-  if (!key) {
-    send(socket, { type: "key_result", ok: false, message: "Paste a Grok API key." })
-    return
-  }
-  send(socket, { type: "key_result", ok: null, message: "Checking key…" })
-  try {
-    const result = await verifyXaiKey(key)
-    if (!result.ok) {
-      send(socket, {
-        type: "key_result",
-        ok: false,
-        message: `Key rejected (${result.status}). ${result.detail}`.trim(),
-      })
-      return
-    }
-    await saveXaiKey(dataDir, key)
-    xaiKey = key
-    const next = liveBrain()
-    loop.setBrain(next.planner, next.executor)
-    send(socket, { type: "key_result", ok: true, message: "Key saved on this machine." })
-    broadcast(readyState())
-  } catch (error) {
-    send(socket, {
-      type: "key_result",
-      ok: false,
-      message: error instanceof Error ? error.message : "Could not check the key.",
-    })
-  }
 }
 
 setInterval(() => {
@@ -367,7 +330,7 @@ process.on("SIGTERM", () => {
 
 server.listen(port, bindHost, () => {
   const waiting = [
-    xaiKey || mode === "fake" ? "" : "waiting for Grok key",
+    xaiKey || mode === "fake" ? "" : "missing XAI_API_KEY",
     browserbaseKey || mode === "fake" ? "" : "waiting for Browserbase key",
   ].filter(Boolean)
   console.log(`Opero Home → http://${bindHost}:${port} (${mode}${waiting.length ? `, ${waiting.join(", ")}` : ""})`)

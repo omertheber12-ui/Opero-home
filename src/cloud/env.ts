@@ -6,7 +6,7 @@ import type { HttpEnv } from "./http.js"
 import { vercelScheduler } from "./queue.js"
 import { redisStore } from "./store.js"
 
-/** The production env, built once per cold start. Keys come from project env vars. */
+/** The production env, built once per cold start. Keys come from Vercel project env vars. */
 export function productionEnv(): HttpEnv {
   const store = redisStore()
   return {
@@ -17,6 +17,6 @@ export function productionEnv(): HttpEnv {
       planner: createPlanner(process.env.OPERO_PLANNER_MODEL ?? DEFAULT_MODEL),
       executor: createExecutor(process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL),
     }),
-    canThink: Boolean(process.env.XAI_API_KEY?.trim()),
+    // Vercel always supplies XAI_API_KEY. A missing key fails at the model call, not a soft gate.
   }
 }

@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { XAI_MODELS_URL } from "../config.js"
 
 export async function ensureVaultKey(dataDir: string): Promise<string> {
   if (process.env.OPERO_VAULT_KEY) return process.env.OPERO_VAULT_KEY
@@ -49,21 +48,4 @@ export async function loadXaiKey(dataDir: string): Promise<string | null> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
     throw error
   }
-}
-
-export async function saveXaiKey(dataDir: string, key: string): Promise<void> {
-  await mkdir(dataDir, { recursive: true })
-  const path = join(dataDir, "xai.key")
-  await writeFile(path, key, { mode: 0o600 })
-  await chmod(path, 0o600)
-  process.env.XAI_API_KEY = key
-}
-
-export async function verifyXaiKey(key: string): Promise<{ ok: true } | { ok: false; status: number; detail: string }> {
-  const response = await fetch(XAI_MODELS_URL, {
-    headers: { Authorization: `Bearer ${key}` },
-  })
-  if (response.ok) return { ok: true }
-  const body = (await response.text()).slice(0, 200)
-  return { ok: false, status: response.status, detail: body || response.statusText }
 }
