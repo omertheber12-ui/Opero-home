@@ -2296,6 +2296,8 @@
       const introVideo = $("#intro-video")
 
       const INTRO_SEEN = "opero.introSeen"
+      const LIVE_BADGE = "LIVE"
+      const PAUSED_BADGE = "PAUSED"
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
       let missionLive = false
@@ -3044,9 +3046,6 @@
           ],
         }
       }
-
-      const LIVE_BADGE = "LIVE"
-      const PAUSED_BADGE = "PAUSED"
 
       function moneyUnit(per, short) {
         return per === "year" ? (short ? labels.perYearShort : labels.perYear) : short ? labels.perMonthTable : labels.perMonth

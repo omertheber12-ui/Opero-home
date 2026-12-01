@@ -62,6 +62,14 @@ Branch `phone-ui-design`. Fake house is fine. Drive at a phone-sized viewport (~
 
 **Proof.** `document.documentElement.scrollHeight` matches the viewport height. `#thread` or vault/account scroll regions have internal overflow. Tab bar and composer stay on screen with `env(safe-area-inset-bottom)` padding in CSS. Evidence under `evidence/phone-scroll-safe-area/`.
 
+### Intro still leads to Home (no first-time phone auth)
+
+**Behavior.** After the intro (Skip or Enter Opero Home), the person lands on Home. There is no first-time phone sign-in flow (Welcome → phone number → SMS code → name) between intro and Home.
+
+**How to reach it.** Open `http://127.0.0.1:8788#intro` at ~390×844 (or force the intro view). Press Skip intro or Enter Opero Home.
+
+**Proof.** Hash becomes `#home` (or Home view is shown). No Welcome / phone number / SMS / name sign-in screens appear. Evidence under `evidence/phone-intro-to-home/`.
+
 ## This build — Remove Connect Grok key overlay
 
 Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with empty `OPERO_DATA_DIR` and unset `XAI_API_KEY` for claim 2. Doctor and drives use 8788.
