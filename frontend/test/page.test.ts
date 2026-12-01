@@ -171,6 +171,8 @@ describe("house page", () => {
       expect(html).toContain('id="insurance-card"')
       expect(html).toContain('function setProductSheet')
       expect(html).toMatch(/topbar\.dataset\.shell = "home"/)
+      expect(html).toMatch(/\.topbar\[data-shell="home"\][\s\S]*#vault-open/)
+      expect(html).toMatch(/\.topbar\[data-shell="home"\][\s\S]*#lang-toggle/)
       expect(html).not.toContain(".popover")
     })
   })
