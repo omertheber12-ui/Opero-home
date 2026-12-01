@@ -172,6 +172,20 @@ describe("house page", () => {
       expect(html).toContain("updateTabBar()")
     })
 
+    it("wires the phone vault tab layout", async () => {
+      const html = await read()
+      expect(html).toContain('id="view-vault"')
+      expect(html).toContain('class="trust-item"')
+      expect(html).toContain('id="vault-search"')
+      expect(html).toContain('id="vault-entries"')
+      expect(html).toContain('id="vault-add"')
+      expect(html).toMatch(/topbar\.dataset\.shell = "vault"/)
+      expect(html).toMatch(/\.vault-inner[\s\S]*calc\(100px \+ env\(safe-area-inset-bottom\)\)/)
+      expect(html).toMatch(/\.search-pill \.search-icon/)
+      expect(html).toMatch(/\.entry-fields/)
+      expect(html).toMatch(/\.entry-identity/)
+    })
+
     it("wires the phone full-screen computer layout", async () => {
       const html = await read()
       expect(html).toContain('id="full-close"')

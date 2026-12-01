@@ -358,9 +358,21 @@
       }
       .home-product:hover { background: var(--surface-2); }
       .home-product svg.chev { flex-shrink: 0; }
-      .topbar[data-shell="tabs"] #vault-open,
       .topbar[data-shell="tabs"] #lang-toggle,
       .topbar[data-shell="tabs"] #switcher { display: none; }
+      .topbar[data-shell="vault"] #lang-toggle,
+      .topbar[data-shell="vault"] #switcher { display: none; }
+      .topbar[data-shell="vault"] .vault-btn {
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 22px;
+        background: var(--surface-2);
+        color: var(--navy);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .topbar[data-shell="vault"] #vault-open-text { display: inline; }
       .topbar[data-shell="home"] #vault-open,
       .topbar[data-shell="home"] #lang-toggle,
       .topbar[data-shell="home"] .wordmark,
@@ -1385,16 +1397,50 @@
       .nohouse-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
       .nohouse-demo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
       #nohouse-title:focus { outline: none; }
-      .field-rows { display: grid; gap: 8px; }
+      .field-rows { display: grid; gap: 10px; }
       .field-row { display: flex; gap: 8px; align-items: center; }
-      .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 13px; font-weight: 600; }
+      .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 14px; font-weight: 600; }
       .field-row .f-value-wrap { position: relative; flex: 1; min-width: 0; }
-      .field-row input { width: 100%; height: 44px; border: 1px solid var(--border-strong); border-radius: 12px; padding-inline: 12px; background: var(--surface); }
+      .field-row input { width: 100%; height: 44px; border: 1px solid var(--border-strong); border-radius: 12px; padding-inline: 14px; background: var(--bg); font-size: 15px; }
       .field-row .f-value-wrap input { padding-inline-end: 44px; }
-      .field-row .f-eye { position: absolute; inset-inline-end: 4px; inset-block-start: 4px; width: 36px; height: 36px; border: 0; background: none; color: var(--text-2); }
-      .field-row .f-remove { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--navy); }
-      .field-row .f-remove:disabled { color: var(--text-3); background: var(--surface-2); }
-      .add-field { align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px dashed var(--border-strong); background: none; color: var(--navy); font-weight: 600; }
+      .field-row .f-eye {
+        position: absolute;
+        inset-inline-end: 2px;
+        inset-block-start: 2px;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--text-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .field-row .f-remove {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        border: 0;
+        background: transparent;
+        color: var(--text-2);
+      }
+      .field-row .f-remove:disabled { opacity: 0.35; }
+      .add-field {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 20px;
+        border: 1px dashed var(--border-strong);
+        background: transparent;
+        color: var(--navy);
+        font-size: 14px;
+        font-weight: 600;
+      }
       .secure-note { display: flex; gap: 8px; align-items: flex-start; color: var(--text-2); font-size: 13px; }
       .signin-card { align-self: stretch; display: grid; gap: 16px; padding: 20px; background: var(--surface); border: 1.5px solid var(--navy); border-radius: 20px; box-shadow: 0 8px 24px rgba(41, 55, 84, 0.08); }
       .signin-head { display: flex; gap: 12px; align-items: center; }
@@ -1409,32 +1455,162 @@
       .signin-row small { display: block; color: var(--text-2); }
 
       .vault-page { overflow: visible; min-height: 0; }
-      .vault-inner { max-width: 960px; margin: 0 auto; padding: 48px calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); display: grid; gap: 28px; }
-      .trust-band { background: var(--navy); color: #fff; border-radius: 24px; padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-      .trust-band p { color: var(--on-navy-muted); margin: 4px 0 0; }
-      .trust-band strong { font-size: 16px; }
-      .search-pill { display: block; }
-      .search-pill input { width: 100%; height: 48px; border-radius: 999px; border: 1px solid var(--border-strong); padding-inline: 20px; background: var(--surface); }
+      .vault-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 8px calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        display: grid;
+        gap: 20px;
+      }
+      .vault-page .title-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+      }
+      .vault-page #vault-title {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 32px;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+      }
+      .vault-page .title-row .muted { font-size: 17px; line-height: 1.5; }
+      .vault-page #vault-add {
+        align-self: stretch;
+        width: 100%;
+        min-height: 48px;
+        border-radius: 24px;
+        justify-content: center;
+        gap: 8px;
+      }
+      .trust-band {
+        background: var(--navy);
+        color: #fff;
+        border-radius: 24px;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .trust-item { display: flex; gap: 12px; align-items: flex-start; }
+      .trust-item svg { flex-shrink: 0; stroke: #5ce1d4; }
+      .trust-band p { color: var(--on-navy-muted); margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+      .trust-band strong { font-size: 15px; font-weight: 700; }
+      .search-pill { display: block; position: relative; }
+      .search-pill .search-icon {
+        position: absolute;
+        inset-inline-start: 18px;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        color: var(--text-3);
+      }
+      .search-pill input {
+        width: 100%;
+        height: 48px;
+        border-radius: 24px;
+        border: 1px solid var(--border-strong);
+        padding-inline: 46px 18px;
+        background: var(--surface);
+        font-size: 15px;
+      }
       .vault-msg { min-height: 1.3em; font-size: 14px; color: var(--text-2); }
       .vault-msg.ok { color: var(--teal-dark); }
       .vault-msg.err { color: var(--red-text); }
       .vault-entries { display: grid; gap: 16px; }
-      .entry { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; display: grid; gap: 14px; }
+      .entry { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; display: grid; gap: 18px; }
       .entry.editing { border: 1.5px solid var(--navy); }
-      .entry h2 { margin: 0; font-size: 22px; }
-      .entry-top { display: flex; gap: 12px; align-items: center; }
-      .entry-top .grow { flex: 1; min-width: 0; }
-      .entry-top small { color: var(--text-2); }
-      .entry-tile { width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-weight: 700; }
-      .entry-strip { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-      .entry dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; margin: 0; }
-      .entry dt { color: var(--text-2); }
-      .entry dd { margin: 0; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
-      .entry .f-eye { position: static; width: 36px; height: 36px; border: 0; background: none; color: var(--text-2); flex-shrink: 0; }
-      .entry .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      .entry .row input { flex: 1 1 200px; width: auto; min-width: 0; }
-      .entry .secure-note { flex: 1 1 180px; margin: 0; }
-      .confirm-strip { background: var(--danger-tint); color: var(--danger-text); border-radius: 12px; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .entry h2 { margin: 0; font-size: 18px; font-weight: 700; }
+      .entry-edit-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .entry-editing-badge { font-size: 13px; color: var(--text-3); flex-shrink: 0; }
+      .entry-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+      .entry-top .grow { flex: 1 1 auto; min-width: 0; }
+      .entry-top .grow h2 { font-size: 18px; font-weight: 700; margin: 0; }
+      .entry-top small { color: var(--text-2); font-size: 14px; display: block; }
+      .entry-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+      .entry-actions .btn.edit-login {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 22px;
+      }
+      .entry-tile {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 18px;
+        flex-shrink: 0;
+      }
+      .entry-identity { display: flex; gap: 14px; align-items: center; min-width: 0; flex: 1 1 auto; }
+      .entry-strip { background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.45; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+      .entry-fields { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+      .entry-field {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 48px;
+        border-block-end: 1px solid var(--surface-2);
+      }
+      .entry-field:last-child { border-block-end: 0; }
+      .entry-field dt { width: 150px; flex-shrink: 0; margin: 0; font-size: 14px; color: var(--text-2); }
+      .entry-field dd {
+        margin: 0;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .entry .f-eye {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 22px;
+        background: transparent;
+        color: var(--text-2);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .entry .row { display: flex; flex-direction: column; gap: 12px; }
+      .entry .row.name-site { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      .entry .row input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--border-strong); padding: 0 14px; background: var(--bg); font-size: 15px; }
+      .entry .row .field-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0; }
+      .entry .secure-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-2);
+      }
+      .entry .entry-foot { margin: 0; font-size: 13px; }
+      .entry .entry-foot-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+        padding-block-start: 16px;
+        border-block-start: 1px solid var(--surface-2);
+      }
+      .confirm-strip { background: var(--danger-tint); color: var(--danger-text); border-radius: 14px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 14px; font-weight: 600; }
       .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
       .btn.danger:hover { background: var(--danger-text); color: #fff; }
       .btn.icon { width: 44px; min-width: 44px; padding: 0; }
@@ -1634,7 +1810,6 @@
 
       .crumb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .summary { padding: 24px; }
-      .entry dl { grid-template-columns: 1fr; }
       /* Responsive */
       @media (display-mode: standalone) {
         body { overscroll-behavior-y: none; }
@@ -1755,14 +1930,31 @@
               <h1 id="vault-title" data-l="vaultTitle">Vault</h1>
               <p class="muted" data-l="vaultSubline">The sign-in details your agents use on your behalf.</p>
             </div>
-            <button class="btn primary" id="vault-add" type="button" data-l="addLogin">Add login</button>
+            <button class="btn primary" id="vault-add" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span data-l="addLogin">Add login</span>
+            </button>
           </div>
-          <section class="trust-band" aria-label="Vault">
-            <div><strong data-l="trustEncrypted">Encrypted</strong><p data-l="trustEncryptedBody"></p></div>
-            <div><strong data-l="trustOneSite">One site each</strong><p data-l="trustOneSiteBody"></p></div>
-            <div><strong data-l="trustLogged">Every use logged</strong><p data-l="trustLoggedBody"></p></div>
+          <section class="trust-band" aria-labelledby="vault-trust-heading">
+            <h2 class="sr-only" id="vault-trust-heading" data-l="vaultTrustHeading">How your Vault is protected</h2>
+            <div class="trust-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <div><strong data-l="trustEncrypted">Encrypted</strong><p data-l="trustEncryptedBody"></p></div>
+            </div>
+            <div class="trust-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+              <div><strong data-l="trustOneSite">One site each</strong><p data-l="trustOneSiteBody"></p></div>
+            </div>
+            <div class="trust-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <div><strong data-l="trustLogged">Every use logged</strong><p data-l="trustLoggedBody"></p></div>
+            </div>
           </section>
-          <label class="search-pill"><span class="sr-only" data-l="vaultSearch">Search</span><input id="vault-search" type="search" /></label>
+          <label class="search-pill">
+            <span class="sr-only" data-l="vaultSearch">Search</span>
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="vault-search" type="search" autocomplete="off" />
+          </label>
           <div class="vault-msg" id="vault-msg" role="status"></div>
           <div class="vault-entries" id="vault-entries"></div>
         </div>
@@ -2539,12 +2731,14 @@
         $("#upcoming-section").hidden = view !== "insurance"
         $("#switcher").hidden = true
         $("#crumb").hidden = !(workspace || view === "vault")
-        const shellTab = view === "home" || view === "vault" || view === "account"
         const topbar = $("#topbar")
         if (view === "home") {
           topbar.dataset.shell = "home"
           $("#home-product-open").hidden = false
-        } else if (shellTab) {
+        } else if (view === "vault") {
+          topbar.dataset.shell = "vault"
+          $("#home-product-open").hidden = true
+        } else if (view === "account") {
           topbar.dataset.shell = "tabs"
           $("#home-product-open").hidden = true
         } else {
@@ -2997,8 +3191,12 @@
         $("#thinking")?.remove()
       }
 
-      const EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
-      const SHIELD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>'
+      const EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+      const SHIELD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A8F84" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>'
+      const PENCIL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>'
+      const TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>'
+      const MINUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>'
+      const PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
 
       /** Editable rows of { id?, label, secret, value? }. onReveal(fieldId) fills a saved secret on demand. */
       function fieldRows(initial, { nameWidth = 112, onReveal } = {}) {
@@ -3009,7 +3207,7 @@
         const addButton = document.createElement("button")
         addButton.type = "button"
         addButton.className = "add-field"
-        addButton.textContent = "+ " + labels.addField
+        addButton.innerHTML = PLUS + " " + labels.addField
         const sync = () => {
           const rows = list.querySelectorAll(".field-row")
           rows.forEach((row) => { row.querySelector(".f-remove").disabled = rows.length === 1 })
@@ -3052,7 +3250,7 @@
           const remove = document.createElement("button")
           remove.type = "button"
           remove.className = "f-remove"
-          remove.textContent = "−"
+          remove.innerHTML = MINUS
           remove.setAttribute("aria-label", labels.removeField)
           remove.addEventListener("click", () => { row.remove(); sync() })
           row.append(name, valueWrap, remove)
@@ -3427,37 +3625,50 @@
         card.className = "entry"
         const top = document.createElement("div")
         top.className = "entry-top"
+        const identity = document.createElement("div")
+        identity.className = "entry-identity"
         const tile = document.createElement("span")
         tile.className = "entry-tile"
         tile.textContent = (item.name || "?").slice(0, 1).toUpperCase()
         const names = document.createElement("div")
         names.className = "grow"
-        const name = document.createElement("strong")
+        const name = document.createElement("h2")
         name.textContent = item.name
         const site = document.createElement("small")
         site.textContent = item.website
-        names.append(name, document.createElement("br"), site)
+        names.append(name, site)
+        identity.append(tile, names)
+        const actions = document.createElement("div")
+        actions.className = "entry-actions"
         const edit = document.createElement("button")
         edit.type = "button"
-        edit.className = "btn"
-        edit.textContent = labels.edit
+        edit.className = "btn edit-login"
+        edit.innerHTML = PENCIL + labels.edit
         edit.addEventListener("click", () => { vaultEditing = item.id; renderVault() })
         const trash = document.createElement("button")
         trash.type = "button"
         trash.className = "btn icon"
         trash.setAttribute("aria-label", labels.deleteLogin)
-        trash.textContent = "🗑"
-        top.append(tile, names, edit, trash)
+        trash.innerHTML = TRASH
+        actions.append(edit, trash)
+        top.append(identity, actions)
         card.append(top)
         if (item.purpose || item.usedBy) {
           const strip = document.createElement("div")
           strip.className = "entry-strip"
-          if (item.purpose) strip.append(Object.assign(document.createElement("span"), { textContent: labels.usedFor + ": " + item.purpose }))
+          if (item.purpose) {
+            const purpose = document.createElement("span")
+            purpose.innerHTML = "<strong>" + labels.usedFor + ":</strong> " + item.purpose
+            strip.append(purpose)
+          }
           if (item.usedBy) strip.append(Object.assign(document.createElement("span"), { textContent: fill(labels.usedBy, { agent: item.usedBy }) }))
           card.append(strip)
         }
-        const dl = document.createElement("dl")
+        const fields = document.createElement("dl")
+        fields.className = "entry-fields"
         for (const field of item.fields || []) {
+          const row = document.createElement("div")
+          row.className = "entry-field"
           const dt = document.createElement("dt")
           dt.textContent = field.label
           const dd = document.createElement("dd")
@@ -3476,11 +3687,12 @@
             })
             dd.append(value, eye)
           } else dd.textContent = field.value || ""
-          dl.append(dt, dd)
+          row.append(dt, dd)
+          fields.append(row)
         }
-        card.append(dl)
+        card.append(fields)
         const foot = document.createElement("small")
-        foot.className = "muted"
+        foot.className = "entry-foot muted"
         foot.textContent = item.lastUsedAt
           ? fill(labels.lastUsed, { when: new Date(item.lastUsedAt).toLocaleString(language === "he" ? "he-IL" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) })
           : labels.neverUsed
@@ -3509,31 +3721,53 @@
       function entryEditor(item, isNew) {
         const card = document.createElement("form")
         card.className = "entry editing"
+        const head = document.createElement("div")
+        head.className = "entry-edit-head"
         const title = document.createElement("h2")
-        title.textContent = isNew ? labels.newLogin : item.name
+        title.textContent = isNew ? labels.newLogin : fill(labels.editLogin, { name: item.name || "" })
+        const badge = document.createElement("span")
+        badge.className = "entry-editing-badge"
+        badge.textContent = labels.editing
+        head.append(title, badge)
         const pair = document.createElement("div")
-        pair.className = "row"
+        pair.className = "row name-site"
+        const nameWrap = document.createElement("label")
+        nameWrap.className = "row"
+        const nameLabel = document.createElement("span")
+        nameLabel.className = "field-label"
+        nameLabel.textContent = labels.loginName
         const nameInput = Object.assign(document.createElement("input"), { value: item.name || "" })
         nameInput.setAttribute("aria-label", labels.loginName)
         nameInput.placeholder = labels.loginName
+        nameWrap.append(nameLabel, nameInput)
+        const siteWrap = document.createElement("label")
+        siteWrap.className = "row"
+        const siteLabel = document.createElement("span")
+        siteLabel.className = "field-label"
+        siteLabel.textContent = labels.loginWebsite
         const siteInput = Object.assign(document.createElement("input"), { value: item.website || "" })
         siteInput.setAttribute("aria-label", labels.loginWebsite)
         siteInput.placeholder = labels.loginWebsite
-        pair.append(nameInput, siteInput)
+        siteWrap.append(siteLabel, siteInput)
+        pair.append(nameWrap, siteWrap)
         const fieldsLabel = document.createElement("strong")
+        fieldsLabel.className = "field-label"
         fieldsLabel.textContent = labels.fields
         const rows = fieldRows(item.fields || [], { nameWidth: 170, onReveal: (fieldId, done) => revealField(item.id, fieldId, done) })
         const foot = document.createElement("div")
-        foot.className = "row"
+        foot.className = "entry-foot-actions"
         const note = document.createElement("span")
         note.className = "secure-note"
         note.innerHTML = SHIELD
         note.append(document.createTextNode(labels.changesEncrypted))
+        const actions = document.createElement("div")
+        actions.className = "entry-actions"
         const cancel = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: labels.cancel })
         cancel.addEventListener("click", () => { vaultEditing = null; vaultPrefill = null; renderVault() })
         const save = Object.assign(document.createElement("button"), { type: "submit", className: "btn primary", textContent: labels.saveChanges })
-        foot.append(note, cancel, save)
-        card.append(title, pair, fieldsLabel, rows.element, foot)
+        actions.append(cancel, save)
+        foot.append(note, actions)
+        card.append(head, pair, fieldsLabel, rows.element, foot)
         card.addEventListener("submit", (event) => {
           event.preventDefault()
           send({ type: "vault_upsert", ...(isNew ? {} : { id: item.id }), name: nameInput.value.trim(), website: siteInput.value.trim(), fields: rows.read() })
