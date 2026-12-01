@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { loadContract } from "../frontend/contract.mjs"
-import { bearerOk } from "../src/cloud/access.js"
 import { MAX_BODY, PAGE_TO_HOUSE_TYPES, handleEvents, handleSend, lazyRoute, type HttpEnv } from "../src/cloud/http.js"
 import type { CloudState } from "../src/cloud/house.js"
 import { memoryScheduler } from "../src/cloud/queue.js"
@@ -8,8 +7,6 @@ import { memoryStore } from "../src/cloud/store.js"
 import { CloudFakeComputer } from "./helpers/cloud-fakes.js"
 import { fakeBrain } from "./helpers/loop-fakes.js"
 import type { AgentAction } from "../src/domain/types.js"
-
-const CODE = "a".repeat(32)
 
 function env(): HttpEnv & { scheduler: ReturnType<typeof memoryScheduler> } {
   const computer = new CloudFakeComputer("/tmp/x")
@@ -19,13 +16,11 @@ function env(): HttpEnv & { scheduler: ReturnType<typeof memoryScheduler> } {
     scheduler: memoryScheduler(),
     makeComputer: async () => computer,
     brain: () => fakeBrain([{ type: "done", evidence: "plan ready" }] as AgentAction[]),
-    accessCode: CODE,
   }
 }
 
-const req = (method: string, path: string, body?: unknown, code: string | null = CODE) => {
+const req = (method: string, path: string, body?: unknown) => {
   const headers: Record<string, string> = { "content-type": "application/json" }
-  if (code !== null) headers.authorization = `Bearer ${code}`
   return new Request(`https://x.test${path}`, {
     method,
     headers,
@@ -45,42 +40,29 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe("bearerOk", () => {
-  const withAuth = (value: string) => new Request("https://x.test/", { headers: { authorization: value } })
-
-  it("accepts the right code and nothing else", () => {
-    expect(bearerOk(withAuth(`Bearer ${CODE}`), CODE)).toBe(true)
-    expect(bearerOk(withAuth(`Bearer ${CODE}x`), CODE)).toBe(false)
-    expect(bearerOk(withAuth(CODE), CODE)).toBe(false)
-    expect(bearerOk(withAuth("Bearer "), CODE)).toBe(false)
-    expect(bearerOk(new Request("https://x.test/"), CODE)).toBe(false)
-  })
-
-  it("fails closed when the deployment has no code", () => {
-    expect(bearerOk(withAuth("Bearer "), undefined)).toBe(false)
-    expect(bearerOk(withAuth("Bearer anything"), "")).toBe(false)
-  })
-
-  it("never reads the code from the query string", () => {
-    expect(bearerOk(new Request(`https://x.test/?code=${CODE}&access=${CODE}`), CODE)).toBe(false)
-  })
-})
-
 describe("cloud http", () => {
-  it("rejects a missing or wrong code with 401 and never echoes it", async () => {
+  it("send and events work with no Authorization header", async () => {
     const e = env()
-    const res = await handleSend(e, req("POST", "/api/send", { type: "mission", text: "x" }, "wrong-code-wrong-code"))
-    expect(res.status).toBe(401)
-    expect(await res.text()).not.toContain("wrong-code")
-    expect((await handleSend(e, req("POST", "/api/send", { type: "mission", text: "x" }, null))).status).toBe(401)
-    expect((await handleEvents(e, req("GET", "/api/events?after=0", undefined, "nope"))).status).toBe(401)
-    expect(await e.store.inboxLength()).toBe(0)
+    const send = req("POST", "/api/send", { type: "mission", text: "check" })
+    expect(send.headers.has("authorization")).toBe(false)
+    expect((await handleSend(e, send)).status).toBe(202)
+    const events = req("GET", "/api/events?after=0&hello=1")
+    expect(events.headers.has("authorization")).toBe(false)
+    const res = await handleEvents(e, events)
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as EventsBody).hello?.length).toBeGreaterThan(0)
   })
 
-  it("rejects every request when the deployment has no access code", async () => {
-    const e = { ...env(), accessCode: undefined }
-    expect((await handleSend(e, req("POST", "/api/send", { type: "mission", text: "x" }))).status).toBe(401)
-    expect((await handleEvents(e, req("GET", "/api/events?after=0"))).status).toBe(401)
+  it("ignores a stray Authorization header", async () => {
+    const e = env()
+    const withAuth = (method: string, path: string, body?: unknown) =>
+      new Request(`https://x.test${path}`, {
+        method,
+        headers: { "content-type": "application/json", authorization: "Bearer old-code" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    expect((await handleSend(e, withAuth("POST", "/api/send", { type: "work_status" }))).status).toBe(202)
+    expect((await handleEvents(e, withAuth("GET", "/api/events?after=0"))).status).toBe(200)
   })
 
   it("send accepts a contract message and the events endpoint returns the result", async () => {
@@ -355,8 +337,7 @@ describe("lazyRoute", () => {
     expect(built).toBe(1)
   })
 
-  it("answers 503 without the reason when the env cannot be built, after the code check", async () => {
-    vi.stubEnv("OPERO_ACCESS_CODE", CODE)
+  it("answers 503 without the reason to every request when the env cannot be built", async () => {
     let built = 0
     const route = lazyRoute(() => {
       built += 1
@@ -372,14 +353,13 @@ describe("lazyRoute", () => {
     expect(built).toBe(2)
   })
 
-  it("answers 401, not 503, to a wrong code when the env cannot be built", async () => {
-    vi.stubEnv("OPERO_ACCESS_CODE", CODE)
+  it("answers 503 to a request with no Authorization header when the env cannot be built", async () => {
     const route = lazyRoute(() => {
       throw new Error("not configured")
     }, ok)
-    expect((await route(req("GET", "/api/events", undefined, "wrong"))).status).toBe(401)
-    vi.stubEnv("OPERO_ACCESS_CODE", "")
-    expect((await route(req("GET", "/api/events"))).status).toBe(401)
+    const res = await route(req("POST", "/api/send", { type: "mission", text: "x" }))
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ error: "not configured" })
   })
 })
 
@@ -400,16 +380,13 @@ describe("api routes", () => {
 })
 
 describe("productionEnv", () => {
-  it("reads the access code and model key from env", async () => {
+  it("reads the model key from env and has no access code", async () => {
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io")
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "t")
-    vi.stubEnv("OPERO_ACCESS_CODE", `  ${CODE}  `)
     vi.stubEnv("XAI_API_KEY", "")
     const { productionEnv } = await import("../src/cloud/env.js")
     const e = productionEnv()
-    expect(e.accessCode).toBe(CODE)
+    expect("accessCode" in e).toBe(false)
     expect(e.canThink).toBe(false)
-    vi.stubEnv("OPERO_ACCESS_CODE", " ")
-    expect(productionEnv().accessCode).toBeUndefined()
   })
 })

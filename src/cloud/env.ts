@@ -18,6 +18,5 @@ export function productionEnv(): HttpEnv {
       executor: createExecutor(process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL),
     }),
     canThink: Boolean(process.env.XAI_API_KEY?.trim()),
-    accessCode: process.env.OPERO_ACCESS_CODE?.trim() || undefined,
   }
 }

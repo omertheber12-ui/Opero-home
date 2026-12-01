@@ -1,10 +1,9 @@
 import { readSocketFrame } from "../chat/frame.js"
 import { WORK_STATUS_POLL_MS } from "../config.js"
 import { helloEvents } from "../house/hello.js"
-import { bearerOk } from "./access.js"
 import { WORK_STATUS_KEY, kick, recoverIfStale, type CloudEnv, type CloudState } from "./house.js"
 
-export type HttpEnv = CloudEnv & { accessCode: string | undefined }
+export type HttpEnv = CloudEnv
 
 /** Largest body `POST /api/send` takes, in bytes. */
 export const MAX_BODY = 64 * 1024
@@ -45,7 +44,6 @@ const json = (status: number, body: unknown) =>
   })
 
 export async function handleSend(env: HttpEnv, request: Request): Promise<Response> {
-  if (!bearerOk(request, env.accessCode)) return json(401, { error: "unauthorized" })
   const declared = Number(request.headers.get("content-length") ?? "0")
   if (Number.isFinite(declared) && declared > MAX_BODY) return json(413, { error: "too large" })
   const raw = await request.text()
@@ -66,8 +64,7 @@ export async function handleSend(env: HttpEnv, request: Request): Promise<Respon
 
 /**
  * A route that builds its env on the first request and keeps it. If the env cannot be built
- * (missing Redis env vars, say), it answers 503 without the reason, and only to a caller with
- * the right code; the code is then read straight from OPERO_ACCESS_CODE. A later request tries again.
+ * (missing Redis env vars, say), it answers 503 without the reason. A later request tries again.
  */
 export function lazyRoute(
   make: () => HttpEnv,
@@ -80,8 +77,6 @@ export function lazyRoute(
     try {
       current = getEnv()
     } catch {
-      const code = process.env.OPERO_ACCESS_CODE?.trim() || undefined
-      if (!bearerOk(request, code)) return json(401, { error: "unauthorized" })
       return json(503, { error: "not configured" })
     }
     return handler(current, request)
@@ -120,7 +115,6 @@ function readQuery(request: Request): { after: number; hello: boolean } {
 }
 
 export async function handleEvents(env: HttpEnv, request: Request): Promise<Response> {
-  if (!bearerOk(request, env.accessCode)) return json(401, { error: "unauthorized" })
   // Must finish before the response (Vercel freezes the function after it); never fails the poll.
   try {
     await recoverIfStale(env)
