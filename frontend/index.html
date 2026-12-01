@@ -15,7 +15,7 @@
     <link rel="icon" href="./assets/opero-mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet" />
     <style>
       :root {
         color-scheme: light;
@@ -53,7 +53,14 @@
         --font: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
         --display: "Inter Tight", Inter, Helvetica, Arial, sans-serif;
       }
+      html[lang="he"] {
+        --font: Heebo, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+        --display: Heebo, "Inter Tight", Inter, Helvetica, Arial, sans-serif;
+      }
       html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+      .chev-rtl { flex-shrink: 0; transform: scaleX(var(--flip, 1)); }
+      .live-badge,
+      .live-chip { direction: ltr; unicode-bidi: isolate; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       html, body { height: 100%; }
@@ -214,7 +221,8 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));
+        padding-block: calc(12px + env(safe-area-inset-top)) 12px;
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         border-block-end: 1px solid var(--border);
         background: var(--surface);
       }
@@ -325,7 +333,8 @@
       .home-inner {
         max-width: 430px;
         margin: 0 auto;
-        padding: 12px calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        padding-block: 12px calc(100px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         display: flex;
         flex-direction: column;
         gap: 24px;
@@ -346,7 +355,8 @@
         align-items: center;
         gap: 8px;
         height: 44px;
-        padding: 0 10px 0 8px;
+        padding-block: 0;
+        padding-inline: 8px 10px;
         border: 0;
         border-radius: 22px;
         background: none;
@@ -577,7 +587,8 @@
         flex: 1 1 auto;
         min-width: 0;
         overflow: visible;
-        padding: 32px calc(16px + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        padding-block: 32px calc(120px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         display: flex;
         flex-direction: column;
         gap: 28px;
@@ -857,7 +868,8 @@
         align-items: center;
         gap: 4px;
         flex-shrink: 0;
-        padding: calc(10px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 10px calc(8px + env(safe-area-inset-left));
+        padding-block: calc(10px + env(safe-area-inset-top)) 10px;
+        padding-inline: calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right));
       }
       .agent-back {
         width: 44px;
@@ -1203,7 +1215,8 @@
         gap: 8px;
         flex-shrink: 0;
         height: calc(56px + env(safe-area-inset-top));
-        padding: env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+        padding-block: env(safe-area-inset-top) 0;
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
       }
       .full-close-btn {
         display: flex;
@@ -1265,7 +1278,8 @@
         flex-direction: column;
         gap: 0;
         min-height: 0;
-        padding: 12px calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        padding-block: 12px calc(14px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
       }
       .stage {
         flex: 0 0 auto;
@@ -1458,7 +1472,8 @@
       .vault-inner {
         max-width: 960px;
         margin: 0 auto;
-        padding: 8px calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        padding-block: 8px calc(100px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         display: grid;
         gap: 20px;
       }
@@ -1660,7 +1675,8 @@
       .account-inner {
         max-width: 960px;
         margin: 0 auto;
-        padding: 8px calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+        padding-block: 8px calc(100px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         display: flex;
         flex-direction: column;
         gap: 22px;
@@ -1737,7 +1753,8 @@
         gap: 12px;
         min-height: 52px;
         margin: 0;
-        padding: 0 16px;
+        padding-block: 0;
+        padding-inline: 16px;
         border-block-end: 1px solid var(--surface-2);
         font-size: 16px;
         font-weight: 400;
@@ -1840,7 +1857,7 @@
         <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
           <button class="btn" id="intro-play" type="button" hidden data-l="playIntro">Play intro</button>
           <a class="btn primary" id="intro-enter" href="#home"><span data-l="enter">Enter Opero Home</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+            <svg class="chev-rtl" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
         </div>
       </div>
     </section>
@@ -1889,7 +1906,7 @@
               <strong data-l="okBannerTitle">Things need your OK</strong>
               <span id="home-ok-sub"></span>
             </span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform: scaleX(var(--flip, 1))"><path d="m9 6 6 6-6 6"/></svg>
+            <svg class="chev-rtl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </a>
           <section class="home-section" aria-labelledby="home-agents-heading">
             <h2 id="home-agents-heading" data-l="yourAgents">Your agents</h2>
@@ -1900,7 +1917,7 @@
                   <strong data-l="insurance">Insurance</strong>
                   <span class="home-row-status"><span class="dot" id="insurance-home-dot"></span><span id="insurance-card-foot">Active</span></span>
                 </span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform: scaleX(var(--flip, 1))"><path d="m9 6 6 6-6 6"/></svg>
+                <svg class="chev-rtl" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </a>
               <a class="home-row house" href="#house" id="house-card" hidden>
                 <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>
@@ -1908,7 +1925,7 @@
                   <strong data-l="agentName">House agent</strong>
                   <span class="home-row-status" id="house-home-status"><span id="house-home-dot" hidden aria-hidden="true">✓</span><span id="house-home-line">—</span></span>
                 </span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0; transform: scaleX(var(--flip, 1))"><path d="m9 6 6 6-6 6"/></svg>
+                <svg class="chev-rtl" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
               </a>
             </div>
           </section>
@@ -2009,7 +2026,7 @@
         <div class="agent-panel" id="agent-panel" aria-labelledby="panel-name">
           <header class="agent-push-header">
             <a class="btn round agent-back" id="agent-back" href="#home" data-l-aria="agentBack" aria-label="Back to Home">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              <svg class="chev-rtl" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </a>
             <svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#000"/><circle cx="38" cy="50" r="8" fill="#09C8B8"/><circle cx="62" cy="50" r="8" fill="#09C8B8"/></svg>
             <div class="who-text">
@@ -2129,7 +2146,7 @@
                   </div>
                 </span>
                 <span class="computer-strip-text">
-                  <strong><span id="screen-heading" data-l="computerCard">Agent’s computer</span><span class="live-badge strip-live" id="strip-live" hidden><span class="dot pulse"></span><span data-l="live">LIVE</span></span></strong>
+                  <strong><span id="screen-heading" data-l="computerCard">Agent’s computer</span><span class="live-badge strip-live" id="strip-live" hidden><span class="dot pulse"></span><span id="strip-live-text">LIVE</span></span></strong>
                   <span class="task-line" id="computer-status">Waiting for a mission</span>
                 </span>
                 <span class="computer-strip-watch" data-l="watchShort">Watch</span>
@@ -2872,7 +2889,14 @@
         const sub = $("#home-ok-sub")
         if (open > 0 && insurance.summary) {
           const amount = "₪" + Math.round((insurance.summary.now - insurance.summary.after) * 12).toLocaleString("en-US")
-          sub.textContent = labels.insurance + " · " + labels.homeOkSave.replace("{amount}", amount)
+          const parts = labels.homeOkSave.split("{amount}")
+          sub.replaceChildren()
+          sub.append(document.createTextNode(labels.insurance + " · " + (parts[0] || "")))
+          const bdi = document.createElement("bdi")
+          bdi.dir = "ltr"
+          bdi.textContent = amount
+          sub.append(bdi)
+          if (parts[1]) sub.append(document.createTextNode(parts[1]))
         } else if (open > 0) {
           sub.textContent = labels.insurance
         } else {
@@ -3021,11 +3045,32 @@
         }
       }
 
-      function money(amount, per, short) {
-        const value = "₪" + amount.toLocaleString("en-US")
-        if (!per) return value
-        const unit = per === "year" ? labels.perYear : short ? labels.perMonthTable : labels.perMonth
-        return value + " " + unit
+      const LIVE_BADGE = "LIVE"
+      const PAUSED_BADGE = "PAUSED"
+
+      function moneyUnit(per, short) {
+        return per === "year" ? (short ? labels.perYearShort : labels.perYear) : short ? labels.perMonthTable : labels.perMonth
+      }
+
+      function appendLtrMoney(parent, amount, per, short) {
+        parent.replaceChildren()
+        if (amount == null || amount === "—") {
+          parent.textContent = "—"
+          return
+        }
+        const bdi = document.createElement("bdi")
+        bdi.dir = "ltr"
+        bdi.textContent = typeof amount === "number" ? "₪" + amount.toLocaleString("en-US") : amount
+        parent.append(bdi)
+        if (per) parent.append(document.createTextNode(moneyUnit(per, short)))
+      }
+
+      function appendSaving(parent, saving, per) {
+        parent.replaceChildren()
+        const bdi = document.createElement("bdi")
+        bdi.dir = "ltr"
+        bdi.textContent = saving
+        parent.append(bdi, per === "year" ? labels.perYearShort : labels.perMonthShort)
       }
 
       function word(key) {
@@ -3042,8 +3087,8 @@
         const sentence = $("#ins-sentence")
         sentence.classList.toggle("quiet", !insurance.summary)
         sentence.textContent = insurance.summary ? labels.demoSentence : labels.insuranceEmpty
-        $("#ins-now").textContent = insurance.summary ? money(insurance.summary.now, "month") : "—"
-        $("#ins-after").textContent = insurance.summary ? money(insurance.summary.after, "month") : "—"
+        appendLtrMoney($("#ins-now"), insurance.summary ? insurance.summary.now : "—", insurance.summary ? "month" : null)
+        appendLtrMoney($("#ins-after"), insurance.summary ? insurance.summary.after : "—", insurance.summary ? "month" : null)
 
         const approvals = $("#ins-approvals")
         approvals.replaceChildren()
@@ -3071,7 +3116,8 @@
           const name = document.createElement("td")
           name.textContent = word(item.name)
           const price = document.createElement("td")
-          price.textContent = item.text ? word(item.text) : money(item.amount, item.per, true)
+          if (item.text) price.textContent = word(item.text)
+          else appendLtrMoney(price, item.amount, item.per, true)
           const state = document.createElement("td")
           const chip = document.createElement("span")
           chip.className = "chip " + (item.status === "good" ? "good" : "warn")
@@ -3111,7 +3157,7 @@
         title.textContent = word(item.title)
         const saving = document.createElement("span")
         saving.className = "saving"
-        saving.textContent = item.saving + (item.per === "year" ? labels.perYearShort : labels.perMonthShort)
+        appendSaving(saving, item.saving, item.per)
         head.append(title, saving)
         const reason = document.createElement("p")
         reason.textContent = word(item.reason)
@@ -3578,12 +3624,14 @@
         $("#hand").hidden = driver !== "user"
         const nowText = work && work.stepHint && missionLive ? work.stepHint : (missionLive ? statusWord(missionStatus) : labels.nothingYet)
         $("#fig-now").textContent = nowText
-        const liveWord = driver === "user" ? labels.pausedBadge : labels.live
+        const liveWord = driver === "user" ? PAUSED_BADGE : LIVE_BADGE
         const liveOn = hasScreen || DEMO
         $("#live-badge").hidden = !liveOn
         $("#strip-live").hidden = !liveOn
         $("#agent-monitor-dot").style.opacity = liveOn ? "1" : "0.35"
         $("#live-text").textContent = liveWord
+        const stripLiveText = $("#strip-live-text")
+        if (stripLiveText) stripLiveText.textContent = liveWord
         $("#full-live").hidden = !liveOn
         $("#full-live-text").textContent = liveWord
       }
