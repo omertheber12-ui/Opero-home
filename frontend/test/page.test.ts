@@ -105,7 +105,24 @@ describe("house page", () => {
 
     it("keeps phone inputs at 16px with the base rule's specificity", async () => {
       const html = await read("index.html")
-      expect(html).toMatch(/input\[type="text"\][^{]*\{ font-size: 16px; \}/)
+      const baseInputs = html.match(
+        /select,\s*input:not\(\[type\]\)[\s\S]*?textarea\s*\{([\s\S]*?)\}/,
+      )?.[1]
+      expect(baseInputs).toMatch(/font-size:\s*16px/)
+    })
+
+    it("uses design tokens and phone-first workspace layout in the stylesheet", async () => {
+      const html = await read("index.html")
+      const root = html.match(/:root\s*\{([\s\S]*?)\n\s*\}/)?.[1] ?? ""
+      expect(root).toMatch(/--mint:\s*#09c8b8/i)
+      expect(root).toMatch(/--stage:\s*#0b111d/i)
+      expect(root).toMatch(/--danger:\s*#b3261e/i)
+      expect(root).toMatch(/--good-text:\s*#0b6b63/i)
+      expect(html).toMatch(/\.workspace\s*\{[^}]*display:\s*block/)
+      expect(html).toMatch(/\.agent-nav\s*\{[^}]*display:\s*none/)
+      expect(html).not.toMatch(/@media \(max-width: 1180px\)/)
+      expect(html).toContain("id=\"tab-bar\"")
+      expect(html).toContain("class=\"app app-shell\"")
     })
   })
 
