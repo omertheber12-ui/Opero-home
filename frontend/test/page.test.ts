@@ -172,6 +172,17 @@ describe("house page", () => {
       expect(html).toContain("updateTabBar()")
     })
 
+    it("wires the phone full-screen computer layout", async () => {
+      const html = await read()
+      expect(html).toContain('id="full-close"')
+      expect(html).toContain('id="full-now-text"')
+      expect(html).toContain('data-l="fullPinchHint"')
+      expect(html).toContain('data-l="fullTrust"')
+      expect(html).toContain('id="full-steps"')
+      expect(html).toMatch(/background:\s*var\(--stage\)/)
+      expect(html).toContain('$("#full-now-text").textContent')
+    })
+
     it("wires the phone home banner, agents list, and product switcher sheet", async () => {
       const html = await read()
       expect(html).toContain('id="home-ok-banner"')
