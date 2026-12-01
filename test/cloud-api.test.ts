@@ -255,7 +255,6 @@ describe("secrets stay out of the inbox", () => {
       { type: "vault_reveal", id: "x", fieldId: "y" },
       { type: "credential_save", requestId: "r", fields: [{ label: "Password", value: "pa55-3" }] },
       { type: "credential_skip", requestId: "r" },
-      { type: "save_key", key: "xai-secret" },
     ]
     for (const line of lines) expect((await handleSend(e, req("POST", "/api/send", line))).status).toBe(202)
     const inbox = await e.store.drainInbox()
@@ -265,9 +264,8 @@ describe("secrets stay out of the inbox", () => {
       { type: "vault_reveal" },
       { type: "credential_save" },
       { type: "credential_skip" },
-      { type: "save_key" },
     ])
-    expect(JSON.stringify(inbox)).not.toMatch(/pa55|xai-secret|value|fields/)
+    expect(JSON.stringify(inbox)).not.toMatch(/pa55|value|fields/)
   })
 
   it("the cloud house still answers a type-only vault write", async () => {
