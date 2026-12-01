@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
-import { CLOUD_HOUSE_WS_URL, HOUSE_WS_URL, houseUrlFor, needsHouse, resolveHouse } from "../config.mjs"
+import { CLOUD_HOUSE_URL, HOUSE_WS_URL, houseUrlFor, needsHouse, resolveHouse, transportFor } from "../config.mjs"
 
 describe("houseUrlFor", () => {
   it("uses the local house on localhost", () => {
@@ -12,12 +12,22 @@ describe("houseUrlFor", () => {
   it("uses the cloud house elsewhere", () => {
     expect(houseUrlFor({ hostname: "opero.vercel.app" }, "wss://house.up.railway.app")).toBe("wss://house.up.railway.app")
     expect(houseUrlFor({ hostname: "opero.vercel.app" }, "")).toBe("")
-    expect(houseUrlFor({ hostname: "opero.vercel.app" })).toBe(CLOUD_HOUSE_WS_URL)
+    expect(houseUrlFor({ hostname: "opero.vercel.app" })).toBe(CLOUD_HOUSE_URL)
+    expect(CLOUD_HOUSE_URL).toBe("/api")
   })
   it("decides when the not-connected card shows", () => {
     expect(needsHouse(false, "")).toBe(true)
     expect(needsHouse(true, "")).toBe(false)
     expect(needsHouse(false, "wss://h")).toBe(false)
+  })
+})
+
+describe("transportFor", () => {
+  it("picks http for /api and https, ws for ws://", () => {
+    expect(transportFor("/api")).toBe("http")
+    expect(transportFor("https://x.test/api")).toBe("http")
+    expect(transportFor("ws://127.0.0.1:8787")).toBe("ws")
+    expect(transportFor("wss://x.test")).toBe("ws")
   })
 })
 

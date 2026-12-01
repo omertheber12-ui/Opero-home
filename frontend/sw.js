@@ -1,10 +1,12 @@
-const CACHE = "opero-shell-v2"
+const CACHE = "opero-shell-v3"
 const SHELL = [
   "./",
   "./index.html",
   "./labels.js",
   "./pointer.js",
   "./config.mjs",
+  "./connection.mjs",
+  "./http-connection.mjs",
   "./read-frame.mjs",
   "./manifest.webmanifest",
   "./assets/opero-mark.svg",
@@ -36,6 +38,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  // The house API is live data: never cache it or answer it from here.
+  if (url.pathname.startsWith("/api/")) return
   if (request.destination === "video" || request.headers.has("range")) return
 
   if (request.destination === "image") {
