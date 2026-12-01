@@ -56,20 +56,12 @@ describe("house page", () => {
       }
     })
 
-    it("has the phone design handoff on disk for implementers", async () => {
-      const repo = (name: string) =>
-        access(new URL(`../../design/${name}`, import.meta.url)).then(() => true, () => false)
-      expect(await repo("docs/PHONE-APP.md")).toBe(true)
-      expect(await repo("docs/opero-design-rules.md")).toBe(true)
-      expect(await repo("screens/91-phone-launch.png")).toBe(true)
-      expect(await repo("design-source/PhoneHome.dc.html")).toBe(true)
-    })
-
     it("declares the manifest, apple tags and safe-area viewport in the head", async () => {
       const html = await read("index.html")
       expect(html).toContain("viewport-fit=cover")
       expect(html).toContain('<link rel="manifest" href="./manifest.webmanifest"')
       expect(html).toContain('rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png"')
+      expect(html).toContain('rel="icon" href="./assets/icons/favicon-32.png" type="image/png" sizes="32x32"')
       expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"')
       expect(html).toContain('name="mobile-web-app-capable" content="yes"')
       expect(html).toContain('name="apple-mobile-web-app-title" content="Opero"')
@@ -114,6 +106,18 @@ describe("house page", () => {
     it("keeps phone inputs at 16px with the base rule's specificity", async () => {
       const html = await read("index.html")
       expect(html).toMatch(/input\[type="text"\][^{]*\{ font-size: 16px; \}/)
+    })
+  })
+
+  describe("design handoff", () => {
+    const repo = (name: string) =>
+      access(new URL(`../../design/${name}`, import.meta.url)).then(() => true, () => false)
+
+    it("has the phone design assets on disk for implementers", async () => {
+      expect(await repo("docs/PHONE-APP.md")).toBe(true)
+      expect(await repo("docs/opero-design-rules.md")).toBe(true)
+      expect(await repo("screens/91-phone-launch.png")).toBe(true)
+      expect(await repo("design-source/PhoneHome.dc.html")).toBe(true)
     })
   })
 })
