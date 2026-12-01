@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest"
 import { createHttpConnection } from "../http-connection.mjs"
 
 type Reply = { status: number; body?: unknown; raw?: string } | { gate: Promise<Reply> } | Error
-const CODE = "c".repeat(32)
 
 // Lets queued fetches and their .json() settle.
 const flush = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)) }
 
-function harness(replies: Reply[], { hidden = false, code = CODE, onOpen }: { hidden?: boolean; code?: string; onOpen?: () => void } = {}) {
+function harness(replies: Reply[], { hidden = false, onOpen }: { hidden?: boolean; onOpen?: () => void } = {}) {
   const calls: Array<{ url: string; init: RequestInit }> = []
   const timers: Array<{ fn: () => unknown; ms: number; id: number; cleared?: boolean }> = []
   const opened: string[] = []
@@ -17,7 +16,6 @@ function harness(replies: Reply[], { hidden = false, code = CODE, onOpen }: { hi
   const noHouse: string[] = []
   const conn = createHttpConnection({
     base: "/api",
-    getCode: () => code,
     fetchImpl: async (url: string, init: RequestInit) => {
       calls.push({ url, init })
       let r = replies.shift() ?? { status: 200, body: { events: [], latest: 0 } }
@@ -70,36 +68,22 @@ describe("createHttpConnection", () => {
     expect(h.opened).toEqual(["open"])
   })
 
-  it("sends the code only in the Authorization header and never caches", async () => {
+  it("never sends an Authorization header and never caches", async () => {
     const h = harness([])
     await h.conn.connect()
     const init = h.calls[0].init
-    expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${CODE}`)
+    expect(Object.keys(init.headers as Record<string, string>).map((k) => k.toLowerCase())).not.toContain("authorization")
     expect(init.cache).toBe("no-store")
-    expect(h.calls[0].url).not.toContain(CODE)
   })
 
-  it("sends no Authorization header without a code", async () => {
-    const h = harness([], { code: "" })
-    await h.conn.connect()
-    expect((h.calls[0].init.headers as Record<string, string>).authorization).toBeUndefined()
-  })
-
-  it("401 reports close 4401 and stops polling until unblocked", async () => {
+  it("a 401 is just a server error: it closes 1011 and retries", async () => {
     const h = harness([{ status: 401 }])
     await h.conn.connect()
-    expect(h.closed).toEqual([4401])
-    expect(h.live()).toHaveLength(0)
-    h.conn.reconnectNow()
-    await flush()
-    expect(h.calls).toHaveLength(1)
-    h.conn.unblock()
-    await h.conn.connect()
-    expect(h.calls).toHaveLength(2)
-    expect(h.opened).toEqual(["open"])
+    expect(h.closed).toEqual([1011])
+    expect(h.live()).toHaveLength(1)
   })
 
-  it("503 closes (not 4401) and retries with back-off", async () => {
+  it("503 closes 1013 and retries with back-off", async () => {
     const h = harness([{ status: 503, body: { error: "not configured" } }, { status: 503 }])
     await h.conn.connect()
     expect(h.closed).toEqual([1013])
@@ -203,18 +187,9 @@ describe("createHttpConnection", () => {
     expect(h.calls[1].url).toBe("/api/send")
     expect(h.calls[1].init.method).toBe("POST")
     expect(h.calls[1].init.body).toBe(JSON.stringify({ type: "mission", text: "hi" }))
-    expect((h.calls[1].init.headers as Record<string, string>).authorization).toBe(`Bearer ${CODE}`)
+    expect(Object.keys(h.calls[1].init.headers as Record<string, string>).map((k) => k.toLowerCase())).not.toContain("authorization")
     expect(h.calls[2].init.body).toBe(JSON.stringify({ type: "steer", text: "go" }))
     expect(h.live().at(-1)!.ms).toBeLessThanOrEqual(500)
-  })
-
-  it("a 401 on send reports 4401", async () => {
-    const h = harness([{ status: 200, body: { hello: [], events: [], latest: 0 } }, { status: 401 }])
-    await h.conn.connect()
-    h.conn.send(JSON.stringify({ type: "mission", text: "hi" }))
-    await flush()
-    expect(h.closed).toEqual([4401])
-    expect(h.live()).toHaveLength(0)
   })
 
   it("a 503 on send closes and retries", async () => {

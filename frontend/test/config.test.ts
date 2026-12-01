@@ -39,26 +39,31 @@ describe("resolveHouse", () => {
   })
 })
 
-describe("access code in the page", () => {
-  it("opens the socket with the opero-access subprotocol and handles 4401", async () => {
+describe("no access code in the page", () => {
+  it("has no code field, no stored code and no Authorization header", async () => {
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
-    expect(html).toContain("createConnection")
-    expect(html).toContain("4401")
-    const conn = await readFile(new URL("../connection.mjs", import.meta.url), "utf8")
-    expect(conn).toContain('["opero-access"')
+    for (const gone of ["access-input", "access-connect", "accessWrong", "getCode", "4401", "authorization", "Bearer", "opero-access"]) {
+      expect(html).not.toContain(gone)
+    }
+    expect(html).not.toMatch(/<input[^>]*(access|code)/i)
+    expect(html).not.toMatch(/localStorage\.setItem\([^)]*accessCode/)
+    // Old devices drop the code they stored before.
+    expect(html).toMatch(/localStorage\.removeItem\("opero\.accessCode"\)/)
   })
-  it("never puts the code in a URL", async () => {
+  it("the connection modules never send a code", async () => {
+    for (const name of ["connection.mjs", "http-connection.mjs"]) {
+      const src = await readFile(new URL(`../${name}`, import.meta.url), "utf8")
+      expect(src).not.toMatch(/opero-access|Bearer|getCode|4401/)
+      expect(src).not.toMatch(/authorization\s*[:=\]]/i)
+    }
+  })
+  it("keeps the no-house notice with the demo link in both languages", async () => {
     const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
-    expect(html).not.toMatch(/[?&]access=/)
-    expect(html).not.toMatch(/houseWs\s*\+/)
-    expect(html).not.toMatch(/houseWs\}?\s*\+\s*code|`\$\{houseWs\}/)
-  })
-  it("has access labels in both languages", async () => {
+    expect(html).toContain('href="?demo=insurance#insurance"')
     const { labels } = await import("../labels.js")
     for (const t of [labels.en, labels.he]) {
-      for (const k of ["accessTitle", "accessBody", "accessLabel", "accessConnect", "accessDemo", "accessWrong", "accessInvalid", "accessNoHouse", "accessForget"]) {
-        expect(t[k]).toBeTruthy()
-      }
+      for (const k of ["noHouseTitle", "noHouseBody", "noHouseDemo"]) expect(t[k]).toBeTruthy()
+      for (const k of Object.keys(t)) expect(k.startsWith("access")).toBe(false)
     }
   })
 })

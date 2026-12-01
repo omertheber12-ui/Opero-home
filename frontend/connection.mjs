@@ -6,7 +6,6 @@ const OPEN = 1
 
 export function createConnection({
   url,
-  getCode = () => "",
   WebSocketImpl = globalThis.WebSocket,
   setTimeout: setT = globalThis.setTimeout.bind(globalThis),
   clearTimeout: clearT = globalThis.clearTimeout.bind(globalThis),
@@ -37,10 +36,9 @@ export function createConnection({
     if (!url) return
     if (retryTimer) { clearT(retryTimer); retryTimer = null }
     if (busy()) return
-    const code = getCode()
     let ws
     try {
-      ws = code ? new WebSocketImpl(url, ["opero-access", code]) : new WebSocketImpl(url)
+      ws = new WebSocketImpl(url)
     } catch (error) {
       if (error && error.name === "SyntaxError") { blocked = true; onBadUrl(error) } else schedule()
       return
@@ -55,7 +53,6 @@ export function createConnection({
     ws.addEventListener("close", (event) => {
       if (ws !== socket) return
       if (stableTimer) { clearT(stableTimer); stableTimer = null }
-      if (event && event.code === 4401) blocked = true
       onClose(event)
       if (!blocked) schedule()
     })

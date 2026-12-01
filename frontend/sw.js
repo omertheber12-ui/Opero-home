@@ -1,4 +1,4 @@
-const CACHE = "opero-shell-v3"
+const CACHE = "opero-shell-v4"
 const SHELL = [
   "./",
   "./index.html",

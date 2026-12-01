@@ -1023,10 +1023,9 @@
       .key-msg { margin-top: 12px; min-height: 1.3em; font-size: 14px; color: var(--text-2); }
       .key-msg.err { color: var(--red-text); }
       .key-msg.ok { color: var(--teal-dark); }
-      .access-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
-      .access-demo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
-      #access-title:focus { outline: none; }
-      .access-forget { margin-top: 10px; width: 100%; }
+      .nohouse-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
+      .nohouse-demo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
+      #nohouse-title:focus { outline: none; }
       .field-rows { display: grid; gap: 8px; }
       .field-row { display: flex; gap: 8px; align-items: center; }
       .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 13px; font-weight: 600; }
@@ -1183,7 +1182,6 @@
             <label class="field" id="language-label">Language
               <select id="language"><option value="en">English</option><option value="he">עברית</option></select>
             </label>
-            <button class="btn access-forget" id="access-forget" type="button" data-l="accessForget">Forget access code</button>
             </div>
         </div>
       </header>
@@ -1459,17 +1457,12 @@
       </div>
     </div>
 
-    <div class="overlay hidden" id="access-overlay" aria-hidden="true">
-      <div class="key-card" role="dialog" aria-modal="true" aria-labelledby="access-title" aria-describedby="access-body access-msg">
+    <div class="overlay hidden" id="nohouse-overlay" aria-hidden="true">
+      <div class="key-card" role="dialog" aria-modal="true" aria-labelledby="nohouse-title" aria-describedby="nohouse-body">
         <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
-        <h2 id="access-title" tabindex="-1" data-l="accessTitle">Enter your access code</h2>
-        <p id="access-body"></p>
-        <div class="row" id="access-row">
-          <input id="access-input" type="password" dir="ltr" aria-describedby="access-msg" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Access code" />
-          <button class="btn primary" id="access-connect" type="button" data-l="accessConnect">Connect</button>
-        </div>
-        <div class="key-msg err" id="access-msg" role="alert"></div>
-        <a class="access-demo" id="access-demo" data-l="accessDemo" href="?demo=insurance#insurance">Try the demo</a>
+        <h2 id="nohouse-title" tabindex="-1" data-l="noHouseTitle">No house yet</h2>
+        <p id="nohouse-body" data-l="noHouseBody">This Opero isn't connected to a house yet. You can still try the demo.</p>
+        <a class="nohouse-demo" id="nohouse-demo" data-l="noHouseDemo" href="?demo=insurance#insurance">Try the demo</a>
       </div>
     </div>
 
@@ -1493,7 +1486,7 @@
       const keyOverlay = $("#key-overlay")
       const keyInput = $("#key-input")
       const keyMsg = $("#key-msg")
-      const accessOverlay = $("#access-overlay")
+      const noHouseOverlay = $("#nohouse-overlay")
       const connPill = $("#conn-pill")
       const connText = $("#conn-text")
       const missionPill = $("#mission-pill")
@@ -1534,20 +1527,9 @@
       let screenWidth = VIEWPORT_WIDTH
       let screenHeight = VIEWPORT_HEIGHT
 
-      const ACCESS_KEY = "opero.accessCode"
-      const ACCESS_FORMAT = /^[A-Za-z0-9_-]{6,64}$/
-      let accessMode = "" // "", "code" (ask for the code) or "nohouse"
-      let accessError = ""
-      const readCode = () => {
-        try {
-          const value = localStorage.getItem(ACCESS_KEY) || ""
-          if (value && !ACCESS_FORMAT.test(value)) { localStorage.removeItem(ACCESS_KEY); return "" }
-          return value
-        } catch { return "" }
-      }
-      const writeCode = (value) => { try { localStorage.setItem(ACCESS_KEY, value) } catch {} }
-      const clearCode = () => { try { localStorage.removeItem(ACCESS_KEY) } catch {} }
-      let code = readCode()
+      // Older pages stored an access code here. Drop it so old devices do not keep it.
+      try { localStorage.removeItem("opero.accessCode") } catch {}
+      let noHouseOpen = false
       const params = new URLSearchParams(location.search)
       // ?demo=insurance is a design preview: it shows sample data and sends nothing.
       const DEMO = params.get("demo") === "insurance"
@@ -1556,7 +1538,6 @@
       const houseWs = resolveHouse(location, params)
       const DEMO_IGNORES = new Set(["ready", "thread", "message", "thinking", "question", "status", "plan", "driver", "work_status"])
       const connectionHooks = {
-        getCode: () => code,
         isHidden: () => document.visibilityState === "hidden",
         onOpen: () => onOpen(),
         onClose: (event) => onClose(event),
@@ -1564,11 +1545,11 @@
       }
       // The local house is a socket; the Vercel house (/api) is HTTP. Same interface either way.
       const connection = !DEMO && houseWs && transportFor(houseWs) === "http"
-        ? createHttpConnection({ base: houseWs, ...connectionHooks, onNoHouse: () => showAccess("nohouse") })
+        ? createHttpConnection({ base: houseWs, ...connectionHooks, onNoHouse: () => showNoHouse() })
         : createConnection({
           url: DEMO ? "" : houseWs,
           ...connectionHooks,
-          onBadUrl: () => showAccess("code", "accessInvalid"),
+          onBadUrl: () => showNoHouse(),
         })
       const send = (event) => {
         if (DEMO) return false
@@ -1594,68 +1575,27 @@
         keyMsg.textContent = ""
         for (const done of revealWaiters.values()) done(null)
         revealWaiters.clear()
-        if (event && event.code === 4401) {
-          const hadCode = !!code
-          clearCode() // keep it in memory only, to prefill the field
-          showAccess("code", hadCode ? "accessWrong" : "")
-          if (hadCode) $("#access-input").value = code
-        }
       }
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") connection.reconnectNow() })
       window.addEventListener("online", () => connection.reconnectNow())
 
-      // Access card: asks for the house code, or says there is no house yet.
-      function renderAccess() {
-        const open = accessMode !== ""
-        accessOverlay.classList.toggle("hidden", !open)
-        accessOverlay.setAttribute("aria-hidden", open ? "false" : "true")
+      // No-house notice: this page has no house to talk to. It only offers the demo.
+      function renderNoHouse() {
+        noHouseOverlay.classList.toggle("hidden", !noHouseOpen)
+        noHouseOverlay.setAttribute("aria-hidden", noHouseOpen ? "false" : "true")
         for (const node of document.body.children) {
-          if (node === accessOverlay || node.tagName === "SCRIPT") continue
-          node.inert = open
-          if (open) node.setAttribute("aria-hidden", "true")
+          if (node === noHouseOverlay || node.tagName === "SCRIPT") continue
+          node.inert = noHouseOpen
+          if (noHouseOpen) node.setAttribute("aria-hidden", "true")
           else if (node.id !== "key-overlay") node.removeAttribute("aria-hidden")
           else node.setAttribute("aria-hidden", keyOverlay.classList.contains("hidden") ? "true" : "false")
         }
-        $("#access-body").textContent = accessMode === "nohouse" ? (labels.accessNoHouse || "") : (labels.accessBody || "")
-        $("#access-row").hidden = accessMode !== "code"
-        $("#access-msg").textContent = accessError ? (labels[accessError] || "") : ""
-        const input = $("#access-input")
-        input.setAttribute("aria-label", labels.accessLabel || "Access code")
-        if (accessError) input.setAttribute("aria-invalid", "true")
-        else input.removeAttribute("aria-invalid")
-        $("#access-forget").hidden = !readCode()
       }
-      function showAccess(mode, error = "") {
-        accessMode = mode
-        accessError = error
-        renderAccess()
-        if (mode === "code") $("#access-input").focus()
-        else if (mode === "nohouse") $("#access-title").focus()
+      function showNoHouse() {
+        noHouseOpen = true
+        renderNoHouse()
+        $("#nohouse-title").focus()
       }
-      function submitAccess() {
-        const value = $("#access-input").value.trim()
-        if (!ACCESS_FORMAT.test(value) || value === "opero-access") {
-          accessError = "accessInvalid"
-          renderAccess()
-          return
-        }
-        code = value
-        writeCode(value)
-        $("#access-input").value = ""
-        accessMode = ""
-        accessError = ""
-        renderAccess()
-        connection.unblock()
-        connection.connect()
-      }
-      $("#access-connect").addEventListener("click", submitAccess)
-      $("#access-input").addEventListener("keydown", (event) => {
-        if (event.key === "Enter" && !event.isComposing) submitAccess()
-      })
-      $("#access-forget").addEventListener("click", () => {
-        clearCode()
-        location.reload()
-      })
 
       function onMessage(event) {
         const message = readFrame(event.data)
@@ -2941,7 +2881,6 @@
         $("#key-save").textContent = text.keySave
         keyInput.placeholder = text.keyPlaceholder
         end.placeholder = text.endPlaceholder
-        renderAccess()
         $("#vault-open-text").textContent = text.vault
         $("#vault-open").setAttribute("aria-label", text.vault)
         if ($("#vault-title")) $("#vault-title").textContent = text.vaultTitle
@@ -2985,7 +2924,7 @@
       renderVault()
       route()
       updateAvatar()
-      if (needsHouse(DEMO, houseWs)) showAccess("nohouse")
+      if (needsHouse(DEMO, houseWs)) showNoHouse()
       else connection.connect()
       if (DEMO) {
         ready = true

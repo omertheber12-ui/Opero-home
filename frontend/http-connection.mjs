@@ -14,7 +14,6 @@ export const HIDDEN_STOP_MS = 10 * 60_000
 
 export function createHttpConnection({
   base,
-  getCode = () => "",
   fetchImpl = (url, init) => globalThis.fetch(url, init),
   setTimeout: setT = globalThis.setTimeout.bind(globalThis),
   clearTimeout: clearT = globalThis.clearTimeout.bind(globalThis),
@@ -39,13 +38,9 @@ export function createHttpConnection({
   let hiddenSince = null
   let outbox = Promise.resolve()
 
-  // The access code goes in a header only: never in the URL.
+  // No Authorization header: the house takes no code.
   function headers(json) {
-    const h = {}
-    if (json) h["content-type"] = "application/json"
-    const code = getCode()
-    if (code) h.authorization = `Bearer ${code}`
-    return h
+    return json ? { "content-type": "application/json" } : {}
   }
 
   // A throwing page handler must not stop the poll loop.
@@ -75,13 +70,12 @@ export function createHttpConnection({
     timer = setT(() => { timer = null; return poll() }, hidden ? Math.max(ms, POLL_HIDDEN_MS) : ms)
   }
 
-  // 4401: wrong or missing code; stop until unblock(). 1013: house not configured (503);
-  // 1011: other server error; 1006: no network. All but 4401 retry with back-off.
+  // 1013: house not configured (503); 1011: other server error; 1006: no network.
+  // All retry with back-off.
   function fail(code) {
     open = false
     needHello = true
     idle = 0
-    if (code === 4401) { blocked = true; clear() }
     onClose({ code })
     if (blocked) return
     const backoff = BACKOFF_MS[Math.min(step, BACKOFF_MS.length - 1)]
@@ -102,7 +96,6 @@ export function createHttpConnection({
         headers: headers(false),
         cache: "no-store",
       })
-      if (res.status === 401) { polling = false; fail(4401); return }
       if (res.status === 404) { polling = false; noHouse(); return }
       if (!res.ok) { polling = false; fail(res.status === 503 ? 1013 : 1011); return }
       body = await res.json()
@@ -154,7 +147,6 @@ export function createHttpConnection({
       if (open) fail(1006)
       return
     }
-    if (res.status === 401) { fail(4401); return }
     if (res.status >= 500) { if (open) fail(res.status === 503 ? 1013 : 1011); return }
     // 400, 404 or 413: this one message was refused; the connection is fine.
     if (!res.ok) return

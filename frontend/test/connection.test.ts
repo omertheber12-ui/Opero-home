@@ -23,7 +23,6 @@ function setup(opts: any = {}) {
   const events: string[] = []
   const conn = createConnection({
     url: opts.url ?? "wss://house.example",
-    getCode: () => opts.code ?? "",
     WebSocketImpl: FakeSocket as any,
     setTimeout: (fn: () => void, ms: number) => { const id = next++; timers.push({ id, at: now + ms, fn }); return id },
     clearTimeout: (id: number) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1) },
@@ -58,16 +57,11 @@ describe("createConnection", () => {
       expect(FakeSocket.all.length).toBe(before + 1)
     }
   })
-  it("stops after 4401", () => {
+  it("keeps reconnecting after any close code, including the old 4401", () => {
     const s = setup()
     s.conn.connect()
     s.last().close(4401)
-    expect(s.timers).toHaveLength(0)
-    s.conn.reconnectNow()
-    expect(FakeSocket.all).toHaveLength(1)
-    s.conn.unblock()
-    s.conn.reconnectNow()
-    expect(FakeSocket.all).toHaveLength(2)
+    expect(s.timers).toHaveLength(1)
   })
   it("ignores a late close from an old socket", () => {
     const s = setup()
@@ -89,14 +83,11 @@ describe("createConnection", () => {
     s.conn.connect()
     expect(FakeSocket.all).toHaveLength(1)
   })
-  it("passes exactly the subprotocols, never the code in the url", () => {
-    const a = setup({ code: "secretcode1" })
-    a.conn.connect()
-    expect(a.last().protocols).toEqual(["opero-access", "secretcode1"])
-    expect(a.last().url).not.toContain("secretcode1")
-    const b = setup()
-    b.conn.connect()
-    expect(b.last().protocols).toBeUndefined()
+  it("opens the socket with no subprotocol", () => {
+    const s = setup()
+    s.conn.connect()
+    expect(s.last().protocols).toBeUndefined()
+    expect(s.last().url).toBe("wss://house.example")
   })
   it("resets back-off only after 5s open", () => {
     const s = setup()
