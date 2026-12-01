@@ -45,6 +45,34 @@ describe("HouseLoop.step", () => {
     expect(scheduled).toEqual([0])
   })
 
+  it("a rescue whose own retry fails asks the person instead of rescuing again", async () => {
+    const events: LoopEvent[] = []
+    const retry = { type: "replace" as const, action: { type: "goto" as const, url: "https://example.com" } }
+    const deps = cloudDeps({
+      schedule: () => undefined,
+      events,
+      executorActions: [{ type: "goto", url: "https://example.com" }],
+      reviews: Array.from({ length: 50 }, () => retry),
+    })
+    deps.computer.goto = async () => {
+      throw new Error("net::ERR_NAME_NOT_RESOLVED")
+    }
+    const loop = new HouseLoop(deps)
+    await loop.acceptMission("open example.com")
+    expect(await loop.step()).toBe("stop")
+    expect(events.filter((e) => e.type === "thinking" && e.text.startsWith("Reviewing")).length).toBeLessThanOrEqual(2)
+    expect(events.some((e) => e.type === "question")).toBe(true)
+  })
+
+  it("step() connects the browser before it reads the page", async () => {
+    const deps = cloudDeps({ schedule: () => undefined, executorActions: [{ type: "goto", url: "https://example.com" }] })
+    const loop = new HouseLoop(deps)
+    await loop.acceptMission("open example.com")
+    deps.computer.calls.length = 0
+    await loop.step()
+    expect(deps.computer.calls[0]).toBe("wake")
+  })
+
   it("step() is a no-op stop when the user is driving", async () => {
     const events: LoopEvent[] = []
     const deps = cloudDeps({ schedule: () => undefined, events })

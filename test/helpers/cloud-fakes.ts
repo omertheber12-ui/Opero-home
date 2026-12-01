@@ -1,5 +1,6 @@
 import type { Browser, BrowserContext, Page } from "playwright-core"
-import { FakeComputer } from "../../src/computer/computer.js"
+import { FakeComputer, type PageSnapshot } from "../../src/computer/computer.js"
+import { BLANK_URL } from "../../src/config.js"
 import type { SessionPort } from "../../src/computer/playwright-computer.js"
 
 /**
@@ -23,6 +24,17 @@ export class CloudFakeComputer extends FakeComputer {
       return
     }
     await super.close()
+  }
+
+  /** Like openChrome: an unwoken call has no page, so the snapshot reads blank. */
+  override async snapshot(): Promise<PageSnapshot> {
+    if (!this.awake) return { id: "unwoken", url: BLANK_URL, text: "", title: "", headings: [], controls: [] }
+    return super.snapshot()
+  }
+
+  override async goto(url: string): Promise<void> {
+    this.connected()
+    await super.goto(url)
   }
 
   override async pointer(x: number, y: number): Promise<void> {

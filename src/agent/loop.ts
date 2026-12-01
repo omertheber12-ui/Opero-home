@@ -164,6 +164,8 @@ export class HouseLoop {
   private badQuotes = 0
   private emptyPageWaits = 0
   private previousAction: AgentAction | null = null
+  /** True while a rescue applies its reviewed action, so that action cannot rescue again. */
+  private rescuing = false
   private previousUrl = ""
   private recent: AgentAction[] = []
   private recentResults: RecentResult[] = []
@@ -843,6 +845,15 @@ export class HouseLoop {
     }
     if (!this.mission || this.driver === "user" || this.mission.status !== "running") return "stop"
 
+    // In the cloud each round runs in a fresh function with a detached browser, so connect
+    // before reading the page. Locally the browser is already awake and this does nothing.
+    // A browser that will not connect stops the mission instead of looping on a blank page.
+    try {
+      await this.deps.computer.wake()
+    } catch (error) {
+      this.block(`${COMPUTER_DID_NOT_WAKE} ${error instanceof Error ? error.message : ""}`.trim())
+      return "stop"
+    }
     const snap = await this.deps.computer.snapshot()
     this.lastSnapshotId = snap.id
     this.lastTitle = snap.title
@@ -1185,6 +1196,10 @@ export class HouseLoop {
   ): Promise<"stop" | "retry"> {
     if (!this.mission) return "stop"
     if (this.driver === "user") return "stop"
+    if (this.rescuing) {
+      this.ask(failure, "verify")
+      return "stop"
+    }
     this.think(THINKING_REVIEWING)
     if (
       !shouldRescue({
@@ -1194,6 +1209,14 @@ export class HouseLoop {
       })
     ) {
       this.ask(failure, "verify")
+      return "stop"
+    }
+    // A rescue can start before round() connects (the budget check), so connect here too.
+    // Locally the browser is already awake and this does nothing.
+    try {
+      await this.deps.computer.wake()
+    } catch (error) {
+      this.block(`${COMPUTER_DID_NOT_WAKE} ${error instanceof Error ? error.message : ""}`.trim())
       return "stop"
     }
     const screenshot = await this.deps.computer.screenshotForModel(this.deps.vault.values())
@@ -1219,13 +1242,15 @@ export class HouseLoop {
     )
     if (reviewed === "stop") return "stop"
     if (reviewed === "retry") return "retry"
-    const stopped = await this.apply(
-      reviewed,
-      pageText,
-      url,
-      [],
-      this.lastSnapshotId,
-    )
+    // The rescue's own action must not start a second rescue: a failing retry (a page that
+    // never opens) would otherwise recurse without end. Ask the person instead.
+    this.rescuing = true
+    let stopped: boolean
+    try {
+      stopped = await this.apply(reviewed, pageText, url, [], this.lastSnapshotId)
+    } finally {
+      this.rescuing = false
+    }
     return stopped ? "stop" : "retry"
   }
 
