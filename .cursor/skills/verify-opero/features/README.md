@@ -5,7 +5,7 @@ This directory is the maintained source for verifying Opero. Read the index, the
 ## Baseline preconditions
 
 - Opero house is already on `http://127.0.0.1:8787` (health + WebSocket) and the page on `http://127.0.0.1:8788`, or this run started both with `npm run dev` and `npm run dev:page` from the repo.
-- Run `node .cursor/skills/verify-opero/bin/drive.mjs doctor` and require a hidden key card, connection `Live` or `מחובר`, and badge `Ready` or `מוכן`. Doctor drives 8788.
+- Run `node .cursor/skills/verify-opero/bin/drive.mjs doctor` and require no `#key-overlay`, connection `Live` or `מחובר`, and badge `Ready` or `מוכן`. Doctor drives 8788.
 - Do not start a second house. Do not kill a process by name. The page process is fine to restart.
 - The house language may be English or Hebrew. Use the visible button name.
 - Prefer `npm run dev:fake` only when a claim does not need a live planner choice. Claims that abort for a new mission need a live planner that can return `start`.
@@ -17,7 +17,13 @@ This directory is the maintained source for verifying Opero. Read the index, the
 - Capture the action and the next state under `.cursor/skills/verify-opero/evidence/`.
 - A missing precondition is recorded on that feature. Do not swap in a different path and call it the same claim.
 
-## This build — Split the house page into `frontend/` package
+## This build — Remove Connect Grok key overlay
+
+Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Remove Connect Grok key overlay". Fake house for cold boot; live house without `XAI_API_KEY` for not-ready silence.
+
+- [Remove Grok key overlay](./remove-grok-key-overlay.md) — no `#key-overlay` on cold boot; Send and Check my insurance stay silent when not ready.
+
+## Prior build — Split the house page into `frontend/` package
 
 Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Split the house page into `frontend/` package". Fake house OK. Reuse 8787 + 8788 when healthy. Doctor and drives use 8788.
 
@@ -51,6 +57,7 @@ Drive the claims in [docs/superpowers/specs/2026-11-23-chat-owns-missions.md](..
 
 ## Features
 
+- [Remove Grok key overlay](./remove-grok-key-overlay.md) covers cold boot without a key card and silent actions when not ready.
 - [Frontend split](./frontend-split.md) is the page package on 8788 talking to the house on 8787.
 - [Plan block room](./plan-block-room.md) keeps Plan tall enough under a long Mission thread.
 - [House shell](./house-shell.md) opens the chat, plan, and Computer.

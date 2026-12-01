@@ -29,6 +29,8 @@ async function save(name, page, extra) {
 
 async function readState(page) {
   return page.evaluate(() => {
+    const overlay = document.querySelector("#key-overlay")
+    const connectTitle = document.querySelector("#key-title")
     const screen = document.querySelector("#screen")
     const steps = document.querySelector("#steps")
     return {
@@ -43,6 +45,9 @@ async function readState(page) {
       idleHidden: document.querySelector("#screen-idle")?.classList.contains("hidden") ?? false,
       screenHidden: Boolean(screen?.hidden),
       screenAlt: screen?.getAttribute("alt") ?? "",
+      keyOverlayPresent: Boolean(overlay),
+      keyHidden: overlay ? overlay.getAttribute("aria-hidden") ?? "" : "absent",
+      connectGrokVisible: Boolean(connectTitle?.offsetParent) || /Connect Grok|חיבור ל-Grok/.test(document.body?.innerText ?? ""),
       thread: document.querySelector("#thread")?.innerText ?? "",
       thinking: document.querySelector("#thinking")?.textContent ?? null,
       placeholder: document.querySelector("#mission")?.getAttribute("placeholder") ?? "",
@@ -83,6 +88,8 @@ function doctorProblems(snap) {
   const problems = []
   if (snap.title !== "Opero") problems.push("heading is not Opero")
   if (snap.conn !== "Live" && snap.conn !== "מחובר") problems.push(`connection is ${snap.conn || "blank"}`)
+  if (snap.keyOverlayPresent) problems.push("key-overlay element is still in the DOM")
+  if (snap.connectGrokVisible) problems.push("Connect Grok card is visible")
   if (snap.badge !== "Ready" && snap.badge !== "מוכן") problems.push(`badge is ${snap.badge || "blank"}`)
   return problems
 }
@@ -221,6 +228,65 @@ async function send(name) {
   }
 }
 
+async function coldBootKeyOverlay() {
+  const session = await openPage()
+  try {
+    await session.page.waitForTimeout(800)
+    const snap = await save("cold-boot-no-key-card", session.page, {
+      sent: session.sent,
+      received: session.received.slice(0, 20),
+    })
+    const problems = []
+    if (snap.keyOverlayPresent) problems.push("key-overlay is in the DOM")
+    if (snap.connectGrokVisible) problems.push("Connect Grok card is visible")
+    console.log(JSON.stringify({ ok: problems.length === 0, problems, ...snap }, null, 2))
+    process.exitCode = problems.length === 0 ? 0 : 2
+  } finally {
+    await session.browser.close()
+  }
+}
+
+async function notReadySilent() {
+  const session = await openPage()
+  try {
+    await session.page.waitForFunction(() => {
+      const badge = document.querySelector("#ready-badge")?.textContent ?? ""
+      return badge === "Not ready" || badge === "לא מוכן"
+    }, null, { timeout: 20000 })
+    const before = await readState(session.page)
+    await session.page.goto(`${pageUrl}#insurance`, { waitUntil: "domcontentloaded" })
+    await session.page.waitForTimeout(400)
+    await session.page.getByRole("button", { name: /Check my insurance|בדיקת הביטוח/ }).click()
+    await session.page.waitForTimeout(600)
+    const afterInsurance = await readState(session.page)
+    await session.page.goto(`${pageUrl}#house`, { waitUntil: "domcontentloaded" })
+    await session.page.waitForTimeout(400)
+    const dockOpen = session.page.locator("#dock-open")
+    if (await dockOpen.isVisible()) await dockOpen.click()
+    const beforeMission = await readState(session.page)
+    const placeholder = beforeMission.placeholder
+    await session.page.getByPlaceholder(placeholder).fill("verify silent send")
+    const sentBefore = session.sent.length
+    await session.page.getByRole("button", { name: /Send|שליחה/ }).click()
+    await session.page.waitForTimeout(800)
+    const afterSend = await save("not-ready-actions-silent", session.page, {
+      sent: session.sent.slice(sentBefore),
+      beforeThread: before.thread,
+      afterInsuranceThread: afterInsurance.thread,
+      badge: before.badge,
+    })
+    const problems = []
+    if (afterSend.keyOverlayPresent || afterSend.connectGrokVisible) problems.push("key card appeared")
+    if (afterSend.thread !== before.thread) problems.push("thread changed after send")
+    if (afterInsurance.thread !== before.thread) problems.push("thread changed after insurance")
+    if (session.sent.length > sentBefore) problems.push("WebSocket mission sent while not ready")
+    console.log(JSON.stringify({ ok: problems.length === 0, problems, afterSend }, null, 2))
+    process.exitCode = problems.length === 0 ? 0 : 2
+  } finally {
+    await session.browser.close()
+  }
+}
+
 async function cleanup() {
   await rm(tmpRoot, { recursive: true, force: true })
   const marker = join(evidenceRoot, "house-shell", "state.json")
@@ -230,10 +296,19 @@ async function cleanup() {
 }
 
 const command = process.argv[2]
-const commands = { doctor, "house-shell": houseShell, handoff, snapshot, send, cleanup }
+const commands = {
+  doctor,
+  "house-shell": houseShell,
+  handoff,
+  snapshot,
+  send,
+  cleanup,
+  "cold-boot-no-key-card": coldBootKeyOverlay,
+  "not-ready-actions-silent": notReadySilent,
+}
 const run = commands[command]
 if (!run) {
-  console.error("usage: drive.mjs doctor|house-shell|handoff|snapshot <name>|send <name> --text <line>|cleanup")
+  console.error("usage: drive.mjs doctor|house-shell|handoff|snapshot <name>|send <name> --text <line>|cold-boot-no-key-card|not-ready-actions-silent|cleanup")
   process.exit(1)
 }
 if (command === "snapshot" || command === "send") {
