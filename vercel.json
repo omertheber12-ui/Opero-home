@@ -3,14 +3,28 @@
   "buildCommand": "",
   "outputDirectory": "frontend",
   "cleanUrls": false,
+  "regions": [
+    "fra1"
+  ],
   "functions": {
-    "api/send.ts": { "maxDuration": 300 },
-    "api/events.ts": { "maxDuration": 10 },
-    "api/health.ts": { "maxDuration": 5 },
+    "api/send.ts": {
+      "maxDuration": 300
+    },
+    "api/events.ts": {
+      "maxDuration": 10
+    },
+    "api/health.ts": {
+      "maxDuration": 5
+    },
     "api/step.ts": {
       "maxDuration": 300,
       "experimentalTriggers": [
-        { "type": "queue/v2beta", "topic": "opero-step", "retryAfterSeconds": 5, "maxDeliveries": 3 }
+        {
+          "type": "queue/v2beta",
+          "topic": "opero-step",
+          "retryAfterSeconds": 5,
+          "maxDeliveries": 3
+        }
       ]
     }
   },
@@ -18,12 +32,20 @@
     {
       "source": "/sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
       ]
     },
     {
       "source": "/manifest.webmanifest",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ]
 }
