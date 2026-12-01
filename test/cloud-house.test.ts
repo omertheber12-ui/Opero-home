@@ -330,6 +330,7 @@ describe("cloud house", () => {
   })
 
   it("a failed wake replies with the error and skips only that input", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     const e = env()
     let wakes = 0
     e.computer.wake = async () => {
@@ -345,9 +346,13 @@ describe("cloud house", () => {
     expect(e.computer.calls).toContain("userPress:Enter")
     const { events } = await e.store.eventsAfter(0)
     expect(events.some((x) => x.event.type === "message" && x.event.text === "no browser today")).toBe(true)
+    const line = JSON.parse(String(spy.mock.calls.find((c) => String(c[0]).includes("house.wake"))?.[0]))
+    expect(line).toMatchObject({ level: "error", where: "house.wake", message: "wake failed", err: "no browser today" })
+    spy.mockRestore()
   })
 
   it("an inbound event that throws is answered and the next event still runs", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     const e = env()
     const setDriver = e.computer.setDriver.bind(e.computer)
     e.computer.setDriver = (driver) => {
@@ -360,6 +365,15 @@ describe("cloud house", () => {
     const { events } = await e.store.eventsAfter(0)
     expect(events.some((x) => x.event.type === "message" && x.event.text === "driver broke")).toBe(true)
     expect(events.map((x) => x.event.type)).toContain("vault")
+    const line = JSON.parse(String(spy.mock.calls.find((c) => String(c[0]).includes("house.inbound"))?.[0]))
+    expect(line).toMatchObject({
+      level: "error",
+      where: "house.inbound",
+      message: "apply failed",
+      err: "driver broke",
+      type: "driver",
+    })
+    spy.mockRestore()
   })
 
   it("a throw before the save leaves the state, detaches, unlocks, and puts the inbox back in order", async () => {
@@ -378,7 +392,11 @@ describe("cloud house", () => {
     failSave = true
     await e.store.pushInbox({ type: "mission", text: "one" })
     await e.store.pushInbox({ type: "steer", text: "two" })
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     await expect(kick(e)).rejects.toThrow("redis down")
+    const runLog = JSON.parse(String(spy.mock.calls.find((c) => String(c[0]).includes("house.run"))?.[0]))
+    expect(runLog).toMatchObject({ level: "error", where: "house.run", message: "house run failed", err: "redis down" })
+    spy.mockRestore()
     expect(await e.store.loadState<CloudState>()).toEqual(before)
     expect(e.computer.calls.at(-1)).toBe("detach")
     expect(await e.store.lock(1_000)).not.toBeNull()

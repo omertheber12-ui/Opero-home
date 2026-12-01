@@ -1,6 +1,7 @@
 import { readSocketFrame } from "../chat/frame.js"
 import { WORK_STATUS_POLL_MS } from "../config.js"
 import { helloEvents } from "../house/hello.js"
+import { logCloud } from "../log/cloud-log.js"
 import { WORK_STATUS_KEY, kick, recoverIfStale, type CloudEnv, type CloudState } from "./house.js"
 
 export type HttpEnv = CloudEnv
@@ -55,7 +56,8 @@ export async function handleSend(env: HttpEnv, request: Request): Promise<Respon
   await env.store.pushInbox(inboxLine(event))
   try {
     await kick(env)
-  } catch {
+  } catch (err) {
+    logCloud({ level: "error", where: "http.kick", message: "kick failed", err })
     // The line is already in the inbox: recoverIfStale (run on every poll) kicks it later.
   }
   return json(202, { ok: true })
@@ -75,7 +77,8 @@ export function lazyRoute(
     let current: HttpEnv
     try {
       current = getEnv()
-    } catch {
+    } catch (err) {
+      logCloud({ level: "error", where: "http.env", message: "env build failed", err })
       return json(503, { error: "not configured" })
     }
     return handler(current, request)
@@ -95,7 +98,8 @@ async function readWorkStatus(env: HttpEnv): Promise<unknown> {
   if (!raw) return null
   try {
     return JSON.parse(raw) ?? null
-  } catch {
+  } catch (err) {
+    logCloud({ level: "error", where: "http.workStatus", message: "work status parse failed", err })
     return null
   }
 }
@@ -114,7 +118,8 @@ export async function handleEvents(env: HttpEnv, request: Request): Promise<Resp
   // Must finish before the response (Vercel freezes the function after it); never fails the poll.
   try {
     await recoverIfStale(env)
-  } catch {
+  } catch (err) {
+    logCloud({ level: "error", where: "http.recover", message: "recover failed", err })
     // Best effort: the next poll tries again.
   }
   const { after, hello: wantsHello } = readQuery(request)

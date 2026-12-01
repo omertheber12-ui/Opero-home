@@ -11,6 +11,7 @@ import type { Computer } from "../computer/computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
 import { GRACE_MS, graceOpen } from "../domain/grace.js"
+import { logCloud } from "../log/cloud-log.js"
 import { createHouseEmit } from "../house/emit.js"
 import { applyInbound, type HouseSettings, type InboundCtx } from "../house/inbound.js"
 import { createConversationStore, type ConversationSnapshot } from "../store/conversation-store.js"
@@ -398,6 +399,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
             try {
               await live.wake()
             } catch (error) {
+              logCloud({ level: "error", where: "house.wake", message: "wake failed", err: error })
               reply({ type: "message", role: "agent", text: errorText(error, "The computer did not wake.") })
               continue
             }
@@ -405,6 +407,14 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
           applied.add(index)
           await applyInbound(ctx, event)
         } catch (error) {
+          const type = (event as { type?: unknown }).type
+          logCloud({
+            level: "error",
+            where: "house.inbound",
+            message: "apply failed",
+            err: error,
+            fields: typeof type === "string" ? { type } : undefined,
+          })
           reply({ type: "message", role: "agent", text: errorText(error, "That message was not handled.") })
         }
       }
@@ -444,6 +454,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     if (flags.graceDelayMs !== null) outgoing.push({ message: { kind: "grace" }, delayMs: flags.graceDelayMs })
     outcome = "saved"
   } catch (error) {
+    logCloud({ level: "error", where: "house.run", message: "house run failed", err: error })
     if (!committed) await requeue().catch(() => undefined)
     throw error
   } finally {
@@ -454,7 +465,8 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     try {
       await vault?.whenIdle()
       if (vaultDir) rmSync(vaultDir, { recursive: true, force: true })
-    } catch {
+    } catch (err) {
+      logCloud({ level: "warn", where: "house.vault", message: "cleanup failed", err })
       // A leftover temp dir is harmless.
     }
   }
