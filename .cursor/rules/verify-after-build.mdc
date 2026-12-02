@@ -9,6 +9,8 @@ Before any completion claim in this chat, follow [verification-before-completion
 
 When a build in this chat is finished — a branch, a pull request, or a spec — hand it to the verification agent before you tell the user the build is done.
 
+The verification agent drives Opero as a phone (390×844). Desktop-looking Cursor tabs are not the check.
+
 - Pass the spec path or the claims, and the branch or pull request.
 - Wait for the verification agent's report.
 - Give that report to the user unchanged.
