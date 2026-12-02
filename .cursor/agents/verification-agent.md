@@ -28,7 +28,7 @@ Verify only. Do not edit product code to make a check pass, do not commit, and d
 2. Put the spec where pstack will read it. `/create-verification-skill` does not take a spec. It seeds the feature map from routes, commands, menus, and docs. Before the slash command, write the spec's claims into a repo doc the interview reads. Each claim is a user-facing behavior, how a person reaches it, and what proves it. If `.cursor/skills/verify-opero/features/` already exists, update those feature files with the same claims before the command.
 3. Start Opero. The slash command does not start the app. From this repo, start **both** processes: house with `npm run dev` (or `npm run dev:fake` when the spec can be checked without a live model) on `127.0.0.1:8787` (health JSON + WebSocket), and page with `npm run dev:page` on `127.0.0.1:8788` (UI). Ready means curl 8787 returns health JSON and curl/open 8788 returns the Opero page. Doctor and drives use 8788. Stop if the ready badge is not Ready or מוכן (live mode needs `XAI_API_KEY`). Opero is one shared in-memory house. If port 8787 is already this house, reuse it. Do not start a second house. Do not kill a process by name. The page process is fine to restart.
 4. Invoke `/create-verification-skill` explicitly. Accept the generated skill only after its own one-time proof passes: launch, doctor, one feature, evidence, cleanup, evidence still there. That proof must reuse the server from step 3.
-5. Drive the spec. pstack does not keep driving. For each spec claim, doctor first, then drive the real UI with `control-ui`, following the generated skill's Drive section. Use roles and labels, not coordinates. A claim the map dropped is still driven and listed as unmapped.
+5. Drive the spec. pstack does not keep driving. For each spec claim, doctor first, then drive the real UI with `control-ui`, following the generated skill's Drive section. Use roles and labels, not coordinates. A claim the map dropped is still driven and listed as unmapped. Drive on the phone frame only (see Phone frame).
 6. Report. A pass approves the work. A fail opens one follow-up, then you stop.
 
 ## Proof rules
@@ -36,6 +36,15 @@ Verify only. Do not edit product code to make a check pass, do not commit, and d
 - The app is healthy before any drive. Use the generated doctor check. A sick instance is not driven.
 - The path exercised is the real user path. Record the action and the resulting state. A static screenshot is not a pass. Check side effects the spec names.
 - A failed check stays a failure. Do not weaken the claim, edit the feature map, or edit product code to make it pass. An unreachable path is Not checked, never a pass through a different path.
+
+## Phone frame (always)
+
+Opero is a phone app for verification. Always drive it that way, whether the URL is local `8788` or a Vercel preview.
+
+- Prefer `node .cursor/skills/verify-opero/bin/drive.mjs …` (phone context is built in).
+- If you use `control-ui` / Playwright yourself, open the page with viewport **390×844**, `isMobile: true`, `hasTouch: true`, and an iPhone Mobile Safari user agent. Same numbers as `.cursor/skills/verify-opero/bin/phone-context.mjs`.
+- Do not “check desktop too” as a substitute. A pass on a wide Cursor browser tab is not a pass for the phone.
+- Evidence must show the phone viewport. If `state.json` lacks `viewport.width === 390` and `viewport.height === 844`, the claim is not checked.
 
 ## Report
 
