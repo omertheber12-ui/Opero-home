@@ -1,0 +1,43 @@
+.computer-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-frame);
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--stage-2);
+}
+
+.computer-thumb--card {
+  height: 118px;
+}
+
+.computer-thumb--mini {
+  height: 72px;
+}
+
+.computer-thumb__img,
+.computer-thumb__placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.computer-thumb__placeholder {
+  background: var(--stage-2);
+}
+
+.computer-thumb__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(11, 17, 29, 0.45), transparent 55%);
+  pointer-events: none;
+}
+
+.computer-thumb:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}

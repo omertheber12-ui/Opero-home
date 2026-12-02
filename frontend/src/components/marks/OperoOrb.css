@@ -1,0 +1,22 @@
+.opero-orb {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: var(--navy);
+  border: 3px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.opero-orb-dot {
+  position: absolute;
+  top: -1px;
+  inset-inline-end: -1px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--mint);
+  border: 2.5px solid #fff;
+}

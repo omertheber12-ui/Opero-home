@@ -1,0 +1,136 @@
+.composer-root {
+  position: relative;
+  width: 100%;
+}
+
+.composer-chips {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 62px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.composer-error {
+  margin-block-end: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--good-text);
+}
+
+.composer-shell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 54px;
+  padding: 0 7px 0 5px;
+  border: none;
+  border-radius: var(--radius-pill);
+}
+
+.composer-shell--dark {
+  color: #fff;
+}
+
+.composer-shell--dark .composer-field {
+  color: #fff;
+}
+
+.composer-shell--dark .composer-field::placeholder {
+  color: var(--stage-text-2);
+}
+
+.composer-attach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.composer-shell--dark .composer-attach {
+  color: var(--stage-text-2);
+}
+
+.composer-attach:focus-visible,
+.composer-action:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.composer-field {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--navy);
+  resize: none;
+  outline: none;
+}
+
+.composer-field:disabled {
+  opacity: 0.6;
+}
+
+.composer-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.composer-action--mic {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.composer-shell--dark .composer-action--mic {
+  color: var(--stage-text-2);
+}
+
+.composer-action--mic.is-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.composer-action--round {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+}
+
+.composer-action--round:hover {
+  background: var(--navy-hover);
+}
+
+.composer-file-input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}

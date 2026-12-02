@@ -1,0 +1,78 @@
+.approval-card {
+  align-self: stretch;
+  border-radius: var(--radius-card-s);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--navy);
+}
+
+.approval-card__title {
+  margin: 0;
+}
+
+.approval-card__detail {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.approval-card__saving {
+  margin: 0;
+  color: var(--good-text);
+}
+
+.approval-card__saving-chip {
+  margin: 0;
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--good-tint);
+  color: var(--good-text);
+}
+
+.approval-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.approval-card__approve {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--navy);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.approval-card__decline {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.approval-card--approved {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--good-text);
+}
+
+.approval-card--approved .approval-card__title {
+  color: var(--navy);
+  flex: 1 1 100%;
+}

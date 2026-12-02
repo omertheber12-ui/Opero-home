@@ -1,0 +1,21 @@
+.agent-message {
+  align-self: flex-start;
+  max-width: 84%;
+  padding: 11px 15px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--navy);
+}
+
+.agent-message--thinking {
+  background: transparent;
+  border: none;
+  padding-inline: 2px;
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.agent-message__dots {
+  margin-inline-start: 2px;
+}

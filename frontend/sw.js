@@ -1,13 +1,7 @@
-const CACHE = "opero-shell-v4"
+const CACHE = "opero-shell-v5"
 const SHELL = [
   "./",
   "./index.html",
-  "./labels.js",
-  "./pointer.js",
-  "./config.mjs",
-  "./connection.mjs",
-  "./http-connection.mjs",
-  "./read-frame.mjs",
   "./manifest.webmanifest",
   "./assets/opero-mark.svg",
   "./assets/opero-wordmark.svg",

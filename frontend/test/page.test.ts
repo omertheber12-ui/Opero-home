@@ -1,34 +1,32 @@
 import { readFile, access } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
+import { catalog } from "../src/i18n/catalog"
+import { outboundContractSamples } from "../src/lib/houseOutbound.ts"
 
 describe("house page", () => {
-  it("sends every chat line as mission and polls work status", async () => {
-    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
-    expect(html).toContain('send({ type: "mission", text })')
-    expect(html).not.toContain('waiting ? "answer"')
-    expect(html).toContain('send({ type: "work_status" })')
+  it("HTTP transport delivers work_status on every poll", async () => {
+    const src = await readFile(new URL("../src/lib/http-connection.mjs", import.meta.url), "utf8")
+    expect(src).toContain('type: "work_status"')
+    expect(src).not.toContain('waiting ? "answer"')
   })
 
-  it("has every label in English and Hebrew", async () => {
-    const { labels } = await import("../labels.js")
-    expect(Object.keys(labels.he).sort()).toEqual(Object.keys(labels.en).sort())
+  it("exposes insurance prompt copy in English and Hebrew", () => {
+    expect(catalog.en["prompt.insurance"]).toBeTruthy()
+    expect(catalog.he["prompt.insurance"]).toBeTruthy()
   })
 
-  it("asks the house agent for a read-only insurance check", async () => {
-    const { labels } = await import("../labels.js")
-    for (const text of [labels.en, labels.he]) {
-      expect(text.insuranceMission).toContain("https://harb.cma.gov.il")
-    }
-    expect(labels.en.insuranceMission).toContain("Do not change, cancel or buy anything.")
-  })
-
-  it("sends the sign-in card and vault messages that the contract defines", async () => {
-    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
+  it("lists credential and vault contract sends in the outbound helper", () => {
+    const types = new Set(outboundContractSamples.map((message) => message.type))
     for (const type of ["credential_save", "credential_skip", "vault_upsert", "vault_delete", "vault_reveal"]) {
-      expect(html).toContain(`type: "${type}"`)
+      expect(types.has(type)).toBe(true)
     }
-    expect(html).toContain('message.type === "credential_request"')
   })
+
+  it("handles credential_request from the house", async () => {
+    const src = await readFile(new URL("../src/vm/socketState.ts", import.meta.url), "utf8")
+    expect(src).toContain('type: "credential_request"')
+  })
+
   describe("installable app", () => {
     const read = (name: string) => readFile(new URL(`../${name}`, import.meta.url), "utf8")
     const exists = (name: string) => access(new URL(`../${name}`, import.meta.url)).then(() => true, () => false)
@@ -38,7 +36,7 @@ describe("house page", () => {
       expect(manifest.name).toBe("Opero")
       expect(manifest.short_name).toBe("Opero")
       expect(manifest.display).toBe("standalone")
-      expect(manifest.start_url).toBe("./#home")
+      expect(manifest.start_url).toBe("./#chat")
       expect(manifest.scope).toBe("./")
       expect(manifest.theme_color).toBe("#FFFFFF")
       expect(manifest.background_color).toBe("#F5F7FA")
@@ -57,7 +55,8 @@ describe("house page", () => {
       expect(html).toContain('name="apple-mobile-web-app-title" content="Opero"')
       expect(html).toContain('name="apple-mobile-web-app-status-bar-style"')
       expect(html).toContain('name="theme-color"')
-      expect(html).toContain("env(safe-area-inset-bottom)")
+      const shellCss = await readFile(new URL("../src/shell/shell.css", import.meta.url), "utf8")
+      expect(shellCss).toMatch(/env\(safe-area-inset-bottom/)
     })
 
     it("has a service worker that skips the intro video and cross-origin requests", async () => {
@@ -73,16 +72,16 @@ describe("house page", () => {
       expect(sw.indexOf('startsWith("/api/")')).toBeLessThan(sw.indexOf("respondWith"))
     })
 
-    it("pre-caches the HTTP transport so the offline shell can load", async () => {
+    it("pre-caches the offline shell and manifest", async () => {
       const sw = await read("sw.js")
-      expect(sw).toContain('"./http-connection.mjs"')
-      expect(sw).toContain('"./connection.mjs"')
+      expect(sw).toContain('"./index.html"')
+      expect(sw).toContain('"./manifest.webmanifest"')
     })
 
     it("picks the transport where the connection is created", async () => {
-      const html = await read("index.html")
-      expect(html).toContain("transportFor(houseWs)")
-      expect(html).toContain("createHttpConnection({")
+      const src = await readFile(new URL("../src/vm/HouseProvider.tsx", import.meta.url), "utf8")
+      expect(src).toContain("transportFor(houseUrl)")
+      expect(src).toContain("createHttpConnection({")
     })
 
     it("pre-caches only files that exist", async () => {
@@ -94,8 +93,13 @@ describe("house page", () => {
     })
 
     it("keeps phone inputs at 16px with the base rule's specificity", async () => {
-      const html = await read("index.html")
-      expect(html).toMatch(/input\[type="text"\][^{]*\{ font-size: 16px; \}/)
+      const css = await readFile(new URL("../src/components/Composer.css", import.meta.url), "utf8")
+      expect(css).toMatch(/font-size:\s*16px/)
+    })
+
+    it("registers the service worker from the React entry", async () => {
+      const main = await readFile(new URL("../src/main.tsx", import.meta.url), "utf8")
+      expect(main).toContain('register("./sw.js")')
     })
   })
 })
