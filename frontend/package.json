@@ -3,10 +3,39 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node server.mjs",
+    "dev": "vite --port 8788 --host 127.0.0.1",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 8788 --host 127.0.0.1",
     "test": "vitest run"
   },
+  "overrides": {
+    "@babel/core": "7.25.9",
+    "@babel/generator": "7.25.9",
+    "@babel/helper-compilation-targets": "7.25.9",
+    "@babel/helper-module-transforms": "7.25.9",
+    "@babel/helpers": "7.25.9",
+    "@babel/parser": "7.25.9",
+    "@babel/template": "7.25.9",
+    "@babel/traverse": "7.25.9",
+    "@babel/types": "7.25.9",
+    "@babel/helper-module-imports": "7.25.9",
+    "@babel/helper-validator-identifier": "7.25.9",
+    "@babel/code-frame": "7.25.9",
+    "@babel/helper-string-parser": "7.25.9"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
   "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "4.3.4",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^5.4.11",
     "vitest": "^3.2.4"
   }
 }

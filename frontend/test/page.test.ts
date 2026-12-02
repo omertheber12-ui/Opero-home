@@ -3,19 +3,19 @@ import { describe, expect, it } from "vitest"
 
 describe("house page", () => {
   it("sends every chat line as mission and polls work status", async () => {
-    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
+    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
     expect(html).toContain('send({ type: "mission", text })')
     expect(html).not.toContain('waiting ? "answer"')
     expect(html).toContain('send({ type: "work_status" })')
   })
 
   it("has every label in English and Hebrew", async () => {
-    const { labels } = await import("../labels.js")
+    const { labels } = await import("../legacy/labels.js")
     expect(Object.keys(labels.he).sort()).toEqual(Object.keys(labels.en).sort())
   })
 
   it("asks the house agent for a read-only insurance check", async () => {
-    const { labels } = await import("../labels.js")
+    const { labels } = await import("../legacy/labels.js")
     for (const text of [labels.en, labels.he]) {
       expect(text.insuranceMission).toContain("https://harb.cma.gov.il")
     }
@@ -23,7 +23,7 @@ describe("house page", () => {
   })
 
   it("sends the sign-in card and vault messages that the contract defines", async () => {
-    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
+    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
     for (const type of ["credential_save", "credential_skip", "vault_upsert", "vault_delete", "vault_reveal"]) {
       expect(html).toContain(`type: "${type}"`)
     }
@@ -48,7 +48,7 @@ describe("house page", () => {
     })
 
     it("declares the manifest, apple tags and safe-area viewport in the head", async () => {
-      const html = await read("index.html")
+      const html = await read("legacy/index.html")
       expect(html).toContain("viewport-fit=cover")
       expect(html).toContain('<link rel="manifest" href="./manifest.webmanifest"')
       expect(html).toContain('rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png"')
@@ -80,7 +80,7 @@ describe("house page", () => {
     })
 
     it("picks the transport where the connection is created", async () => {
-      const html = await read("index.html")
+      const html = await read("legacy/index.html")
       expect(html).toContain("transportFor(houseWs)")
       expect(html).toContain("createHttpConnection({")
     })
@@ -94,7 +94,7 @@ describe("house page", () => {
     })
 
     it("keeps phone inputs at 16px with the base rule's specificity", async () => {
-      const html = await read("index.html")
+      const html = await read("legacy/index.html")
       expect(html).toMatch(/input\[type="text"\][^{]*\{ font-size: 16px; \}/)
     })
   })

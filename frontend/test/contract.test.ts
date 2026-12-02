@@ -13,7 +13,7 @@ describe("page socket contract", () => {
   })
 
   it("sends only contract types with contract shapes", async () => {
-    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
+    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
     expect(html).toContain('import { readFrame } from "./read-frame.mjs"')
     expect(html).not.toContain("JSON.parse(event.data)")
     const calls = flatCalls(html)

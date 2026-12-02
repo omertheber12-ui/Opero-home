@@ -2,7 +2,7 @@ const CACHE = "opero-shell-v4"
 const SHELL = [
   "./",
   "./index.html",
-  "./labels.js",
+  "./legacy/labels.js",
   "./pointer.js",
   "./config.mjs",
   "./connection.mjs",

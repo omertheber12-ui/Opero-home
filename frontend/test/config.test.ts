@@ -41,7 +41,7 @@ describe("resolveHouse", () => {
 
 describe("no access code in the page", () => {
   it("has no code field, no stored code and no Authorization header", async () => {
-    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
+    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
     for (const gone of ["access-input", "access-connect", "accessWrong", "getCode", "4401", "authorization", "Bearer", "opero-access"]) {
       expect(html).not.toContain(gone)
     }
@@ -58,9 +58,9 @@ describe("no access code in the page", () => {
     }
   })
   it("keeps the no-house notice with the demo link in both languages", async () => {
-    const html = await readFile(new URL("../index.html", import.meta.url), "utf8")
+    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
     expect(html).toContain('href="?demo=insurance#insurance"')
-    const { labels } = await import("../labels.js")
+    const { labels } = await import("../legacy/labels.js")
     for (const t of [labels.en, labels.he]) {
       for (const k of ["noHouseTitle", "noHouseBody", "noHouseDemo"]) expect(t[k]).toBeTruthy()
       for (const k of Object.keys(t)) expect(k.startsWith("access")).toBe(false)
