@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-/** Load KEY=VALUE pairs from a .env file into process.env when the key is unset. */
+/** Load KEY=VALUE pairs from `.env.local` into process.env when the key is unset. */
 export async function loadEnvFile(cwd = process.cwd()): Promise<void> {
-  const path = join(cwd, ".env")
+  const path = join(cwd, ".env.local")
   let raw: string
   try {
     raw = await readFile(path, "utf8")

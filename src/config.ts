@@ -69,7 +69,7 @@ export const UNREAD_ACTION = "I could not read the next action."
 export const MISSING_GROK_KEY = "Set XAI_API_KEY in the environment to run live missions."
 export const MISSING_GROK_KEY_SHORT = "Set XAI_API_KEY in the environment first."
 export const MISSING_GROK_KEY_ASK = "Set XAI_API_KEY in the environment first."
-export const MISSING_BROWSERBASE_KEY = "Add BROWSERBASE_API_KEY to .env. Live mode uses Browserbase Chrome."
+export const MISSING_BROWSERBASE_KEY = "Add BROWSERBASE_API_KEY to .env.local. Live mode uses Browserbase Chrome."
 
 export const COMMIT_QUESTION = "This step submits, deletes, sends, or changes an account. Should I continue?"
 export const PAUSE_QUESTION = "This step is paused. Tell me when to continue."

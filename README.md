@@ -19,7 +19,7 @@ Open [http://127.0.0.1:8788](http://127.0.0.1:8788). The house socket and health
 
 Live mode needs `XAI_API_KEY` in the environment (or an existing `data/xai.key` on this machine).
 
-Optional: copy `.env.example` to `.env` and set `XAI_API_KEY` and `BROWSERBASE_API_KEY`.
+Optional: create a gitignored `.env.local` with `XAI_API_KEY` and `BROWSERBASE_API_KEY` (and optionally `BROWSERBASE_PROJECT_ID`).
 
 ### Demo without Grok or Chrome
 
@@ -57,4 +57,4 @@ Runs the house suite, then the frontend suite (`npm test --prefix frontend`).
 - The finish gate posts only page-grounded lines to chat. A paraphrased `done` is recovered from the page or nudged to click/scroll/copy — not accepted as a summary.
 - Open **Vault** in the header to save a detail by the case it fits. The value is never shown in chat or sent to the model.
 - If a site asks for a person (Google, Cloudflare, or a security verification page), Opero pauses and sends the Browserbase live view. Finish the check there, or take control of the Computer picture, then press I'm done.
-- Secrets under `data/` and `.env` stay local and are gitignored.
+- Secrets under `data/` and `.env.local` stay local and are gitignored.
