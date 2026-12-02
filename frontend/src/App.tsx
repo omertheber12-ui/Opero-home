@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react"
+import ComposerDemo from "./dev/ComposerDemo"
 import DockDemo from "./dev/DockDemo"
 import StyleGuide from "./dev/StyleGuide"
 import { I18nProvider } from "./i18n/I18nProvider"
@@ -43,6 +44,16 @@ export default function App() {
     return (
       <I18nProvider>
         <StyleGuide />
+      </I18nProvider>
+    )
+  }
+
+  if (hash === "#dev/composer") {
+    return (
+      <I18nProvider>
+        <AppShell>
+          <ComposerDemo />
+        </AppShell>
       </I18nProvider>
     )
   }

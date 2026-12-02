@@ -1,0 +1,41 @@
+.voice-recorder {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: 16px;
+  color: var(--navy);
+}
+
+.voice-recorder__label {
+  flex-shrink: 0;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.voice-recorder__bars {
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  gap: 2px;
+  height: 22px;
+  min-width: 0;
+}
+
+.voice-recorder__bar {
+  flex: 1;
+  max-width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--mint);
+  transform: scaleY(0.35);
+}
+
+.voice-recorder__timer {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--text-3);
+}
