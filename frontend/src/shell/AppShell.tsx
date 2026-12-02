@@ -15,6 +15,8 @@ import Computer from "../screens/Computer"
 import { setComputerOverlayOpen } from "./computerOverlay"
 import { useComputerOverlay } from "./useComputerOverlay"
 import { useHouseComputerHandlers } from "../vm/houseShell.tsx"
+import { useChatVM } from "../vm/useChatVM.ts"
+import VerifySurface from "./VerifySurface"
 import "./shell.css"
 
 type AppShellProps = {
@@ -27,6 +29,7 @@ export default function AppShell({ children }: AppShellProps) {
   const computerOpen = useComputerOverlay()
   const { orbPending } = usePending(route === "home")
   const computerHandlers = useHouseComputerHandlers()
+  const chat = useChatVM()
   const keyboard = useSyncExternalStore(
     subscribeChatKeyboard,
     getChatKeyboardState,
@@ -36,6 +39,7 @@ export default function AppShell({ children }: AppShellProps) {
     !dockVisible(route, computerOpen) ||
     (route === "chat" && keyboard.open)
   const watchLabel = locale === "he" ? "צפייה במסך מלא" : "Watch full screen"
+  const missionText = chat.mission?.title ?? "—"
 
   return (
     <div className="app-shell-backdrop">
@@ -46,6 +50,10 @@ export default function AppShell({ children }: AppShellProps) {
         >
           {children}
         </div>
+        <VerifySurface
+          missionText={missionText}
+          thinking={chat.thinking ? "…" : null}
+        />
         <button
           type="button"
           id="watch-open"

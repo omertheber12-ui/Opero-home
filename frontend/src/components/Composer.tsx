@@ -268,7 +268,8 @@ export default function Composer({
             aria-label={t("a11y.send")}
             disabled={sending}
           >
-            <Icon name="send" size={18} />
+            <span className="sr-only">{t("a11y.send")}</span>
+            <Icon name="send" size={18} aria-hidden />
           </button>
         ) : null}
         {control === "mic" ? (
