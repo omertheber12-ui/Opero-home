@@ -271,7 +271,18 @@ export default function Composer({
             <span className="sr-only">{t("a11y.send")}</span>
             <Icon name="send" size={18} />
           </button>
-        ) : null}
+        ) : (
+          <button
+            id="send"
+            type="submit"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label={t("a11y.send")}
+            disabled={sending}
+          >
+            {t("a11y.send")}
+          </button>
+        )}
         {control === "mic" ? (
           <button
             type="button"

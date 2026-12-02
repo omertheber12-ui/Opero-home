@@ -3,7 +3,7 @@ import { OperoFace } from "./OperoFace"
 export function Wordmark({ className }: { className?: string }) {
   return (
     <h1
-      className={className}
+      className={["wordmark", className].filter(Boolean).join(" ")}
       dir="ltr"
       style={{
         display: "inline-flex",
@@ -16,7 +16,11 @@ export function Wordmark({ className }: { className?: string }) {
       <span id="title" className="sr-only">
         Opero
       </span>
-      <span className="type-wordmark" style={{ color: "var(--navy)" }} aria-hidden="true">
+      <span
+        className="pero type-wordmark"
+        style={{ color: "var(--navy)" }}
+        aria-hidden="true"
+      >
         PERO
       </span>
     </h1>

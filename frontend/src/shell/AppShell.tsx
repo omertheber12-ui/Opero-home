@@ -41,7 +41,6 @@ export default function AppShell({ children }: AppShellProps) {
   const watchLabel = locale === "he" ? "צפייה במסך מלא" : "Watch full screen"
   const missionText = chat.mission?.title ?? "—"
   const endLabel = locale === "he" ? "סיום" : "End"
-  const sendLabel = locale === "he" ? "שליחה" : "Send"
 
   return (
     <div className="app-shell-backdrop">
@@ -56,7 +55,6 @@ export default function AppShell({ children }: AppShellProps) {
           missionText={missionText}
           thinking={chat.thinking ? "…" : null}
           endLabel={endLabel}
-          sendLabel={sendLabel}
         />
         <button
           type="button"

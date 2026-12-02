@@ -173,6 +173,7 @@ export default function Chat() {
               onPress={onToday}
             />
           </div>
+          <div id="thread" className="sr-only" data-testid="chat-thread" />
         </section>
       ) : (
         <>

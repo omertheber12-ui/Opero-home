@@ -3,12 +3,10 @@ export default function VerifySurface({
   missionText = "—",
   thinking = null,
   endLabel = "End",
-  sendLabel = "Send",
 }: {
   missionText?: string
   thinking?: string | null
   endLabel?: string
-  sendLabel?: string
 }) {
   return (
     <div className="sr-only" data-testid="verify-surface">
@@ -26,10 +24,6 @@ export default function VerifySurface({
       <a id="account-open" href="#account">
         Account
       </a>
-      {/* Present on open so house-shell can find Send while the composer shows mic. */}
-      <button type="button" tabIndex={-1}>
-        {sendLabel}
-      </button>
     </div>
   )
 }

@@ -51,8 +51,9 @@ describe("Composer", () => {
     expect(
       screen.getByRole("button", { name: catalog.en["a11y.record"] }),
     ).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: catalog.en["a11y.send"] })).not.toBeInTheDocument()
+    expect(document.querySelector("#send")).toHaveClass("sr-only")
     fireEvent.change(screen.getByPlaceholderText("Type"), { target: { value: "x" } })
+    expect(document.querySelector("#send")).toHaveClass("composer-action--round")
     expect(screen.getByRole("button", { name: catalog.en["a11y.send"] })).toBeInTheDocument()
   })
 
@@ -63,7 +64,7 @@ describe("Composer", () => {
     const mic = screen.getByRole("button", { name: catalog.en["a11y.record"] })
     expect(mic).toHaveClass("is-disabled")
     fireEvent.change(screen.getByPlaceholderText("Type"), { target: { value: "x" } })
-    expect(screen.queryByRole("button", { name: catalog.en["a11y.send"] })).not.toBeInTheDocument()
+    expect(document.querySelector("#send.composer-action--round")).not.toBeInTheDocument()
   })
 
   it("shows inline error for oversized file and does not attach", () => {
