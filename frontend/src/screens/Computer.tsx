@@ -50,6 +50,8 @@ export default function Computer({
   const [spinning, setSpinning] = useState(false)
   const pauseLabel = locale === "he" ? "השהיית הסוכן" : "Pause agent"
   const resumeLabel = locale === "he" ? "המשך הסוכן" : "Resume agent"
+  const computerLabel =
+    locale === "he" ? "המחשב של הסוכן" : "Agent’s computer"
   const driverHint = userDriving
     ? locale === "he"
       ? "אתם נוהגים"
@@ -184,7 +186,7 @@ export default function Computer({
         id="full"
         role="dialog"
         aria-modal="true"
-        aria-label={t("a11y.computer")}
+        aria-label={computerLabel}
         className="computer computer--empty"
         data-testid="computer-overlay"
         ref={dialogRef}
@@ -203,7 +205,7 @@ export default function Computer({
       id="full"
       role="dialog"
       aria-modal="true"
-      aria-label={t("a11y.computer")}
+      aria-label={computerLabel}
       className="computer"
       data-testid="computer-overlay"
       ref={dialogRef}

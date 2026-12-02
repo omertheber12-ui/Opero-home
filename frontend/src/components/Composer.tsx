@@ -269,7 +269,7 @@ export default function Composer({
             disabled={sending}
           >
             <span className="sr-only">{t("a11y.send")}</span>
-            <Icon name="send" size={18} aria-hidden />
+            <Icon name="send" size={18} />
           </button>
         ) : null}
         {control === "mic" ? (

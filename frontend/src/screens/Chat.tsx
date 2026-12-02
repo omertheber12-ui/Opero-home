@@ -55,7 +55,13 @@ export default function Chat() {
   const live = chat.connection === "live"
   const connText =
     locale === "he" ? (live ? "מחובר" : "לא מחובר") : live ? "Live" : "Offline"
-  const readyBadge = locale === "he" ? "מוכן" : "Ready"
+  const readyBadge = live
+    ? locale === "he"
+      ? "מוכן"
+      : "Ready"
+    : locale === "he"
+      ? "לא מוכן"
+      : "Not ready"
 
   const mission = chat.mission
   const showStrip =
