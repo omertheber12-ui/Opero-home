@@ -39,7 +39,7 @@ export const HOME_FIXTURE_JSON = {
       { time: "10:12", text: "Started comparing three quotes" },
     ],
     next: { title: "Electricity bill check", when: "Thu 09:00" },
-  },
+  } satisfies HomeVM,
   variants: [
     "no pending",
     "3 pending",
@@ -48,8 +48,8 @@ export const HOME_FIXTURE_JSON = {
     "empty today",
     "long title (80 chars)",
     "Hebrew",
-  ],
-} as const
+  ] as const,
+}
 
 export const homeFixture: HomeVM = structuredClone(HOME_FIXTURE_JSON.home)
 

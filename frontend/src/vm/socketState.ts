@@ -137,13 +137,15 @@ export function reduceSocketMessage(
         missionStatus: String(raw.status ?? ""),
         question: raw.status === "waiting_on_user" ? state.question : null,
       }
-    case "plan":
+    case "plan": {
       if (!raw.mission || typeof raw.mission !== "object") return state
+      const plan = raw.mission as PlanMission
       return {
         ...state,
-        plan: raw.mission as PlanMission,
-        missionStatus: raw.mission.status ?? state.missionStatus,
+        plan,
+        missionStatus: plan.status ?? state.missionStatus,
       }
+    }
     case "screen":
       return {
         ...state,
