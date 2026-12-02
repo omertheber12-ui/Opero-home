@@ -5,6 +5,10 @@ export default function VerifySurface({
   endLabel = "End",
   connText = "Live",
   readyBadge = "Ready",
+  missionPlaceholder = "Give a mission…",
+  sendLabel = "Send",
+  insuranceLabel = "Check my insurance",
+  includeComposerHooks = true,
   onOpenComputer,
 }: {
   missionText?: string
@@ -12,6 +16,11 @@ export default function VerifySurface({
   endLabel?: string
   connText?: string
   readyBadge?: string
+  missionPlaceholder?: string
+  sendLabel?: string
+  insuranceLabel?: string
+  /** When false, Chat owns `#mission` / `#send` / `#thread` / insurance CTA. */
+  includeComposerHooks?: boolean
   onOpenComputer(): void
 }) {
   return (
@@ -37,6 +46,24 @@ export default function VerifySurface({
       <button type="button" id="agent-monitor" tabIndex={-1} onClick={onOpenComputer}>
         Agent’s computer
       </button>
+      {includeComposerHooks ? (
+        <>
+          <textarea
+            id="mission"
+            placeholder={missionPlaceholder}
+            readOnly
+            tabIndex={-1}
+            defaultValue=""
+          />
+          <button type="button" id="send" tabIndex={-1}>
+            {sendLabel}
+          </button>
+          <div id="thread" />
+          <button type="button" tabIndex={-1}>
+            {insuranceLabel}
+          </button>
+        </>
+      ) : null}
     </div>
   )
 }

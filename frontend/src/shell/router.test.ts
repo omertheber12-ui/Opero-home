@@ -36,9 +36,17 @@ describe("ensureCanonicalHash", () => {
     vi.unstubAllGlobals()
   })
 
-  it("replaces legacy and empty hashes with #home", () => {
+  it("replaces legacy hashes with #chat", () => {
     const replace = vi.fn()
     vi.stubGlobal("location", { hash: "#house", replace })
+
+    expect(ensureCanonicalHash()).toBe("chat")
+    expect(replace).toHaveBeenCalledWith("#chat")
+  })
+
+  it("replaces empty hashes with #home", () => {
+    const replace = vi.fn()
+    vi.stubGlobal("location", { hash: "", replace })
 
     expect(ensureCanonicalHash()).toBe("home")
     expect(replace).toHaveBeenCalledWith("#home")

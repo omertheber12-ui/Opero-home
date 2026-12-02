@@ -311,33 +311,29 @@ export default function Computer({
           {driverHint}
         </p>
 
-        {!signin && !state.planOpen ? (
-          <>
-            <button
-              type="button"
-              id="take"
-              className={`computer__handover lgn${idleFade ? " lgnx" : ""}${glassExtra}`}
-              data-testid="computer-take-over"
-              onClick={onTakeOverPress}
-              disabled={signin}
-              hidden={userDriving}
-            >
-              <Icon name="hand" size={18} aria-hidden />
-              {pauseLabel}
-            </button>
-            <button
-              type="button"
-              id="hand"
-              className={`computer__handover lgn${glassExtra}`}
-              data-testid="computer-give-back"
-              onClick={onGiveBackPress}
-              hidden={!userDriving}
-            >
-              <Icon name="hand" size={18} aria-hidden />
-              {resumeLabel}
-            </button>
-          </>
-        ) : null}
+        <button
+          type="button"
+          id="take"
+          className={`computer__handover lgn${idleFade ? " lgnx" : ""}${glassExtra}`}
+          data-testid="computer-take-over"
+          onClick={onTakeOverPress}
+          disabled={signin}
+          hidden={userDriving || signin || state.planOpen}
+        >
+          <Icon name="hand" size={18} aria-hidden />
+          {pauseLabel}
+        </button>
+        <button
+          type="button"
+          id="hand"
+          className={`computer__handover lgn${glassExtra}`}
+          data-testid="computer-give-back"
+          onClick={onGiveBackPress}
+          hidden={!userDriving || signin || state.planOpen}
+        >
+          <Icon name="hand" size={18} aria-hidden />
+          {resumeLabel}
+        </button>
       </div>
 
       <PlanSheet

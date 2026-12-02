@@ -34,7 +34,11 @@ export function parseHash(hash: string): HashRoute {
 /** Rewrite legacy or unknown hashes; leaves `#intro` and other valid routes intact. */
 export function ensureCanonicalHash(): HashRoute {
   const segment = hashSegment(window.location.hash)
-  if (LEGACY_ROUTES.has(segment) || segment === "" || !VALID_SET.has(segment)) {
+  if (LEGACY_ROUTES.has(segment)) {
+    window.location.replace("#chat")
+    return "chat"
+  }
+  if (segment === "" || !VALID_SET.has(segment)) {
     window.location.replace("#home")
     return "home"
   }

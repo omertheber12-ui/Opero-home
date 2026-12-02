@@ -54,6 +54,9 @@ export default function AppShell({ children }: AppShellProps) {
     : locale === "he"
       ? "לא מוכן"
       : "Not ready"
+  const missionPlaceholder = locale === "he" ? "תנו משימה…" : "Give a mission…"
+  const sendLabel = locale === "he" ? "שליחה" : "Send"
+  const insuranceLabel = locale === "he" ? "בדיקת הביטוח" : "Check my insurance"
 
   return (
     <div className="app-shell-backdrop">
@@ -70,6 +73,10 @@ export default function AppShell({ children }: AppShellProps) {
           endLabel={endLabel}
           connText={connText}
           readyBadge={readyBadge}
+          missionPlaceholder={missionPlaceholder}
+          sendLabel={sendLabel}
+          insuranceLabel={insuranceLabel}
+          includeComposerHooks={route !== "chat"}
           onOpenComputer={() => setComputerOverlayOpen(true)}
         />
         <button

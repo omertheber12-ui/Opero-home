@@ -245,21 +245,21 @@ export default function Composer({
             elapsedMs={elapsedMs}
             reducedMotion={reducedMotion}
           />
-        ) : (
-          <textarea
-            id="mission"
-            className="composer-field"
-            rows={1}
-            placeholder={placeholder}
-            value={text}
-            disabled={disabled || sending}
-            onChange={(e) => {
-              setText(e.target.value)
-              setInlineError(null)
-            }}
-            onKeyDown={handleKeyDown}
-          />
-        )}
+        ) : null}
+        <textarea
+          id="mission"
+          className="composer-field"
+          rows={1}
+          placeholder={placeholder}
+          value={text}
+          disabled={disabled || sending}
+          hidden={recording}
+          onChange={(e) => {
+            setText(e.target.value)
+            setInlineError(null)
+          }}
+          onKeyDown={handleKeyDown}
+        />
         {control === "send" ? (
           <button
             id="send"

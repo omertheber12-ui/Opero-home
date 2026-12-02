@@ -86,7 +86,7 @@ describe("Computer overlay §4.4 / §9.2", () => {
     renderComputer(computerFixtureVariants.signin)
     expect(document.getElementById("screen")).toHaveAttribute("hidden")
     expect(screen.getByTestId("computer-signin")).toBeInTheDocument()
-    expect(screen.queryByTestId("computer-take-over")).not.toBeInTheDocument()
+    expect(screen.getByTestId("computer-take-over")).toHaveAttribute("hidden")
   })
 
   it("exposes #take Pause agent and #hand Resume agent", () => {
