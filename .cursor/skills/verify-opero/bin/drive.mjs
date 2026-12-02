@@ -3,6 +3,7 @@ import { mkdir, writeFile, rm, readFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { OPERO_PHONE_CONTEXT, OPERO_PHONE_LABEL } from "./phone-context.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const evidenceRoot = join(root, "evidence")
@@ -22,7 +23,13 @@ async function save(name, page, extra) {
   await writeFile(join(dir, "aria.txt"), aria)
   await page.screenshot({ path: join(dir, "page.png"), fullPage: true })
   const snap = await readState(page)
-  const body = { ...snap, ...extra }
+  const size = page.viewportSize()
+  const body = {
+    ...snap,
+    ...extra,
+    phoneLabel: OPERO_PHONE_LABEL,
+    viewport: size ? { width: size.width, height: size.height } : null,
+  }
   await writeFile(join(dir, "state.json"), JSON.stringify(body, null, 2))
   return body
 }
@@ -61,7 +68,7 @@ async function readState(page) {
 
 async function openPage() {
   const browser = await chromium.launch({ headless: true })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  const page = await browser.newPage({ ...OPERO_PHONE_CONTEXT })
   const sent = []
   const received = []
   page.on("websocket", (ws) => {
@@ -75,7 +82,15 @@ async function openPage() {
       received.push(text.length > 1500 ? `${text.slice(0, 1500)}…` : text)
     })
   })
+  const base = pageUrl.split("#")[0]
   await page.goto(pageUrl, { waitUntil: "domcontentloaded" })
+  if (!(await page.locator("#view-intro").isHidden())) {
+    await page.locator("#intro-skip").click()
+    await page.waitForURL(/#/, { timeout: 5000 }).catch(() => undefined)
+  }
+  if (!(await page.getByRole("heading", { name: "Opero", level: 1 }).isVisible().catch(() => false))) {
+    await page.goto(`${base}#home`, { waitUntil: "domcontentloaded" })
+  }
   await page.getByRole("heading", { name: "Opero", level: 1 }).waitFor({ timeout: 10000 })
   await page.waitForFunction(() => {
     const text = document.querySelector("#conn-text")?.textContent ?? ""
@@ -91,6 +106,12 @@ function doctorProblems(snap) {
   if (snap.keyOverlayPresent) problems.push("key-overlay element is still in the DOM")
   if (snap.connectGrokVisible) problems.push("Connect Grok card is visible")
   if (snap.badge !== "Ready" && snap.badge !== "מוכן") problems.push(`badge is ${snap.badge || "blank"}`)
+  if (!snap.viewport || snap.viewport.width !== 390 || snap.viewport.height !== 844) {
+    problems.push(`viewport is not phone 390×844 (got ${JSON.stringify(snap.viewport)})`)
+  }
+  if (snap.phoneLabel !== OPERO_PHONE_LABEL) {
+    problems.push(`phoneLabel is ${snap.phoneLabel || "blank"}`)
+  }
   return problems
 }
 
