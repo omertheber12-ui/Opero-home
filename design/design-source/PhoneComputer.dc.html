@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent’s computer · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffffff}
+</style>
+</helmet>
+<div role="dialog" aria-modal="true" aria-label="Insurance agent’s computer" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0B111D; color: #ffffff; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; display: flex; flex-direction: column; box-sizing: border-box; padding: 47px 16px 34px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 56px">
+<a href="PhoneChat.dc.html" aria-label="Close" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 22px; background: rgba(255,255,255,.1); color: #ffffff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6 6 18"></path></svg></a>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700">Agent’s computer<span style="display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; background: rgba(9,200,184,.16); color: #5CE1D4; font-size: 11px; font-weight: 700; letter-spacing: .06em"><span style="width: 6px; height: 6px; border-radius: 3px; background: #09C8B8"></span>{{ live }}</span></span>
+<button onClick="{{ togglePause }}" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ pauseLabel }}</button>
+</div>
+
+<div style="margin-top: 12px; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: #ffffff; color: #293754">
+<div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; background: #EEF1F5"><span style="display: flex; gap: 4px"><span style="width: 7px; height: 7px; border-radius: 4px; background: #C9D0DB"></span><span style="width: 7px; height: 7px; border-radius: 4px; background: #C9D0DB"></span><span style="width: 7px; height: 7px; border-radius: 4px; background: #C9D0DB"></span></span><span style="flex-grow: 1; height: 20px; display: flex; align-items: center; padding: 0 8px; border-radius: 10px; background: #ffffff; font-size: 11px; color: #4A5672">Insurer A · car insurance quote</span></div>
+<div style="position: relative; height: 230px; padding: 14px 16px; display: flex; flex-direction: column; gap: 7px">
+<span style="font-size: 14px; font-weight: 700">Your quote</span>
+<span style="display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 7px; border: 1.5px solid #09C8B8; background: #EAF9F7; font-size: 11px; font-weight: 600">Deductible<span>₪1,800</span></span>
+<span style="display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 7px; border: 1px solid #E3E7EE; font-size: 11px">Third-party liability<span>Included</span></span>
+<span style="display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 7px; border: 1px solid #E3E7EE; font-size: 11px">Windshield &amp; towing<span>Included</span></span>
+<span style="display: flex; justify-content: space-between; padding: 9px 10px; border-radius: 7px; background: #F5F7FA; font-size: 12px; font-weight: 700">Total per year<span>₪2,840</span></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="position: absolute; top: 58px; right: 64px"><path d="M4 2l15 9-6.5 1.5L9 19z" fill="#0B111D" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+</div>
+</div>
+<p style="margin: 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600"><span style="width: 8px; height: 8px; flex-shrink: 0; border-radius: 4px; background: #09C8B8"></span>{{ nowLine }}</p>
+<p style="margin: 4px 0 0; font-size: 13px; color: #AAB4C8">Pinch to zoom. Turn your phone sideways for a bigger view.</p>
+
+<h2 style="margin: 24px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #AAB4C8">Steps</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<li style="display: flex; align-items: center; gap: 12px; min-height: 40px; font-size: 15px; color: #AAB4C8"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#09C8B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Opened the quote from Insurer A</li>
+<li style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; margin: 0 -10px; border-radius: 10px; background: rgba(255,255,255,.07); font-size: 15px; font-weight: 600"><span style="display: flex; width: 18px; justify-content: center"><span style="width: 9px; height: 9px; border-radius: 5px; background: #09C8B8"></span></span>Checking coverage matches yours</li>
+<li style="display: flex; align-items: center; gap: 12px; min-height: 40px; font-size: 15px; color: #8A94A8"><span style="display: flex; width: 18px; justify-content: center"><span style="width: 9px; height: 9px; border-radius: 5px; border: 1.5px solid #5E6A82"></span></span>Re-check Insurers B and C</li>
+<li style="display: flex; align-items: center; gap: 12px; min-height: 40px; font-size: 15px; color: #8A94A8"><span style="display: flex; width: 18px; justify-content: center"><span style="width: 9px; height: 9px; border-radius: 5px; border: 1.5px solid #5E6A82"></span></span>Update what I found</li>
+</ol>
+
+<div style="flex-grow: 1"></div>
+<p style="margin: 0; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; line-height: 1.5; color: #AAB4C8">The agent never pays, signs or cancels anything without your OK.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { paused: false }; }
+  renderVals() {
+    const p = this.state.paused;
+    return {
+      live: p ? 'PAUSED' : 'LIVE',
+      pauseLabel: p ? 'Resume' : 'Pause',
+      nowLine: p ? 'Paused by you' : 'Checking the deductible matches yours',
+      togglePause: () => this.setState({ paused: !p })
+    };
+  }
+}
+</script>
+</body>
+</html>

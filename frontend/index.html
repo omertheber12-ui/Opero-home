@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#F5F7FA" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,24 +11,32 @@
     <meta name="apple-mobile-web-app-title" content="Opero" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Opero Home</title>
+    <link rel="icon" href="./assets/icons/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="./assets/opero-mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet" />
     <style>
       :root {
         color-scheme: light;
         --navy: #293754;
         --navy-hover: #1a2440;
-        --teal: #09c8b8;
-        --teal-light: #5ce1d4;
-        --teal-tint: #eaf9f7;
-        --teal-dark: #0b6b63;
+        --mint: #09c8b8;
+        --mint-light: #5ce1d4;
+        --mint-tint: #eaf9f7;
+        --good-text: #0b6b63;
+        --teal: var(--mint);
+        --teal-light: var(--mint-light);
+        --teal-tint: var(--mint-tint);
+        --teal-dark: var(--good-text);
         --teal-check: #0a8f84;
         --amber-tint: #fff1de;
         --amber-text: #8a4b00;
-        --red-tint: #fdecec;
-        --red-text: #a02424;
+        --danger: #b3261e;
+        --danger-tint: #fce8e6;
+        --danger-text: #8c1d18;
+        --red-tint: var(--danger-tint);
+        --red-text: var(--danger-text);
         --bg: #f5f7fa;
         --surface: #ffffff;
         --surface-2: #eef1f5;
@@ -36,18 +44,30 @@
         --border-strong: #d5dbe4;
         --text-2: #4a5672;
         --text-3: #5e6a82;
-        --dark-stage: #0b111d;
+        --stage: #0b111d;
+        --dark-stage: var(--stage);
         --dark-text-2: #aab4c8;
+        --sheet-scrim: rgba(15, 22, 38, 0.45);
+        --on-navy-muted: #c9d2e3;
+        --row-hover: #f8fafc;
         --font: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
         --display: "Inter Tight", Inter, Helvetica, Arial, sans-serif;
       }
+      html[lang="he"] {
+        --font: Heebo, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+        --display: Heebo, "Inter Tight", Inter, Helvetica, Arial, sans-serif;
+      }
       html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+      .chev-rtl { flex-shrink: 0; transform: scaleX(var(--flip, 1)); }
+      .live-badge,
+      .live-chip { direction: ltr; unicode-bidi: isolate; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       html, body { height: 100%; }
       body {
         margin: 0;
         overflow: hidden;
+        overscroll-behavior: none;
         background: var(--bg);
         color: var(--navy);
         font: 15px/1.5 var(--font);
@@ -55,7 +75,7 @@
       a { color: var(--navy); }
       a:hover { color: var(--navy-hover); }
       button, input, select, textarea { font: inherit; color: inherit; }
-      button { cursor: pointer; }
+      button { cursor: pointer; touch-action: manipulation; }
       button:disabled { opacity: 0.45; cursor: not-allowed; }
       :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
       .sr-only {
@@ -170,26 +190,43 @@
       .intro-end p { margin: 0; font-size: 18px; color: var(--text-2); text-align: center; }
       .intro-end .btn.primary { min-height: 52px; padding: 0 28px; font-size: 16px; }
 
-      /* App frame */
-      .app {
+      /* App frame (phone shell) */
+      .app,
+      .app-shell {
         display: grid;
         grid-template-rows: auto minmax(0, 1fr);
+        width: 100%;
+        max-width: 430px;
+        margin-inline: auto;
         height: 100%;
         min-height: 0;
+        overscroll-behavior: none;
       }
-      header.topbar {
-        position: relative;
+      .app-main,
+      .app > .home,
+      .app > .vault-page,
+      .app > .account-page,
+      .app > .workspace {
+        overflow-y: auto;
+        min-height: 0;
+        -webkit-overflow-scrolling: touch;
+      }
+      header.topbar,
+      .app-header {
+        position: sticky;
+        inset-block-start: 0;
         z-index: 15;
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px 20px;
-        padding: calc(12px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) 12px calc(28px + env(safe-area-inset-left));
+        gap: 12px;
+        padding-block: calc(12px + env(safe-area-inset-top)) 12px;
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         border-block-end: 1px solid var(--border);
         background: var(--surface);
       }
-      .top-start { display: flex; align-items: center; gap: 20px; min-width: 0; }
+      .top-start { display: flex; align-items: center; gap: 12px; min-width: 0; }
       .wordmark { margin: 0; line-height: 1; }
       .wordmark a {
         display: flex;
@@ -267,19 +304,6 @@
         justify-content: center;
       }
       .avatar:hover { background: var(--navy-hover); }
-      .popover {
-        position: absolute;
-        inset-block-start: calc(100% + 10px);
-        inset-inline-end: 0;
-        width: 280px;
-        display: grid;
-        gap: 14px;
-        padding: 18px;
-        border-radius: 20px;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        box-shadow: 0 12px 32px rgba(41, 55, 84, 0.18);
-      }
       label.field {
         display: grid;
         gap: 6px;
@@ -289,7 +313,7 @@
         text-transform: uppercase;
         color: var(--text-3);
       }
-      select, input:not([type]), input[type="password"], input[type="text"], textarea {
+      select, input:not([type]), input[type="password"], input[type="text"], input[type="search"], textarea {
         width: 100%;
         min-height: 44px;
         padding: 0 16px;
@@ -297,58 +321,227 @@
         border: 1px solid var(--border-strong);
         background: var(--bg);
         color: var(--navy);
-        font-size: 15px;
+        font-size: 16px;
         letter-spacing: normal;
         text-transform: none;
         font-weight: 400;
       }
       select:focus, input:focus, textarea:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
 
-      /* Home */
-      .home { overflow-y: auto; min-height: 0; }
+      /* Home (phone) */
+      .home { overflow: visible; min-height: 0; }
       .home-inner {
-        max-width: 1120px;
+        max-width: 430px;
         margin: 0 auto;
-        padding: 64px 32px 80px;
+        padding-block: 12px calc(100px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         display: flex;
         flex-direction: column;
-        gap: 40px;
+        gap: 24px;
       }
-      .home-hero { display: flex; flex-direction: column; gap: 12px; }
+      .home-hero { display: flex; flex-direction: column; gap: 6px; padding-inline: 4px; }
       .home-hero h1 {
         margin: 0;
         font-family: var(--display);
         font-weight: 800;
-        font-size: clamp(36px, 6vw, 52px);
-        line-height: 1.05;
+        font-size: 32px;
+        line-height: 1.08;
         letter-spacing: -0.025em;
         text-wrap: balance;
       }
-      .home-hero p.sub { margin: 0; max-width: 560px; font-size: 19px; line-height: 1.5; color: var(--text-2); }
-      .agent-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-        gap: 20px;
+      .home-hero p.sub { margin: 0; font-size: 16px; line-height: 1.45; color: var(--text-2); }
+      .home-product {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        padding-block: 0;
+        padding-inline: 8px 10px;
+        border: 0;
+        border-radius: 22px;
+        background: none;
+        color: var(--navy);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        cursor: pointer;
       }
-      .agent-card {
+      .home-product:hover { background: var(--surface-2); }
+      .home-product svg.chev { flex-shrink: 0; }
+      .topbar[data-shell="tabs"] #lang-toggle,
+      .topbar[data-shell="tabs"] #switcher { display: none; }
+      .topbar[data-shell="vault"] #lang-toggle,
+      .topbar[data-shell="vault"] #switcher { display: none; }
+      .topbar[data-shell="vault"] .vault-btn {
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 22px;
+        background: var(--surface-2);
+        color: var(--navy);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .topbar[data-shell="vault"] #vault-open-text { display: inline; }
+      .topbar[data-shell="home"] #vault-open,
+      .topbar[data-shell="home"] #lang-toggle,
+      .topbar[data-shell="home"] .wordmark,
+      .topbar[data-shell="home"] #crumb,
+      .topbar[data-shell="home"] #switcher { display: none; }
+      .topbar[data-shell="home"],
+      .topbar[data-shell="tabs"] { border-block-end: 0; background: var(--bg); }
+      .topbar[data-shell="home"] .avatar-dot,
+      .topbar[data-shell="tabs"] .avatar-dot { border-color: var(--bg); }
+      .ok-banner {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px;
+        border-radius: 20px;
+        background: var(--navy);
+        color: #fff;
+        text-decoration: none;
+      }
+      .ok-banner:hover { background: var(--navy-hover); }
+      .ok-banner[hidden] { display: none !important; }
+      .ok-count {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.12);
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .ok-banner-text {
+        flex: 1 1 auto;
+        min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 20px;
-        min-height: 260px;
-        padding: 24px;
-        border-radius: 20px;
-        border: 1.5px dashed var(--border-strong);
+        gap: 2px;
+      }
+      .ok-banner-text strong { font-size: 17px; font-weight: 700; }
+      .ok-banner-text span { font-size: 14px; color: var(--on-navy-muted); }
+      .home-section { display: flex; flex-direction: column; gap: 10px; }
+      .home-section > h2 {
+        margin: 0;
+        padding-inline: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--text-3);
       }
-      .agent-card.active {
-        border: 1.5px solid var(--border);
+      .home-group {
+        display: flex;
+        flex-direction: column;
+        border-radius: 20px;
+        border: 1px solid var(--border);
         background: var(--surface);
+        overflow: hidden;
+      }
+      .home-group.dashed {
+        border: 1.5px dashed var(--border-strong);
+        background: transparent;
+      }
+      .home-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 72px;
+        padding: 12px 16px;
+        border-block-end: 1px solid var(--surface-2);
         color: var(--navy);
         text-decoration: none;
-        transition: box-shadow 0.2s, border-color 0.2s;
       }
-      .agent-card.active:hover { border-color: var(--navy); box-shadow: 0 8px 24px rgba(41, 55, 84, 0.1); }
-      .card-top { display: flex; align-items: center; justify-content: space-between; }
+      .home-row:last-child { border-block-end: 0; }
+      .home-row:hover { background: var(--row-hover); }
+      .home-row .tile {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: var(--teal-tint);
+      }
+      .home-row.house .tile { background: var(--surface-2); }
+      .home-row-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .home-row-body strong { font-size: 17px; font-weight: 600; }
+      .home-row-status {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--text-2);
+      }
+      .home-row-status .dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 4px; background: var(--teal); }
+      .home-soon-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 56px;
+        padding: 0 16px;
+        border-block-end: 1px dashed var(--border);
+        color: var(--text-2);
+        font-size: 14px;
+      }
+      .home-soon-row:last-child { border-block-end: 0; }
+      .home-soon-row strong { font-size: 16px; font-weight: 600; color: var(--navy); }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 8px 8px 12px;
+      }
+      .sheet-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
+      .product-radios { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
+      .product-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 72px;
+        padding: 12px 16px;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-2);
+      }
+      .product-row.selected {
+        border: 2px solid var(--navy);
+        color: var(--navy);
+      }
+      .product-row .tile {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 14px;
+        background: var(--teal-tint);
+      }
+      .product-row.disabled .tile { background: var(--surface-2); }
+      .product-row-text {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .product-row-text strong { font-size: 17px; font-weight: 700; color: var(--navy); }
+      .product-row-text span { font-size: 14px; }
+      .product-row .tag { margin-inline-start: auto; }
       .tile {
         display: flex;
         align-items: center;
@@ -358,32 +551,17 @@
         border-radius: 14px;
         background: var(--surface-2);
       }
-      .agent-card.active .tile { background: var(--teal-tint); }
-      .agent-card h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--navy); }
-      .agent-card p { margin: 0; font-size: 15px; line-height: 1.5; }
-      .agent-card.active p { color: var(--text-2); }
-      .card-body { display: flex; flex-direction: column; gap: 6px; flex-grow: 1; }
-      .card-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding-block-start: 16px;
-        border-block-start: 1px solid var(--surface-2);
-        font-size: 14px;
-        font-weight: 600;
-      }
       .status-line { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
 
-      /* Workspace */
+      /* Workspace (phone-first: one column; side nav reserved for later desktop) */
       .workspace {
-        display: flex;
+        display: block;
         min-height: 0;
-        overflow: hidden;
+        overflow: visible;
       }
       .agent-nav {
+        display: none;
         flex: 0 0 220px;
-        display: flex;
         flex-direction: column;
         gap: 4px;
         padding: 24px 16px;
@@ -408,24 +586,26 @@
       .results {
         flex: 1 1 auto;
         min-width: 0;
-        overflow-y: auto;
-        padding: 36px 40px 120px;
+        overflow: visible;
+        padding-block: 32px calc(120px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
         display: flex;
         flex-direction: column;
-        gap: 32px;
+        gap: 28px;
       }
       .title-row {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-end;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 12px;
+        flex-direction: column;
       }
       .title-row h1 {
         margin: 0;
         font-family: var(--display);
         font-weight: 800;
-        font-size: 40px;
+        font-size: 34px;
         letter-spacing: -0.025em;
         line-height: 1.1;
       }
@@ -502,7 +682,7 @@
         font-weight: 600;
         white-space: nowrap;
       }
-      .chip.good { background: #e6f7f5; color: var(--teal-dark); }
+      .chip.good { background: var(--mint-tint); color: var(--good-text); }
       .chip.now { background: var(--navy); color: #fff; }
       .chip.next { background: var(--surface-2); color: var(--text-3); }
       .chip.warn { background: var(--amber-tint); color: var(--amber-text); }
@@ -561,17 +741,20 @@
       }
       .tabs button {
         flex: 1 1 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
         height: 40px;
         border: 0;
         border-radius: 999px;
         background: transparent;
-        color: var(--navy);
-        font-size: 14px;
+        color: var(--text-2);
+        font-size: 15px;
         font-weight: 600;
       }
-      .tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(41, 55, 84, 0.12); }
+      .tabs button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(41, 55, 84, 0.14); color: var(--navy); }
       .tabpanel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
-      #panel-activity { padding: 20px 16px; gap: 12px; overflow-y: auto; }
       .upcoming { margin: 0; padding: 0; list-style: none; border-radius: 16px; border: 1px solid var(--border); }
       .upcoming li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-block-end: 1px solid var(--surface-2); }
       .upcoming li:last-child { border-block-end: 0; }
@@ -665,59 +848,163 @@
       .table-card td:first-child { font-weight: 600; }
       .table-card .empty-row td { font-weight: 400; color: var(--text-2); }
 
-      /* Agent panel */
-      .agent-panel {
-        flex: 0 0 380px;
-        min-width: 0;
+      /* Agent push screen (Found | Chat) */
+      .workspace.agent-push {
         display: flex;
         flex-direction: column;
         min-height: 0;
-        border-inline-start: 1px solid var(--border);
-        background: var(--surface);
+        overflow: hidden;
+        background: var(--bg);
       }
-      .panel-head {
+      .agent-panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+      }
+      .agent-push-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 14px 16px 14px 20px;
-        border-block-end: 1px solid var(--surface-2);
+        gap: 4px;
         flex-shrink: 0;
+        padding-block: calc(10px + env(safe-area-inset-top)) 10px;
+        padding-inline: calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right));
       }
+      .agent-back {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        color: var(--navy);
+      }
+      .agent-push-header > svg { flex-shrink: 0; }
+      .agent-push-header .who-text { flex: 1 1 auto; padding-inline-start: 6px; }
+      .agent-push-header .who-text strong { font-size: 17px; }
+      .agent-status-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text-2);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .agent-status-line::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        flex-shrink: 0;
+        border-radius: 4px;
+        background: var(--teal);
+      }
+      .agent-monitor {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 22px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--navy);
+      }
+      .agent-monitor .live-dot {
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-end: 6px;
+        width: 9px;
+        height: 9px;
+        border-radius: 5px;
+        border: 2px solid #fff;
+        background: var(--teal);
+      }
+      .agent-segments { margin: 0 8px; }
+      .agent-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .agent-body > .tabpanel { flex: 1 1 auto; min-height: 0; }
+      #panel-found { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      #panel-chat { display: flex; flex-direction: column; }
+      #panel-chat #thread {
+        padding: 16px;
+        justify-content: flex-end;
+      }
+      #panel-chat .msg.agent {
+        background: var(--surface);
+        border: 1px solid var(--border);
+      }
+      .computer-strip .strip-live {
+        position: static;
+        inset: auto;
+        font-size: 10px;
+      }
+      .agent-push .results {
+        padding: 6px 16px calc(12px + env(safe-area-inset-bottom));
+        gap: 22px;
+      }
+      .agent-push .results .title-row h1 { display: none; }
+      .agent-push .summary .sentence { font-size: 20px; }
+      .agent-push #end { overflow-wrap: anywhere; font-size: 19px; }
+      .computer-strip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 4px 16px 0;
+        padding: 10px 12px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--navy);
+        text-align: start;
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+      .computer-strip:hover { background: var(--surface-2); }
+      .computer-strip .thumb { width: 64px; height: 42px; }
+      .computer-strip .screen-frame { border-radius: 8px; cursor: pointer; }
+      .computer-strip-text {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .computer-strip-text strong {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .computer-strip-text .task-line { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .computer-strip-watch { font-size: 14px; font-weight: 600; flex-shrink: 0; }
+      .chat-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        margin-inline-start: 6px;
+        border-radius: 10px;
+        background: var(--navy);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      #composer.is-teaser { cursor: pointer; }
+      #composer.is-teaser textarea#mission { pointer-events: none; color: var(--text-3); }
+      #composer.is-teaser .send-round { pointer-events: none; opacity: 0.85; }
+      .app-shell.agent-route { grid-template-rows: minmax(0, 1fr); }
+      .app-shell.agent-route > .topbar { display: none; }
       .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
       .who-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
       .who-text strong { font-size: 16px; font-weight: 700; }
       .who-text span { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .computer-card {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin: 14px 16px 0;
-        padding: 12px 12px 12px 16px;
-        border-radius: 16px;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        flex-shrink: 0;
-      }
-      .computer-card .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-      .computer-card h2 { margin: 0; font-size: 15px; font-weight: 700; }
-      .computer-card .info > span { font-size: 13px; color: var(--text-2); }
-      .link-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        align-self: flex-start;
-        margin-block-start: 6px;
-        min-height: 32px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--navy);
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .link-btn:hover { text-decoration: underline; }
       .thumb { position: relative; width: 150px; height: 96px; flex-shrink: 0; }
       .screen-frame {
         position: relative;
@@ -847,13 +1134,13 @@
       }
       #send { min-height: 48px; }
 
-      /* Dock */
+      /* Dock (legacy; hidden — agent push replaces it) */
       .dock {
+        display: none !important;
         position: fixed;
         inset-inline: 0;
         inset-block-end: calc(24px + env(safe-area-inset-bottom));
         z-index: 20;
-        display: flex;
         justify-content: center;
         padding: 0 16px;
         pointer-events: none;
@@ -908,33 +1195,60 @@
         justify-content: center;
       }
 
-      /* Full-screen computer */
+      /* Full-screen computer (phone §5) */
       .full {
         position: fixed;
         inset: 0;
         z-index: 50;
         display: flex;
         flex-direction: column;
-        background: var(--dark-stage);
+        background: var(--stage);
         color: #fff;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
       }
       .full-top {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
-        padding: calc(14px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 14px calc(24px + env(safe-area-inset-left));
-        border-block-end: 1px solid rgba(255, 255, 255, 0.1);
+        gap: 8px;
+        flex-shrink: 0;
+        height: calc(56px + env(safe-area-inset-top));
+        padding-block: env(safe-area-inset-top) 0;
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
       }
-      .full-top .who-text strong { display: flex; align-items: center; gap: 10px; font-size: 17px; }
-      .full-top .who-text span { color: var(--dark-text-2); white-space: normal; }
+      .full-close-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+      .full-close-btn:hover { background: rgba(255, 255, 255, 0.16); }
+      .full-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      #full-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .live-chip {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         height: 22px;
+        flex-shrink: 0;
         padding: 0 8px;
         border-radius: 6px;
         background: rgba(9, 200, 184, 0.16);
@@ -944,55 +1258,129 @@
         letter-spacing: 0.06em;
       }
       .live-chip .dot { width: 6px; height: 6px; background: var(--teal); }
-      .full-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .full-actions { display: flex; flex-shrink: 0; }
+      .full-actions .screen-actions { display: flex; gap: 0; }
       .full-actions .screen-actions .btn {
+        height: 44px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
         background: transparent;
-        border-color: rgba(255, 255, 255, 0.25);
         color: #fff;
+        font-size: 14px;
+        font-weight: 600;
       }
       .full-actions .screen-actions .btn:hover { background: rgba(255, 255, 255, 0.08); }
-      .full-actions .btn.light { border: 0; background: #fff; color: var(--dark-stage); }
-      .full-body { flex-grow: 1; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); min-height: 0; }
-      .stage {
-        flex: 999 1 640px;
-        min-width: 0;
-        min-height: 420px;
+      .full-body {
+        flex: 1 1 auto;
         display: flex;
         flex-direction: column;
-        border-radius: 14px;
-        overflow: hidden;
-        background: #000;
+        gap: 0;
+        min-height: 0;
+        padding-block: 12px calc(14px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
       }
-      .stage .screen-frame { border-radius: 0; flex-grow: 1; height: auto; cursor: default; }
+      .stage {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff;
+        color: var(--navy);
+      }
+      .stage .screen-frame {
+        position: relative;
+        width: 100%;
+        height: auto;
+        min-height: 160px;
+        border-radius: 0;
+        cursor: default;
+        background: #fff;
+      }
       .stage .screen-frame.driving { cursor: crosshair; }
-      .stage .screen-idle strong { font-size: 18px; }
-      .stage .screen-idle .idle-text { font-size: 14px; }
+      .stage #screen {
+        width: 100%;
+        height: auto;
+        max-height: min(46vh, 320px);
+        object-fit: contain;
+        background: #fff;
+      }
+      .stage .screen-idle { background: #f5f7fa; color: var(--text-2); }
+      .stage .screen-idle strong { font-size: 14px; font-weight: 700; color: var(--navy); }
+      .stage .screen-idle .idle-text { font-size: 12px; line-height: 1.35; }
       .stage .live-badge { display: none; }
-      .full-side { flex: 1 1 280px; display: flex; flex-direction: column; gap: 14px; }
-      .full-side h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dark-text-2); }
-      .full-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-      .full-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 15px; color: #8a94a8; }
-      .full-steps li.done { color: var(--dark-text-2); }
+      .full-now {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .full-now-dot {
+        width: 8px;
+        height: 8px;
+        flex-shrink: 0;
+        border-radius: 4px;
+        background: var(--teal);
+      }
+      .full-zoom-hint {
+        margin: 4px 0 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: #aab4c8;
+      }
+      .full-steps-wrap { margin-block-start: 24px; display: flex; flex-direction: column; gap: 8px; }
+      .full-steps-wrap h2 {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #aab4c8;
+      }
+      .full-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+      .full-steps li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 40px;
+        padding: 6px 0;
+        font-size: 15px;
+        color: #8a94a8;
+      }
+      .full-steps li.done { color: #aab4c8; }
       .full-steps li.now {
-        margin: 0 -12px;
-        padding: 10px 12px;
+        min-height: 44px;
+        margin: 0 -10px;
+        padding: 6px 10px;
         border-radius: 10px;
-        background: rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.07);
         color: #fff;
         font-weight: 600;
       }
-      .full-steps .mark { display: flex; width: 20px; justify-content: center; flex-shrink: 0; }
-      .full-steps .ring { width: 10px; height: 10px; border-radius: 5px; border: 1.5px solid var(--text-3); }
-      .full-steps .now-dot { width: 10px; height: 10px; border-radius: 5px; background: var(--teal); }
-      .full-side .safety {
-        margin: 8px 0 0;
-        padding-block-start: 16px;
-        border-block-start: 1px solid rgba(255, 255, 255, 0.1);
-        font-size: 14px;
-        line-height: 1.5;
-        color: var(--dark-text-2);
+      .full-steps .mark { display: flex; width: 18px; justify-content: center; flex-shrink: 0; }
+      .full-steps .ring {
+        width: 9px;
+        height: 9px;
+        border-radius: 5px;
+        border: 1.5px solid #5e6a82;
       }
-      .full .hint { margin: 0; color: var(--dark-text-2); }
+      .full-steps .now-dot { width: 9px; height: 9px; border-radius: 5px; background: var(--teal); }
+      .full-spacer { flex: 1 1 auto; min-height: 12px; }
+      .full-trust {
+        margin: 0;
+        padding-block-start: 14px;
+        border-block-start: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 13px;
+        line-height: 1.5;
+        color: #aab4c8;
+      }
+      .full #driver-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 
       /* Overlay cards (no-house notice) */
       .overlay {
@@ -1023,16 +1411,50 @@
       .nohouse-demo { display: inline-block; margin-top: 8px; color: var(--navy); font-weight: 600; }
       .nohouse-demo:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; border-radius: 4px; }
       #nohouse-title:focus { outline: none; }
-      .field-rows { display: grid; gap: 8px; }
+      .field-rows { display: grid; gap: 10px; }
       .field-row { display: flex; gap: 8px; align-items: center; }
-      .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 13px; font-weight: 600; }
+      .field-row .f-name { width: 112px; flex-shrink: 0; font-size: 14px; font-weight: 600; }
       .field-row .f-value-wrap { position: relative; flex: 1; min-width: 0; }
-      .field-row input { width: 100%; height: 44px; border: 1px solid var(--border-strong); border-radius: 12px; padding-inline: 12px; background: var(--surface); }
+      .field-row input { width: 100%; height: 44px; border: 1px solid var(--border-strong); border-radius: 12px; padding-inline: 14px; background: var(--bg); font-size: 15px; }
       .field-row .f-value-wrap input { padding-inline-end: 44px; }
-      .field-row .f-eye { position: absolute; inset-inline-end: 4px; inset-block-start: 4px; width: 36px; height: 36px; border: 0; background: none; color: var(--text-2); }
-      .field-row .f-remove { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--navy); }
-      .field-row .f-remove:disabled { color: var(--text-3); background: var(--surface-2); }
-      .add-field { align-self: flex-start; height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px dashed var(--border-strong); background: none; color: var(--navy); font-weight: 600; }
+      .field-row .f-eye {
+        position: absolute;
+        inset-inline-end: 2px;
+        inset-block-start: 2px;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--text-2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .field-row .f-remove {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        border: 0;
+        background: transparent;
+        color: var(--text-2);
+      }
+      .field-row .f-remove:disabled { opacity: 0.35; }
+      .add-field {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 20px;
+        border: 1px dashed var(--border-strong);
+        background: transparent;
+        color: var(--navy);
+        font-size: 14px;
+        font-weight: 600;
+      }
       .secure-note { display: flex; gap: 8px; align-items: flex-start; color: var(--text-2); font-size: 13px; }
       .signin-card { align-self: stretch; display: grid; gap: 16px; padding: 20px; background: var(--surface); border: 1.5px solid var(--navy); border-radius: 20px; box-shadow: 0 8px 24px rgba(41, 55, 84, 0.08); }
       .signin-head { display: flex; gap: 12px; align-items: center; }
@@ -1046,77 +1468,373 @@
       .signin-row .grow { flex: 1; min-width: 0; }
       .signin-row small { display: block; color: var(--text-2); }
 
-      .vault-page { overflow-y: auto; min-height: 0; }
-      .vault-inner { max-width: 960px; margin: 0 auto; padding: 48px 24px; display: grid; gap: 28px; }
-      .trust-band { background: var(--navy); color: #fff; border-radius: 24px; padding: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-      .trust-band p { color: #C9D2E3; margin: 4px 0 0; }
-      .trust-band strong { font-size: 16px; }
-      .search-pill { display: block; }
-      .search-pill input { width: 100%; height: 48px; border-radius: 999px; border: 1px solid var(--border-strong); padding-inline: 20px; background: var(--surface); }
+      .vault-page { overflow: visible; min-height: 0; }
+      .vault-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        padding-block: 8px calc(100px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
+        display: grid;
+        gap: 20px;
+      }
+      .vault-page .title-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+      }
+      .vault-page #vault-title {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 32px;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+      }
+      .vault-page .title-row .muted { font-size: 17px; line-height: 1.5; }
+      .vault-page #vault-add {
+        align-self: stretch;
+        width: 100%;
+        min-height: 48px;
+        border-radius: 24px;
+        justify-content: center;
+        gap: 8px;
+      }
+      .trust-band {
+        background: var(--navy);
+        color: #fff;
+        border-radius: 24px;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .trust-item { display: flex; gap: 12px; align-items: flex-start; }
+      .trust-item svg { flex-shrink: 0; stroke: #5ce1d4; }
+      .trust-band p { color: var(--on-navy-muted); margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+      .trust-band strong { font-size: 15px; font-weight: 700; }
+      .search-pill { display: block; position: relative; }
+      .search-pill .search-icon {
+        position: absolute;
+        inset-inline-start: 18px;
+        inset-block-start: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        color: var(--text-3);
+      }
+      .search-pill input {
+        width: 100%;
+        height: 48px;
+        border-radius: 24px;
+        border: 1px solid var(--border-strong);
+        padding-inline: 46px 18px;
+        background: var(--surface);
+        font-size: 15px;
+      }
       .vault-msg { min-height: 1.3em; font-size: 14px; color: var(--text-2); }
       .vault-msg.ok { color: var(--teal-dark); }
       .vault-msg.err { color: var(--red-text); }
       .vault-entries { display: grid; gap: 16px; }
-      .entry { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; display: grid; gap: 14px; }
+      .entry { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 24px; display: grid; gap: 18px; }
       .entry.editing { border: 1.5px solid var(--navy); }
-      .entry h2 { margin: 0; font-size: 22px; }
-      .entry-top { display: flex; gap: 12px; align-items: center; }
-      .entry-top .grow { flex: 1; min-width: 0; }
-      .entry-top small { color: var(--text-2); }
-      .entry-tile { width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; font-weight: 700; }
-      .entry-strip { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
-      .entry dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; margin: 0; }
-      .entry dt { color: var(--text-2); }
-      .entry dd { margin: 0; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
-      .entry .f-eye { position: static; width: 36px; height: 36px; border: 0; background: none; color: var(--text-2); flex-shrink: 0; }
-      .entry .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      .entry .row input { flex: 1 1 200px; width: auto; min-width: 0; }
-      .entry .secure-note { flex: 1 1 180px; margin: 0; }
-      .confirm-strip { background: #FCE8E6; color: #8C1D18; border-radius: 12px; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      .btn.danger { background: #B3261E; color: #fff; border-color: #B3261E; }
-      .btn.danger:hover { background: #8C1D18; color: #fff; }
+      .entry h2 { margin: 0; font-size: 18px; font-weight: 700; }
+      .entry-edit-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .entry-editing-badge { font-size: 13px; color: var(--text-3); flex-shrink: 0; }
+      .entry-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+      .entry-top .grow { flex: 1 1 auto; min-width: 0; }
+      .entry-top .grow h2 { font-size: 18px; font-weight: 700; margin: 0; }
+      .entry-top small { color: var(--text-2); font-size: 14px; display: block; }
+      .entry-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+      .entry-actions .btn.edit-login {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 22px;
+      }
+      .entry-tile {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 18px;
+        flex-shrink: 0;
+      }
+      .entry-identity { display: flex; gap: 14px; align-items: center; min-width: 0; flex: 1 1 auto; }
+      .entry-strip { background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.45; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+      .entry-fields { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+      .entry-field {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 48px;
+        border-block-end: 1px solid var(--surface-2);
+      }
+      .entry-field:last-child { border-block-end: 0; }
+      .entry-field dt { width: 150px; flex-shrink: 0; margin: 0; font-size: 14px; color: var(--text-2); }
+      .entry-field dd {
+        margin: 0;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .entry .f-eye {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 22px;
+        background: transparent;
+        color: var(--text-2);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .entry .row { display: flex; flex-direction: column; gap: 12px; }
+      .entry .row.name-site { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      .entry .row input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--border-strong); padding: 0 14px; background: var(--bg); font-size: 15px; }
+      .entry .row .field-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0; }
+      .entry .secure-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-2);
+      }
+      .entry .entry-foot { margin: 0; font-size: 13px; }
+      .entry .entry-foot-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+        padding-block-start: 16px;
+        border-block-start: 1px solid var(--surface-2);
+      }
+      .confirm-strip { background: var(--danger-tint); color: var(--danger-text); border-radius: 14px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 14px; font-weight: 600; }
+      .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+      .btn.danger:hover { background: var(--danger-text); color: #fff; }
       .btn.icon { width: 44px; min-width: 44px; padding: 0; }
 
+      /* Bottom tab bar (Tasks 3–5 wire tabs) */
+      .tab-bar {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 25;
+        display: flex;
+        justify-content: space-around;
+        align-items: flex-start;
+        gap: 4px;
+        max-width: 430px;
+        margin-inline: auto;
+        min-height: calc(49px + env(safe-area-inset-bottom));
+        padding-block: 6px env(safe-area-inset-bottom);
+        padding-inline: calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right));
+        border-block-start: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+      .tab-bar a,
+      .tab-bar button {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 44px;
+        padding: 4px 6px;
+        border: 0;
+        background: none;
+        color: var(--text-3);
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .tab-bar [aria-current="page"] { color: var(--navy); font-weight: 700; }
+      .tab-bar [aria-current="page"] svg { stroke: var(--navy); }
+      .tab-bar [aria-current="page"] svg.tab-fill { fill: var(--navy); }
+
+      .account-page { overflow: visible; min-height: 0; }
+      .account-inner {
+        max-width: 960px;
+        margin: 0 auto;
+        padding-block: 8px calc(100px + env(safe-area-inset-bottom));
+        padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .account-title {
+        margin: 0;
+        padding-inline: 4px;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 32px;
+        letter-spacing: -0.025em;
+        line-height: 1.08;
+      }
+      .account-profile {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .account-profile .account-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 28px;
+        flex-shrink: 0;
+        background: var(--navy);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .account-profile .who-text { flex: 1 1 auto; min-width: 0; }
+      .account-profile .who-text strong { font-size: 18px; font-weight: 700; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account-profile .who-text span { font-size: 15px; color: var(--text-2); }
+      .account-profile .btn { flex-shrink: 0; min-height: 44px; border-radius: 22px; }
+      .account-profile .name-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--navy);
+      }
+      .account-profile .name-input::placeholder { color: var(--text-3); font-weight: 500; }
+      .account-section { display: flex; flex-direction: column; gap: 8px; }
+      .account-section > h2 {
+        margin: 0;
+        padding-inline: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-3);
+      }
+      .account-group {
+        display: flex;
+        flex-direction: column;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .account-group label.field,
+      .account-group .account-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        margin: 0;
+        padding-block: 0;
+        padding-inline: 16px;
+        border-block-end: 1px solid var(--surface-2);
+        font-size: 16px;
+        font-weight: 400;
+        color: var(--navy);
+        text-decoration: none;
+      }
+      .account-group label.field:last-child,
+      .account-group .account-link:last-child { border-block-end: 0; }
+      .account-group label.field select {
+        margin-inline-start: auto;
+        min-height: 40px;
+        max-width: 52%;
+        border: 0;
+        background: transparent;
+        text-align: end;
+        color: var(--text-2);
+        font-size: 16px;
+        font-weight: 400;
+      }
+      .account-group .account-link .aside {
+        margin-inline-start: auto;
+        font-size: 16px;
+        color: var(--text-2);
+      }
+      .account-group .account-link svg.chevron {
+        flex-shrink: 0;
+        color: var(--text-3);
+        transform: scaleX(var(--flip, 1));
+      }
+
+      /* Bottom sheet (product switcher, etc.) */
+      .sheet-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        border: 0;
+        margin: 0;
+        padding: 0;
+        background: var(--sheet-scrim);
+      }
+      .sheet {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: 41;
+        display: flex;
+        flex-direction: column;
+        max-width: 430px;
+        margin-inline: auto;
+        max-height: min(90vh, 640px);
+        padding-block-end: env(safe-area-inset-bottom);
+        border-radius: 28px 28px 0 0;
+        border: 1px solid var(--border);
+        border-block-end: 0;
+        background: var(--surface);
+        box-shadow: 0 -16px 40px rgba(41, 55, 84, 0.18);
+        transform: translateY(0);
+        transition: transform 0.25s ease-out;
+      }
+      .sheet[hidden],
+      .sheet-scrim[hidden] { display: none !important; }
+      .sheet-grabber {
+        align-self: center;
+        width: 36px;
+        height: 4px;
+        margin-block: 10px 8px;
+        border-radius: 999px;
+        background: var(--border-strong);
+      }
+
+      .crumb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .summary { padding: 24px; }
       /* Responsive */
-      @media (max-width: 1180px) {
-        .agent-nav { display: none; }
-      }
-      @media (max-width: 960px) {
-        html, body { height: auto; }
-        body { overflow: auto; }
-        .app { display: block; height: auto; }
-        header.topbar { position: sticky; inset-block-start: 0; padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left)); flex-wrap: nowrap; }
-        .top-start { gap: 12px; min-width: 0; }
-        .crumb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .lang-btn { height: 36px; padding: 0 12px; }
-        .workspace { display: block; overflow: visible; }
-        .agent-nav { display: flex; border-inline-end: 0; border-block-end: 1px solid var(--border); }
-        .results { overflow: visible; padding: 32px calc(16px + env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); gap: 28px; }
-        .title-row { flex-direction: column; align-items: flex-start; }
-        .title-row h1 { font-size: 34px; }
-        .summary { padding: 24px; }
-        .agent-panel {
-          position: fixed;
-          inset: 0;
-          z-index: 30;
-          border-inline-start: 0;
-          padding-block-start: env(safe-area-inset-top);
-          padding-left: env(safe-area-inset-left);
-          padding-right: env(safe-area-inset-right);
-        }
-        select, input:not([type]), input[type="password"], input[type="text"], input[type="search"], textarea { font-size: 16px; }
-        .home { overflow: visible; }
-        .home-inner { padding: 40px calc(16px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
-        .vault-page { overflow: visible; }
-        .entry dl { grid-template-columns: 1fr; }
-        .full-body { padding: 16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
-      }
       @media (display-mode: standalone) {
         body { overscroll-behavior-y: none; }
         button, nav, header { -webkit-user-select: none; user-select: none; }
       }
       @media (prefers-reduced-motion: reduce) {
         .pulse, .msg, .intro-end, .key-card { animation: none; }
+        .sheet { transition: none; }
       }
     </style>
   </head>
@@ -1139,13 +1857,13 @@
         <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
           <button class="btn" id="intro-play" type="button" hidden data-l="playIntro">Play intro</button>
           <a class="btn primary" id="intro-enter" href="#home"><span data-l="enter">Enter Opero Home</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+            <svg class="chev-rtl" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
         </div>
       </div>
     </section>
 
-    <div class="app" id="app">
-      <header class="topbar">
+    <div class="app app-shell" id="app">
+      <header class="topbar" id="topbar">
         <div class="top-start">
           <h1 class="wordmark">
             <a href="#intro" id="brand-link" dir="ltr" data-l-title="replayIntro" title="Opero — replay intro">
@@ -1153,6 +1871,11 @@
               <span class="sr-only" id="title">Opero</span><span class="pero" aria-hidden="true">PERO</span>
             </a>
           </h1>
+          <button class="home-product" id="home-product-open" type="button" hidden data-l-aria="homeProductSwitch" aria-haspopup="dialog">
+            <svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><rect width="100" height="100" rx="46" fill="#293754"/><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#fff"/><circle cx="50" cy="50.5" r="24.6" fill="#000"/><circle cx="42" cy="50" r="4.9" fill="#09C8B8"/><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"/></svg>
+            <span data-l="productHome">Home</span>
+            <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <p class="crumb" id="crumb"><a href="#home" data-l="crumbHome">Home</a> <span aria-hidden="true">/</span> <strong id="subtitle">House</strong></p>
         </div>
         <nav class="switcher" id="switcher" hidden data-l-aria="products" aria-label="Opero products">
@@ -1164,66 +1887,56 @@
           <div class="sr-only" id="conn-pill" role="status"><span class="dot"></span><span id="conn-text">Offline</span></div>
           <a class="lang-btn vault-btn" id="vault-open" href="#vault"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="vault-open-text">Vault</span></a>
           <button class="lang-btn" id="lang-toggle" type="button" lang="he">עברית</button>
-          <button class="avatar" id="settings-open" type="button" aria-expanded="false" aria-controls="settings-pop" data-l-aria="settings" aria-label="Settings">
+          <a class="avatar" id="account-open" href="#account" data-l-aria="accountTitle" aria-label="Account">
             <span id="avatar-initial" aria-hidden="true">O</span>
             <span class="avatar-dot" id="avatar-dot" aria-hidden="true"></span>
-          </button>
-          <div class="popover" id="settings-pop" hidden>
-            <p class="eyebrow" data-l="settings">Settings</p>
-            <label class="field" id="name-label"><span data-l="yourName">Your name</span>
-              <input id="user-name" type="text" autocomplete="given-name" spellcheck="false" />
-            </label>
-            <label class="field" id="level-label">Level
-              <select id="level"><option value="1">1</option><option value="2" selected>2</option></select>
-            </label>
-            <label class="field" id="language-label">Language
-              <select id="language"><option value="en">English</option><option value="he">עברית</option></select>
-            </label>
-            </div>
+          </a>
         </div>
       </header>
 
       <main class="home" id="view-home" hidden>
         <div class="home-inner">
           <div class="home-hero">
-            <p class="eyebrow" data-l="homeEyebrow">Opero Home</p>
             <h1 id="greeting">Good evening.</h1>
-            <p class="sub" data-l="homeSub">Your agents deal with the bureaucracy. You only see what changed and what needs your OK.</p>
+            <p class="sub" data-l="homeSub">You only see what changed and what needs your OK.</p>
           </div>
-          <div class="agent-grid">
-            <a class="agent-card active" href="#insurance" id="insurance-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg></div>
-                <span class="status-line"><span class="dot" style="background: var(--teal)"></span><span data-l="active">Active</span></span>
-              </div>
-              <div class="card-body"><h2 data-l="insurance">Insurance</h2><p data-l="insuranceBody"></p></div>
-              <div class="card-foot">
-                <span id="insurance-card-foot">Open</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: scaleX(var(--flip, 1))"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-              </div>
-            </a>
-            <div class="agent-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg></div>
-                <span class="tag" data-l="comingSoon">Coming soon</span>
-              </div>
-              <div class="card-body"><h2 data-l="bills">Bills</h2><p data-l="billsBody"></p></div>
+          <a class="ok-banner" id="home-ok-banner" href="#insurance" hidden>
+            <span class="ok-count" id="home-ok-count" aria-hidden="true">0</span>
+            <span class="ok-banner-text">
+              <strong data-l="okBannerTitle">Things need your OK</strong>
+              <span id="home-ok-sub"></span>
+            </span>
+            <svg class="chev-rtl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+          <section class="home-section" aria-labelledby="home-agents-heading">
+            <h2 id="home-agents-heading" data-l="yourAgents">Your agents</h2>
+            <div class="home-group" id="home-agents">
+              <a class="home-row" href="#insurance" id="insurance-card">
+                <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                <span class="home-row-body">
+                  <strong data-l="insurance">Insurance</strong>
+                  <span class="home-row-status"><span class="dot" id="insurance-home-dot"></span><span id="insurance-card-foot">Active</span></span>
+                </span>
+                <svg class="chev-rtl" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
+              <a class="home-row house" href="#house" id="house-card" hidden>
+                <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>
+                <span class="home-row-body">
+                  <strong data-l="agentName">House agent</strong>
+                  <span class="home-row-status" id="house-home-status"><span id="house-home-dot" hidden aria-hidden="true">✓</span><span id="house-home-line">—</span></span>
+                </span>
+                <svg class="chev-rtl" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
             </div>
-            <div class="agent-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></div>
-                <span class="tag" data-l="comingSoon">Coming soon</span>
-              </div>
-              <div class="card-body"><h2 data-l="groceries">Groceries</h2><p data-l="groceriesBody"></p></div>
+          </section>
+          <section class="home-section" aria-labelledby="home-soon-heading">
+            <h2 id="home-soon-heading" data-l="comingSoon">Coming soon</h2>
+            <div class="home-group dashed" id="home-coming-soon">
+              <div class="home-soon-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg><strong data-l="bills">Bills</strong><span data-l="homeBillsSoon">Pays bills and fines</span></div>
+              <div class="home-soon-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg><strong data-l="groceries">Groceries</strong><span data-l="homeGroceriesSoon">Orders your basket</span></div>
+              <div class="home-soon-row"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><strong data-l="food">Food planning</strong><span data-l="homeFoodSoon">Plans the week</span></div>
             </div>
-            <div class="agent-card">
-              <div class="card-top">
-                <div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></div>
-                <span class="tag" data-l="comingSoon">Coming soon</span>
-              </div>
-              <div class="card-body"><h2 data-l="food">Food planning</h2><p data-l="foodBody"></p></div>
-            </div>
-          </div>
+          </section>
         </div>
       </main>
 
@@ -1234,20 +1947,74 @@
               <h1 id="vault-title" data-l="vaultTitle">Vault</h1>
               <p class="muted" data-l="vaultSubline">The sign-in details your agents use on your behalf.</p>
             </div>
-            <button class="btn primary" id="vault-add" type="button" data-l="addLogin">Add login</button>
+            <button class="btn primary" id="vault-add" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span data-l="addLogin">Add login</span>
+            </button>
           </div>
-          <section class="trust-band" aria-label="Vault">
-            <div><strong data-l="trustEncrypted">Encrypted</strong><p data-l="trustEncryptedBody"></p></div>
-            <div><strong data-l="trustOneSite">One site each</strong><p data-l="trustOneSiteBody"></p></div>
-            <div><strong data-l="trustLogged">Every use logged</strong><p data-l="trustLoggedBody"></p></div>
+          <section class="trust-band" aria-labelledby="vault-trust-heading">
+            <h2 class="sr-only" id="vault-trust-heading" data-l="vaultTrustHeading">How your Vault is protected</h2>
+            <div class="trust-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <div><strong data-l="trustEncrypted">Encrypted</strong><p data-l="trustEncryptedBody"></p></div>
+            </div>
+            <div class="trust-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+              <div><strong data-l="trustOneSite">One site each</strong><p data-l="trustOneSiteBody"></p></div>
+            </div>
+            <div class="trust-item">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <div><strong data-l="trustLogged">Every use logged</strong><p data-l="trustLoggedBody"></p></div>
+            </div>
           </section>
-          <label class="search-pill"><span class="sr-only" data-l="vaultSearch">Search</span><input id="vault-search" type="search" /></label>
+          <label class="search-pill">
+            <span class="sr-only" data-l="vaultSearch">Search</span>
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="vault-search" type="search" autocomplete="off" />
+          </label>
           <div class="vault-msg" id="vault-msg" role="status"></div>
           <div class="vault-entries" id="vault-entries"></div>
         </div>
       </main>
 
-      <div class="workspace" id="view-house">
+      <main class="account-page" id="view-account" hidden>
+        <div class="account-inner">
+          <h1 class="account-title" data-l="accountTitle">Account</h1>
+          <div class="account-profile">
+            <span class="account-avatar" id="account-avatar" aria-hidden="true">O</span>
+            <label class="who-text" id="name-label">
+              <span class="sr-only" data-l="yourName">Your name</span>
+              <input class="name-input" id="user-name" type="text" autocomplete="given-name" spellcheck="false" placeholder="Your name" />
+            </label>
+            <button class="btn" id="account-edit" type="button" data-l="edit">Edit</button>
+          </div>
+
+          <section class="account-section" aria-labelledby="account-pref-heading">
+            <h2 id="account-pref-heading" data-l="accountPreferences">Preferences</h2>
+            <div class="account-group">
+              <label class="field" id="language-label"><span data-l="language">Language</span>
+                <select id="language"><option value="en">English</option><option value="he">עברית</option></select>
+              </label>
+              <label class="field" id="level-label"><span data-l="explanationLevel">How much Opero explains</span>
+                <select id="level"><option value="1" data-l="levelShort">Short</option><option value="2" selected data-l="levelBalanced">Balanced</option></select>
+              </label>
+            </div>
+          </section>
+
+          <section class="account-section" aria-labelledby="account-sec-heading">
+            <h2 id="account-sec-heading" data-l="accountSecurity">Security</h2>
+            <div class="account-group">
+              <a class="account-link" id="account-vault-link" href="#vault">
+                <span data-l="vault">Vault</span>
+                <span class="aside" id="account-vault-count" aria-hidden="true"></span>
+                <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+              </a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <div class="workspace agent-push" id="view-house">
         <nav class="agent-nav" data-l-aria="agents" aria-label="Opero Home agents">
           <p class="eyebrow" data-l="homeEyebrow">Opero Home</p>
           <a href="#insurance" id="nav-insurance"><span data-l="insurance">Insurance</span><span class="dot pulse"></span></a>
@@ -1256,6 +2023,30 @@
           <span><span data-l="food">Food planning</span><span class="tag" data-l="soon">Soon</span></span>
         </nav>
 
+        <div class="agent-panel" id="agent-panel" aria-labelledby="panel-name">
+          <header class="agent-push-header">
+            <a class="btn round agent-back" id="agent-back" href="#home" data-l-aria="agentBack" aria-label="Back to Home">
+              <svg class="chev-rtl" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </a>
+            <svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#000"/><circle cx="38" cy="50" r="8" fill="#09C8B8"/><circle cx="62" cy="50" r="8" fill="#09C8B8"/></svg>
+            <div class="who-text">
+              <strong id="panel-name">House agent</strong>
+              <span id="panel-status" class="agent-status-line">Waiting for a mission</span>
+            </div>
+            <button class="btn round agent-monitor" id="agent-monitor" type="button" data-l-aria="watchAgentComputer" aria-label="Watch the agent’s computer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
+              <span class="live-dot" id="agent-monitor-dot" aria-hidden="true"></span>
+            </button>
+          </header>
+
+          <nav class="tabs agent-segments" role="tablist" data-l-aria="agentViews" aria-label="Agent views">
+            <button role="tab" type="button" id="tab-found" aria-selected="true" aria-controls="panel-found" data-l="tabFound">What Opero found</button>
+            <button role="tab" type="button" id="tab-chat" aria-selected="false" aria-controls="panel-chat" data-l="tabChat">Chat<span class="chat-badge" id="chat-badge" hidden></span></button>
+          </nav>
+          <div class="sr-only"><h2 id="chat-heading">Mission</h2><span id="ready-badge">…</span></div>
+
+          <div class="agent-body">
+            <div class="tabpanel" id="panel-found" role="tabpanel" aria-labelledby="tab-found">
         <section class="results" id="results-insurance" aria-labelledby="ins-title" hidden>
           <div class="title-row">
             <h1 id="ins-title" data-l="insurance">Insurance</h1>
@@ -1297,6 +2088,11 @@
               <ol class="log" id="ins-log"></ol>
             </div>
           </section>
+
+          <section class="section" id="upcoming-section" aria-labelledby="upcoming-heading" hidden>
+            <h2 id="upcoming-heading" data-l="upcoming">Upcoming</h2>
+            <ul class="upcoming" id="upcoming"></ul>
+          </section>
         </section>
 
         <section class="results" id="results-house" aria-labelledby="agent-title">
@@ -1333,66 +2129,85 @@
             </div>
           </section>
         </section>
-
-        <aside class="agent-panel" id="agent-panel" aria-labelledby="panel-name">
-          <div class="panel-head">
-            <div class="who">
-              <svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#000"/><circle cx="38" cy="50" r="8" fill="#09C8B8"/><circle cx="62" cy="50" r="8" fill="#09C8B8"/></svg>
-              <div class="who-text">
-                <strong id="panel-name">House agent</strong>
-                <span id="panel-status">Waiting for a mission</span>
-              </div>
             </div>
-            <button class="btn round" id="dock-hide" type="button" data-l-aria="hideDock" aria-label="Hide agent to the dock">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-          </div>
 
-          <div class="computer-card">
-            <div class="info">
-              <h2 id="screen-heading">Computer</h2>
-              <span id="computer-status">Waiting for a mission</span>
-              <button class="link-btn" id="watch-open" type="button"><span data-l="watchFull">Watch full screen</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg></button>
-            </div>
-            <div class="thumb" id="thumb-slot">
-              <div class="screen-frame" id="screen-frame">
-                <img id="screen" alt="" hidden tabindex="0" />
-                <div class="screen-idle" id="screen-idle">
-                  <div>
-                    <strong id="idle-title">Computer</strong>
-                    <span class="idle-text" id="idle-text">The house computer wakes when a mission starts</span>
+            <div class="tabpanel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
+              <button type="button" class="computer-strip" id="chat-computer">
+                <span class="thumb" id="thumb-slot">
+                  <div class="screen-frame" id="screen-frame">
+                    <img id="screen" alt="" hidden tabindex="0" />
+                    <div class="screen-idle" id="screen-idle">
+                      <div>
+                        <strong id="idle-title">Computer</strong>
+                        <span class="idle-text" id="idle-text">The house computer wakes when a mission starts</span>
+                      </div>
+                    </div>
+                    <span class="live-badge" id="live-badge" hidden><span class="dot pulse"></span><span id="live-text">LIVE</span></span>
                   </div>
-                </div>
-                <span class="live-badge" id="live-badge" hidden><span class="dot pulse"></span><span id="live-text">LIVE</span></span>
-              </div>
+                </span>
+                <span class="computer-strip-text">
+                  <strong><span id="screen-heading" data-l="computerCard">Agent’s computer</span><span class="live-badge strip-live" id="strip-live" hidden><span class="dot pulse"></span><span id="strip-live-text">LIVE</span></span></strong>
+                  <span class="task-line" id="computer-status">Waiting for a mission</span>
+                </span>
+                <span class="computer-strip-watch" data-l="watchShort">Watch</span>
+              </button>
+              <button type="button" id="watch-open" class="sr-only" data-l="watchFull">Watch full screen</button>
+              <div id="thread"></div>
             </div>
           </div>
 
-          <div class="tabs" role="tablist" data-l-aria="agentPanel" aria-label="Agent panel">
-            <button role="tab" id="tab-chat" type="button" aria-selected="true" aria-controls="panel-chat" data-l="tabChat">Chat</button>
-            <button role="tab" id="tab-activity" type="button" aria-selected="false" aria-controls="panel-activity" tabindex="-1" data-l="tabActivity">Activity</button>
-          </div>
-
-          <div class="tabpanel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
-            <div class="sr-only"><h2 id="chat-heading">Mission</h2><span id="ready-badge">…</span></div>
-            <div id="thread"></div>
-            <form id="composer">
-              <label for="mission" class="sr-only" data-l="mission">Mission</label>
-              <textarea id="mission" placeholder="Give a mission…" rows="1"></textarea>
-              <button class="send-round" id="send" type="submit">
-                <span class="sr-only" id="send-text">Send</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
-              </button>
-            </form>
-          </div>
-
-          <div class="tabpanel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
-            <h3 class="eyebrow" data-l="upcoming">Upcoming</h3>
-            <ul class="upcoming" id="upcoming"></ul>
-          </div>
-        </aside>
+          <form id="composer">
+            <label for="mission" class="sr-only" data-l="mission">Mission</label>
+            <textarea id="mission" placeholder="Give a mission…" rows="1"></textarea>
+            <button class="send-round" id="send" type="submit">
+              <span class="sr-only" id="send-text">Send</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            </button>
+          </form>
+        </div>
       </div>
+      <button class="sheet-scrim" id="product-sheet-scrim" type="button" hidden data-l-aria="sheetClose" aria-label="Close"></button>
+      <div class="sheet" id="product-sheet" role="dialog" aria-modal="true" aria-labelledby="product-sheet-title" hidden>
+        <span class="sheet-grabber" aria-hidden="true"></span>
+        <div class="sheet-head">
+          <h2 id="product-sheet-title" data-l="switchProduct">Switch product</h2>
+          <button class="btn round" id="product-sheet-close" type="button" data-l-aria="sheetClose" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="product-radios" role="radiogroup" data-l-aria="products" aria-label="Opero products">
+          <div class="product-row selected" role="radio" aria-checked="true" tabindex="0">
+            <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>
+            <span class="product-row-text"><strong data-l="productHomeName">Opero Home</strong><span data-l="productHomeDesc">Insurance, bills, groceries and more</span></span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+          </div>
+          <div class="product-row disabled" role="radio" aria-checked="false" aria-disabled="true">
+            <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg></span>
+            <span class="product-row-text"><strong data-l="productBusinessName">Opero Business</strong><span data-l="productBusinessDesc">For small businesses</span></span>
+            <span class="tag" data-l="soon">Soon</span>
+          </div>
+          <div class="product-row disabled" role="radio" aria-checked="false" aria-disabled="true">
+            <span class="tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+            <span class="product-row-text"><strong data-l="productHealthName">Opero Health</strong><span data-l="productHealthDesc">Appointments, claims, prescriptions</span></span>
+            <span class="tag" data-l="soon">Soon</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tab-bar" id="tab-bar" hidden data-l-aria="mainNav" aria-label="Main navigation">
+        <a href="#home">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="tab-fill" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9z"/></svg>
+          <span data-l="tabHome">Home</span>
+        </a>
+        <a href="#vault">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span data-l="tabVault">Vault</span>
+        </a>
+        <a href="#account">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6z"/></svg>
+          <span data-l="tabAccount">Account</span>
+        </a>
+      </nav>
     </div>
 
     <div class="dock" id="dock" hidden>
@@ -1413,31 +2228,31 @@
 
     <div class="full" id="full" role="dialog" aria-modal="true" aria-labelledby="full-title" hidden>
       <div class="full-top">
-        <div class="who">
-          <svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#000" stroke="#2A3448" stroke-width="2"/><circle cx="38" cy="50" r="8" fill="#09C8B8"/><circle cx="62" cy="50" r="8" fill="#09C8B8"/></svg>
-          <div class="who-text">
-            <strong><span id="full-title" data-l="fullTitle">Agent’s computer</span><span class="live-chip" id="full-live" hidden><span class="dot pulse"></span><span id="full-live-text">LIVE</span></span></strong>
-            <span data-l="fullSub">You’re watching exactly what the agent sees and does. Every step is logged.</span>
-          </div>
+        <button class="full-close-btn" id="full-close" type="button" data-l-aria="fullClose" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+        </button>
+        <div class="full-title-row">
+          <span id="full-title" data-l="fullTitle">Agent’s computer</span>
+          <span class="live-chip" id="full-live" hidden><span class="dot pulse"></span><span id="full-live-text">LIVE</span></span>
         </div>
         <div class="full-actions" id="full-actions">
           <div class="screen-actions" id="screen-actions">
-            <button class="btn" id="take" type="button">Pause agent</button>
-            <button class="btn" id="hand" type="button" hidden>Resume agent</button>
+            <button class="btn" id="take" type="button"><span data-l="fullPause">Pause</span></button>
+            <button class="btn" id="hand" type="button" hidden><span data-l="fullResume">Resume</span></button>
           </div>
-          <button class="btn light" id="full-close" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg><span data-l="fullClose">Close</span>
-          </button>
         </div>
       </div>
       <div class="full-body">
         <div class="stage" id="stage-slot"></div>
-        <div class="full-side">
+        <p class="full-now"><span class="full-now-dot" aria-hidden="true"></span><span id="full-now-text">—</span></p>
+        <p class="full-zoom-hint" data-l="fullPinchHint">Pinch to zoom. Turn your phone sideways for a bigger view.</p>
+        <p class="hint" id="driver-hint"></p>
+        <div class="full-steps-wrap">
           <h2 data-l="fullSteps">Steps</h2>
           <ol class="full-steps" id="full-steps"></ol>
-          <p class="safety" data-l="safety">The agent never pays, signs or cancels anything without your OK. You can pause it at any time.</p>
-          <p class="hint" id="driver-hint"></p>
         </div>
+        <div class="full-spacer" aria-hidden="true"></div>
+        <p class="full-trust" data-l="fullTrust">The agent never pays, signs or cancels anything without your OK.</p>
       </div>
     </div>
 
@@ -1477,11 +2292,12 @@
       const full = $("#full")
       const dock = $("#dock")
       const panel = $("#agent-panel")
-      const settingsPop = $("#settings-pop")
-      const settingsOpen = $("#settings-open")
+      const tabBar = $("#tab-bar")
       const introVideo = $("#intro-video")
 
       const INTRO_SEEN = "opero.introSeen"
+      const LIVE_BADGE = "LIVE"
+      const PAUSED_BADGE = "PAUSED"
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
       let missionLive = false
@@ -1623,6 +2439,7 @@
         if (message.type === "vault") {
           vaultItems = Array.isArray(message.items) ? message.items.filter((item) => item && typeof item === "object") : []
           if (vaultEditing === null) renderVault()
+          if (!$("#view-account").hidden) renderAccount()
         }
         if (message.type === "vault_result") {
           const vaultMsg = $("#vault-msg")
@@ -1642,6 +2459,10 @@
 
       $("#composer").addEventListener("submit", (event) => {
         event.preventDefault()
+        if (agentSegment === "found") {
+          selectAgentSegment("chat", { focusMission: true })
+          return
+        }
         const text = mission.value.trim()
         if (!text) return
         if (DEMO) {
@@ -1704,29 +2525,87 @@
       })
       function updateAvatar() {
         const name = savedName()
-        $("#avatar-initial").textContent = name ? name.charAt(0).toUpperCase() : "O"
+        const initial = name ? name.charAt(0).toUpperCase() : "O"
+        $("#avatar-initial").textContent = initial
+        $("#account-avatar").textContent = initial
       }
 
-      // Panel tabs
-      for (const tab of [$("#tab-chat"), $("#tab-activity")]) {
-        tab.addEventListener("click", () => selectTab(tab.id === "tab-chat" ? "chat" : "activity"))
+      function renderAccount() {
+        const count = vaultItems.length
+        const aside = $("#account-vault-count")
+        if (count > 0) {
+          aside.textContent = labels.vaultLoginCount.replace("{n}", String(count))
+          aside.removeAttribute("aria-hidden")
+        } else {
+          aside.textContent = ""
+          aside.setAttribute("aria-hidden", "true")
+        }
+        updateAvatar()
+      }
+
+      const AGENT_SEGMENT = "opero.agentSegment"
+      let agentSegment = "found"
+
+      function agentSegmentKey() {
+        return currentView === "insurance" ? "insurance" : "house"
+      }
+      function loadAgentSegment() {
+        try {
+          const saved = sessionStorage.getItem(`${AGENT_SEGMENT}.${agentSegmentKey()}`)
+          if (saved === "chat" || saved === "found") return saved
+        } catch {}
+        return "found"
+      }
+      function saveAgentSegment(which) {
+        try { sessionStorage.setItem(`${AGENT_SEGMENT}.${agentSegmentKey()}`, which) } catch {}
+      }
+
+      for (const tab of [$("#tab-found"), $("#tab-chat")]) {
+        tab.addEventListener("click", () => selectAgentSegment(tab.id === "tab-chat" ? "chat" : "found"))
         tab.addEventListener("keydown", (event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
           event.preventDefault()
-          const next = tab.id === "tab-chat" ? "activity" : "chat"
-          selectTab(next)
-          $(next === "chat" ? "#tab-chat" : "#tab-activity").focus()
+          const next = tab.id === "tab-found" ? "chat" : "found"
+          selectAgentSegment(next)
+          $(next === "chat" ? "#tab-chat" : "#tab-found").focus()
         })
       }
-      function selectTab(which) {
-        const chat = which === "chat"
-        $("#tab-chat").setAttribute("aria-selected", String(chat))
-        $("#tab-activity").setAttribute("aria-selected", String(!chat))
-        $("#tab-chat").tabIndex = chat ? 0 : -1
-        $("#tab-activity").tabIndex = chat ? -1 : 0
-        $("#panel-chat").hidden = !chat
-        $("#panel-activity").hidden = chat
+
+      function updateChatBadge() {
+        const badge = $("#chat-badge")
+        if (!badge) return
+        const unread = agentSegment === "found" ? thread.querySelectorAll(".msg.agent").length : 0
+        if (unread > 0) {
+          badge.hidden = false
+          badge.textContent = String(Math.min(unread, 9))
+        } else {
+          badge.hidden = true
+          badge.textContent = ""
+        }
       }
+
+      function selectAgentSegment(which, { focusMission } = {}) {
+        agentSegment = which === "chat" ? "chat" : "found"
+        saveAgentSegment(agentSegment)
+        const chat = agentSegment === "chat"
+        $("#tab-found").setAttribute("aria-selected", String(!chat))
+        $("#tab-chat").setAttribute("aria-selected", String(chat))
+        $("#tab-found").tabIndex = chat ? -1 : 0
+        $("#tab-chat").tabIndex = chat ? 0 : -1
+        $("#panel-found").hidden = chat
+        $("#panel-chat").hidden = !chat
+        $("#composer").classList.toggle("is-teaser", !chat)
+        if (chat) updateChatBadge()
+        else updateChatBadge()
+        if (focusMission) mission.focus()
+      }
+
+      $("#composer").addEventListener("click", (event) => {
+        if (agentSegment !== "found") return
+        if (event.target.closest("#send")) return
+        event.preventDefault()
+        selectAgentSegment("chat", { focusMission: true })
+      })
       $("#vault-add").addEventListener("click", () => { vaultEditing = "new"; renderVault() })
       $("#vault-search").addEventListener("input", () => { if (vaultEditing === null) renderVault() })
       screen.addEventListener("click", (event) => {
@@ -1758,21 +2637,26 @@
         if (driver !== "user" && full.hidden) openFull(screenFrame)
       })
       $("#watch-open").addEventListener("click", (event) => openFull(event.currentTarget))
-      $("#dock-watch").addEventListener("click", (event) => openFull(event.currentTarget))
+      $("#agent-monitor").addEventListener("click", (event) => openFull(event.currentTarget))
+      $("#chat-computer").addEventListener("click", (event) => {
+        if (event.target.closest("#screen-frame") && driver === "user") return
+        openFull(event.currentTarget)
+      })
       $("#full-close").addEventListener("click", closeFull)
-      $("#dock-hide").addEventListener("click", () => setPanel(false))
-      $("#dock-open").addEventListener("click", () => setPanel(true))
 
-      function setPanel(open, quiet) {
-        panel.hidden = !open
-        dock.hidden = open || $("#view-house").hidden
-        if (quiet) return
-        if (open) $("#dock-hide").focus()
-        else $("#dock-open").focus()
+      function syncAgentScreen() {
+        const onAgent = currentView === "house" || currentView === "insurance"
+        panel.hidden = !onAgent
+        if (onAgent) {
+          panel.hidden = false
+          $("#app").classList.add("agent-route")
+          agentSegment = loadAgentSegment()
+          selectAgentSegment(agentSegment)
+        } else {
+          $("#app").classList.remove("agent-route")
+        }
+        dock.hidden = true
       }
-
-      // On a phone the agent starts in the dock, as in the design, and opens as a full sheet.
-      if (window.matchMedia("(max-width: 960px)").matches && !navigator.webdriver) setPanel(false, true)
 
       function openFull(opener) {
         if (!full.hidden) return
@@ -1780,6 +2664,7 @@
         $("#stage-slot").append(screenFrame)
         full.hidden = false
         document.body.style.overflow = "hidden"
+        updateTabBar()
         $("#full-close").focus()
       }
 
@@ -1787,7 +2672,8 @@
         if (full.hidden) return
         $("#thumb-slot").append(screenFrame)
         full.hidden = true
-        const target = fullOpener && document.contains(fullOpener) && !fullOpener.closest("[hidden]") ? fullOpener : $("#watch-open")
+        updateTabBar()
+        const target = fullOpener && document.contains(fullOpener) && !fullOpener.closest("[hidden]") ? fullOpener : $("#agent-monitor")
         fullOpener = null
         target.focus()
       }
@@ -1795,7 +2681,6 @@
       document.addEventListener("keydown", (event) => {
         if (event.defaultPrevented) return
         if (event.key === "Escape") {
-          if (!settingsPop.hidden) return closeSettings(true)
           if (!full.hidden) return closeFull()
         }
         if (event.key === "Tab" && !full.hidden) trapFocus(event)
@@ -1819,34 +2704,39 @@
         }
       }
 
-      // Settings popover
-      settingsOpen.addEventListener("click", () => {
-        if (settingsPop.hidden) {
-          settingsPop.hidden = false
-          settingsOpen.setAttribute("aria-expanded", "true")
-          $("#level").focus()
-        } else closeSettings(true)
-      })
-      document.addEventListener("click", (event) => {
-        if (settingsPop.hidden) return
-        if (settingsPop.contains(event.target) || settingsOpen.contains(event.target)) return
-        closeSettings()
-      })
-      function closeSettings(refocus) {
-        if (settingsPop.hidden) return
-        settingsPop.hidden = true
-        settingsOpen.setAttribute("aria-expanded", "false")
-        if (refocus) settingsOpen.focus()
-      }
+      $("#account-edit").addEventListener("click", () => $("#user-name").focus())
 
-      // Views: #intro, #home, #vault, and the house agent (default)
+      function setProductSheet(open) {
+        $("#product-sheet").hidden = !open
+        $("#product-sheet-scrim").hidden = !open
+        const trigger = $("#home-product-open")
+        trigger.setAttribute("aria-expanded", String(open))
+        if (open) $("#product-sheet-close").focus()
+        else if (!trigger.hidden) trigger.focus()
+      }
+      $("#home-product-open").addEventListener("click", () => setProductSheet(true))
+      $("#product-sheet-scrim").addEventListener("click", () => setProductSheet(false))
+      $("#product-sheet-close").addEventListener("click", () => setProductSheet(false))
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !$("#product-sheet").hidden) {
+          event.preventDefault()
+          setProductSheet(false)
+        }
+      })
+
+      // Views: #intro, #home, #vault, #account, and agent screens (#house / #insurance)
       let currentView = "house"
       let lastHash = ""
       function route() {
         const hash = location.hash
         if (hash === "#intro" && lastHash && lastHash !== "#intro") setIntroTarget(lastHash)
         lastHash = hash
-        const view = hash === "#intro" ? "intro" : hash === "#home" ? "home" : hash === "#vault" ? "vault" : hash === "#insurance" ? "insurance" : "house"
+        const view = hash === "#intro" ? "intro"
+          : hash === "#home" ? "home"
+          : hash === "#vault" ? "vault"
+          : hash === "#account" ? "account"
+          : hash === "#insurance" ? "insurance"
+          : "house"
         currentView = view
         const workspace = view === "house" || view === "insurance"
         $("#view-intro").hidden = view !== "intro"
@@ -1854,23 +2744,53 @@
         $("#view-home").hidden = view !== "home"
         $("#view-house").hidden = !workspace
         $("#view-vault").hidden = view !== "vault"
+        $("#view-account").hidden = view !== "account"
         $("#results-house").hidden = view !== "house"
         $("#results-insurance").hidden = view !== "insurance"
-        $("#switcher").hidden = view !== "home"
+        $("#upcoming-section").hidden = view !== "insurance"
+        $("#switcher").hidden = true
         $("#crumb").hidden = !(workspace || view === "vault")
+        const topbar = $("#topbar")
+        if (view === "home") {
+          topbar.dataset.shell = "home"
+          $("#home-product-open").hidden = false
+        } else if (view === "vault") {
+          topbar.dataset.shell = "vault"
+          $("#home-product-open").hidden = true
+        } else if (view === "account") {
+          topbar.dataset.shell = "tabs"
+          $("#home-product-open").hidden = true
+        } else {
+          delete topbar.dataset.shell
+          $("#home-product-open").hidden = true
+        }
+        setProductSheet(false)
         if (view === "vault") $("#vault-open").setAttribute("aria-current", "page")
         else $("#vault-open").removeAttribute("aria-current")
-        dock.hidden = !workspace || !panel.hidden
+        syncAgentScreen()
         updateAgentContext()
-        if (location.hash === "#vault") $("#subtitle").textContent = labels.vault
+        updateTabBar(view)
+        if (view === "vault") $("#subtitle").textContent = labels.vault
+        else if (view === "account") $("#subtitle").textContent = labels.accountTitle
         if (view === "insurance") renderInsurance()
         if (view === "intro") startIntro()
         else stopIntro()
         if (view === "home") renderHome()
+        if (view === "account") renderAccount()
         if (view === "vault") {
           if (vaultPrefill) vaultEditing = "new"
           renderVault()
           send({ type: "vault_list" })
+        }
+      }
+
+      function updateTabBar(view = currentView) {
+        const show = (view === "home" || view === "vault" || view === "account") && full.hidden
+        tabBar.hidden = !show
+        for (const link of tabBar.querySelectorAll("a[href]")) {
+          const active = link.getAttribute("href") === location.hash
+          if (active) link.setAttribute("aria-current", "page")
+          else link.removeAttribute("aria-current")
         }
       }
       window.addEventListener("hashchange", route)
@@ -1959,14 +2879,60 @@
       }
 
       function renderHome() {
+        if (!insurance) return
         const hour = new Date().getHours()
         const greeting = hour < 12 ? labels.greetMorning : hour < 18 ? labels.greetAfternoon : labels.greetEvening
         const name = savedName()
         $("#greeting").textContent = name ? greeting.replace(/\.$/, "") + ", " + name + "." : greeting
         const open = insurance.approvals.filter((item) => item.status === "pending").length
-        $("#insurance-card-foot").textContent = open > 0
-          ? labels.needsOkCount.replace("{n}", String(open))
-          : insurance.checkedAt ? labels.insuranceAllGood : labels.notChecked
+        const banner = $("#home-ok-banner")
+        banner.hidden = open === 0
+        $("#home-ok-count").textContent = String(open)
+        const sub = $("#home-ok-sub")
+        if (open > 0 && insurance.summary) {
+          const amount = "₪" + Math.round((insurance.summary.now - insurance.summary.after) * 12).toLocaleString("en-US")
+          const parts = labels.homeOkSave.split("{amount}")
+          sub.replaceChildren()
+          sub.append(document.createTextNode(labels.insurance + " · " + (parts[0] || "")))
+          const bdi = document.createElement("bdi")
+          bdi.dir = "ltr"
+          bdi.textContent = amount
+          sub.append(bdi)
+          if (parts[1]) sub.append(document.createTextNode(parts[1]))
+        } else if (open > 0) {
+          sub.textContent = labels.insurance
+        } else {
+          sub.textContent = ""
+        }
+        const foot = $("#insurance-card-foot")
+        const insDot = $("#insurance-home-dot")
+        if (open > 0) {
+          foot.textContent = labels.needsOkCount.replace("{n}", String(open))
+          insDot.style.background = "var(--teal)"
+        } else if (insurance.checkedAt) {
+          foot.textContent = DEMO ? labels.demoTask : labels.statusWorking
+          insDot.style.background = "var(--teal)"
+        } else {
+          foot.textContent = labels.notChecked
+          insDot.style.background = "var(--text-3)"
+        }
+        const houseCard = $("#house-card")
+        const housePresent = !needsHouse(DEMO, houseWs)
+        houseCard.hidden = !housePresent
+        if (housePresent) {
+          const houseLine = $("#house-home-line")
+          const houseCheck = $("#house-home-dot")
+          if (missionLive) {
+            houseCheck.hidden = true
+            houseLine.textContent = work?.stepHint || statusWord(missionStatus)
+          } else if (missionStatus === "done" || missionStatus === "aborted") {
+            houseCheck.hidden = false
+            houseLine.textContent = labels.homeHouseDone
+          } else {
+            houseCheck.hidden = true
+            houseLine.textContent = labels.statusIdle
+          }
+        }
       }
 
       function updateAgentContext() {
@@ -2081,11 +3047,29 @@
         }
       }
 
-      function money(amount, per, short) {
-        const value = "₪" + amount.toLocaleString("en-US")
-        if (!per) return value
-        const unit = per === "year" ? labels.perYear : short ? labels.perMonthTable : labels.perMonth
-        return value + " " + unit
+      function moneyUnit(per, short) {
+        return per === "year" ? (short ? labels.perYearShort : labels.perYear) : short ? labels.perMonthTable : labels.perMonth
+      }
+
+      function appendLtrMoney(parent, amount, per, short) {
+        parent.replaceChildren()
+        if (amount == null || amount === "—") {
+          parent.textContent = "—"
+          return
+        }
+        const bdi = document.createElement("bdi")
+        bdi.dir = "ltr"
+        bdi.textContent = typeof amount === "number" ? "₪" + amount.toLocaleString("en-US") : amount
+        parent.append(bdi)
+        if (per) parent.append(document.createTextNode(moneyUnit(per, short)))
+      }
+
+      function appendSaving(parent, saving, per) {
+        parent.replaceChildren()
+        const bdi = document.createElement("bdi")
+        bdi.dir = "ltr"
+        bdi.textContent = saving
+        parent.append(bdi, per === "year" ? labels.perYearShort : labels.perMonthShort)
       }
 
       function word(key) {
@@ -2102,8 +3086,8 @@
         const sentence = $("#ins-sentence")
         sentence.classList.toggle("quiet", !insurance.summary)
         sentence.textContent = insurance.summary ? labels.demoSentence : labels.insuranceEmpty
-        $("#ins-now").textContent = insurance.summary ? money(insurance.summary.now, "month") : "—"
-        $("#ins-after").textContent = insurance.summary ? money(insurance.summary.after, "month") : "—"
+        appendLtrMoney($("#ins-now"), insurance.summary ? insurance.summary.now : "—", insurance.summary ? "month" : null)
+        appendLtrMoney($("#ins-after"), insurance.summary ? insurance.summary.after : "—", insurance.summary ? "month" : null)
 
         const approvals = $("#ins-approvals")
         approvals.replaceChildren()
@@ -2131,7 +3115,8 @@
           const name = document.createElement("td")
           name.textContent = word(item.name)
           const price = document.createElement("td")
-          price.textContent = item.text ? word(item.text) : money(item.amount, item.per, true)
+          if (item.text) price.textContent = word(item.text)
+          else appendLtrMoney(price, item.amount, item.per, true)
           const state = document.createElement("td")
           const chip = document.createElement("span")
           chip.className = "chip " + (item.status === "good" ? "good" : "warn")
@@ -2171,7 +3156,7 @@
         title.textContent = word(item.title)
         const saving = document.createElement("span")
         saving.className = "saving"
-        saving.textContent = item.saving + (item.per === "year" ? labels.perYearShort : labels.perMonthShort)
+        appendSaving(saving, item.saving, item.per)
         head.append(title, saving)
         const reason = document.createElement("p")
         reason.textContent = word(item.reason)
@@ -2201,8 +3186,7 @@
           secondary.className = "btn"
           secondary.textContent = word(item.secondary)
           secondary.addEventListener("click", () => {
-            if (panel.hidden) setPanel(true)
-            selectTab("chat")
+            selectAgentSegment("chat", { focusMission: true })
             demoSay(word(item.ask), word(item.answer))
           })
           row.append(approve, secondary)
@@ -2215,7 +3199,6 @@
         if (!ready) return
         const text = labels.insuranceMission
         send({ type: "mission", text })
-        if (panel.hidden) setPanel(true)
       })
 
       function mapPictureClick(clientX, clientY) {
@@ -2253,8 +3236,12 @@
         $("#thinking")?.remove()
       }
 
-      const EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
-      const SHIELD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>'
+      const EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+      const SHIELD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A8F84" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>'
+      const PENCIL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>'
+      const TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>'
+      const MINUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>'
+      const PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
 
       /** Editable rows of { id?, label, secret, value? }. onReveal(fieldId) fills a saved secret on demand. */
       function fieldRows(initial, { nameWidth = 112, onReveal } = {}) {
@@ -2265,7 +3252,7 @@
         const addButton = document.createElement("button")
         addButton.type = "button"
         addButton.className = "add-field"
-        addButton.textContent = "+ " + labels.addField
+        addButton.innerHTML = PLUS + " " + labels.addField
         const sync = () => {
           const rows = list.querySelectorAll(".field-row")
           rows.forEach((row) => { row.querySelector(".f-remove").disabled = rows.length === 1 })
@@ -2308,7 +3295,7 @@
           const remove = document.createElement("button")
           remove.type = "button"
           remove.className = "f-remove"
-          remove.textContent = "−"
+          remove.innerHTML = MINUS
           remove.setAttribute("aria-label", labels.removeField)
           remove.addEventListener("click", () => { row.remove(); sync() })
           row.append(name, valueWrap, remove)
@@ -2388,8 +3375,7 @@
         thread.scrollTop = thread.scrollHeight
         credentialCard = form
         $("#panel-status").textContent = labels.waitingSignIn
-        if (panel.hidden) setPanel(true)
-        selectTab("chat")
+        selectAgentSegment("chat", { focusMission: true })
         ;(rows.firstEmpty() || form.querySelector("input")).focus()
       }
 
@@ -2430,6 +3416,7 @@
         row.textContent = text
         thread.append(row)
         thread.scrollTop = thread.scrollHeight
+        updateChatBadge()
       }
 
       function showPlan(next) {
@@ -2601,8 +3588,7 @@
         if (pending.reason === "secret") reply.className = "btn"
         reply.textContent = labels.reply
         reply.addEventListener("click", () => {
-          if (panel.hidden) setPanel(true)
-          mission.focus()
+          selectAgentSegment("chat", { focusMission: true })
         })
         const watch = document.createElement("button")
         watch.type = "button"
@@ -2629,16 +3615,23 @@
           task = (work && (work.detail || work.stepHint)) || labels.statusWorking
         } else if (missionStatus) line = statusWord(missionStatus)
         $("#panel-status").textContent = line
-        $("#computer-status").textContent = task || line
-        $("#dock-status").textContent = task || line
+        const statusLine = task || line
+        $("#computer-status").textContent = statusLine
+        $("#dock-status").textContent = statusLine
+        $("#full-now-text").textContent = statusLine
         $("#take").hidden = driver === "user"
         $("#hand").hidden = driver !== "user"
         const nowText = work && work.stepHint && missionLive ? work.stepHint : (missionLive ? statusWord(missionStatus) : labels.nothingYet)
         $("#fig-now").textContent = nowText
-        const liveWord = driver === "user" ? labels.pausedBadge : labels.live
-        $("#live-badge").hidden = !hasScreen && !DEMO
+        const liveWord = driver === "user" ? PAUSED_BADGE : LIVE_BADGE
+        const liveOn = hasScreen || DEMO
+        $("#live-badge").hidden = !liveOn
+        $("#strip-live").hidden = !liveOn
+        $("#agent-monitor-dot").style.opacity = liveOn ? "1" : "0.35"
         $("#live-text").textContent = liveWord
-        $("#full-live").hidden = !hasScreen && !DEMO
+        const stripLiveText = $("#strip-live-text")
+        if (stripLiveText) stripLiveText.textContent = liveWord
+        $("#full-live").hidden = !liveOn
         $("#full-live-text").textContent = liveWord
       }
 
@@ -2679,37 +3672,50 @@
         card.className = "entry"
         const top = document.createElement("div")
         top.className = "entry-top"
+        const identity = document.createElement("div")
+        identity.className = "entry-identity"
         const tile = document.createElement("span")
         tile.className = "entry-tile"
         tile.textContent = (item.name || "?").slice(0, 1).toUpperCase()
         const names = document.createElement("div")
         names.className = "grow"
-        const name = document.createElement("strong")
+        const name = document.createElement("h2")
         name.textContent = item.name
         const site = document.createElement("small")
         site.textContent = item.website
-        names.append(name, document.createElement("br"), site)
+        names.append(name, site)
+        identity.append(tile, names)
+        const actions = document.createElement("div")
+        actions.className = "entry-actions"
         const edit = document.createElement("button")
         edit.type = "button"
-        edit.className = "btn"
-        edit.textContent = labels.edit
+        edit.className = "btn edit-login"
+        edit.innerHTML = PENCIL + labels.edit
         edit.addEventListener("click", () => { vaultEditing = item.id; renderVault() })
         const trash = document.createElement("button")
         trash.type = "button"
         trash.className = "btn icon"
         trash.setAttribute("aria-label", labels.deleteLogin)
-        trash.textContent = "🗑"
-        top.append(tile, names, edit, trash)
+        trash.innerHTML = TRASH
+        actions.append(edit, trash)
+        top.append(identity, actions)
         card.append(top)
         if (item.purpose || item.usedBy) {
           const strip = document.createElement("div")
           strip.className = "entry-strip"
-          if (item.purpose) strip.append(Object.assign(document.createElement("span"), { textContent: labels.usedFor + ": " + item.purpose }))
+          if (item.purpose) {
+            const purpose = document.createElement("span")
+            purpose.innerHTML = "<strong>" + labels.usedFor + ":</strong> " + item.purpose
+            strip.append(purpose)
+          }
           if (item.usedBy) strip.append(Object.assign(document.createElement("span"), { textContent: fill(labels.usedBy, { agent: item.usedBy }) }))
           card.append(strip)
         }
-        const dl = document.createElement("dl")
+        const fields = document.createElement("dl")
+        fields.className = "entry-fields"
         for (const field of item.fields || []) {
+          const row = document.createElement("div")
+          row.className = "entry-field"
           const dt = document.createElement("dt")
           dt.textContent = field.label
           const dd = document.createElement("dd")
@@ -2728,11 +3734,12 @@
             })
             dd.append(value, eye)
           } else dd.textContent = field.value || ""
-          dl.append(dt, dd)
+          row.append(dt, dd)
+          fields.append(row)
         }
-        card.append(dl)
+        card.append(fields)
         const foot = document.createElement("small")
-        foot.className = "muted"
+        foot.className = "entry-foot muted"
         foot.textContent = item.lastUsedAt
           ? fill(labels.lastUsed, { when: new Date(item.lastUsedAt).toLocaleString(language === "he" ? "he-IL" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) })
           : labels.neverUsed
@@ -2761,31 +3768,53 @@
       function entryEditor(item, isNew) {
         const card = document.createElement("form")
         card.className = "entry editing"
+        const head = document.createElement("div")
+        head.className = "entry-edit-head"
         const title = document.createElement("h2")
-        title.textContent = isNew ? labels.newLogin : item.name
+        title.textContent = isNew ? labels.newLogin : fill(labels.editLogin, { name: item.name || "" })
+        const badge = document.createElement("span")
+        badge.className = "entry-editing-badge"
+        badge.textContent = labels.editing
+        head.append(title, badge)
         const pair = document.createElement("div")
-        pair.className = "row"
+        pair.className = "row name-site"
+        const nameWrap = document.createElement("label")
+        nameWrap.className = "row"
+        const nameLabel = document.createElement("span")
+        nameLabel.className = "field-label"
+        nameLabel.textContent = labels.loginName
         const nameInput = Object.assign(document.createElement("input"), { value: item.name || "" })
         nameInput.setAttribute("aria-label", labels.loginName)
         nameInput.placeholder = labels.loginName
+        nameWrap.append(nameLabel, nameInput)
+        const siteWrap = document.createElement("label")
+        siteWrap.className = "row"
+        const siteLabel = document.createElement("span")
+        siteLabel.className = "field-label"
+        siteLabel.textContent = labels.loginWebsite
         const siteInput = Object.assign(document.createElement("input"), { value: item.website || "" })
         siteInput.setAttribute("aria-label", labels.loginWebsite)
         siteInput.placeholder = labels.loginWebsite
-        pair.append(nameInput, siteInput)
+        siteWrap.append(siteLabel, siteInput)
+        pair.append(nameWrap, siteWrap)
         const fieldsLabel = document.createElement("strong")
+        fieldsLabel.className = "field-label"
         fieldsLabel.textContent = labels.fields
         const rows = fieldRows(item.fields || [], { nameWidth: 170, onReveal: (fieldId, done) => revealField(item.id, fieldId, done) })
         const foot = document.createElement("div")
-        foot.className = "row"
+        foot.className = "entry-foot-actions"
         const note = document.createElement("span")
         note.className = "secure-note"
         note.innerHTML = SHIELD
         note.append(document.createTextNode(labels.changesEncrypted))
+        const actions = document.createElement("div")
+        actions.className = "entry-actions"
         const cancel = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: labels.cancel })
         cancel.addEventListener("click", () => { vaultEditing = null; vaultPrefill = null; renderVault() })
         const save = Object.assign(document.createElement("button"), { type: "submit", className: "btn primary", textContent: labels.saveChanges })
-        foot.append(note, cancel, save)
-        card.append(title, pair, fieldsLabel, rows.element, foot)
+        actions.append(cancel, save)
+        foot.append(note, actions)
+        card.append(head, pair, fieldsLabel, rows.element, foot)
         card.addEventListener("submit", (event) => {
           event.preventDefault()
           send({ type: "vault_upsert", ...(isNew ? {} : { id: item.id }), name: nameInput.value.trim(), website: siteInput.value.trim(), fields: rows.read() })
@@ -2813,7 +3842,9 @@
           if (value) node.setAttribute("title", value)
         }
         $("#title").textContent = text.title
-        $("#subtitle").textContent = location.hash === "#vault" ? text.vault : text.subtitle
+        $("#subtitle").textContent = location.hash === "#vault" ? text.vault
+          : location.hash === "#account" ? text.accountTitle
+          : text.subtitle
         mission.placeholder = text.placeholder
         $("#send-text").textContent = text.send
         const langButton = $("#lang-toggle")
@@ -2821,11 +3852,17 @@
         langButton.textContent = labelMap[other].languageName
         langButton.lang = other
         langButton.setAttribute("aria-label", text.switchLanguage)
-        $("#take").textContent = text.take
-        $("#hand").textContent = text.handBack
         $("#end-label").childNodes[0].textContent = text.end + " "
-        $("#level-label").childNodes[0].textContent = text.level + " "
-        $("#language-label").childNodes[0].textContent = text.language + " "
+        const levelLabel = $("#level-label").querySelector("span") || $("#level-label").firstChild
+        if (levelLabel) levelLabel.textContent = text.explanationLevel
+        const langLabel = $("#language-label").querySelector("span") || $("#language-label").firstChild
+        if (langLabel) langLabel.textContent = text.language
+        for (const option of $("#level").options) {
+          const key = option.dataset.l
+          if (key && text[key]) option.textContent = text[key]
+        }
+        const userName = $("#user-name")
+        if (userName) userName.placeholder = text.yourName
         $("#plan-label").textContent = text.plan
         $("#chat-heading").textContent = text.mission
         $("#screen-heading").textContent = text.computerCard
@@ -2853,7 +3890,9 @@
           renderInsurance()
           updateAgentContext()
           if (location.hash === "#vault") $("#subtitle").textContent = labels.vault
+          else if (location.hash === "#account") $("#subtitle").textContent = labels.accountTitle
           updateAvatar()
+          if (!$("#view-account").hidden) renderAccount()
           if (DEMO) renderDemoChat()
         }
       }

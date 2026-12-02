@@ -26,6 +26,50 @@ Use [verification-before-completion](../.cursor/skills/verification-before-compl
 ❌ green unit tests alone → "done"
 ```
 
+## This build — phone-only UI shell
+
+Branch `phone-ui-design`. Fake house is fine. Drive at a phone-sized viewport (~390×844). Doctor and drives use 8788.
+
+### Phone app shell
+
+**Behavior.** The Opero UI sits in a centred phone app shell about 430px wide. On Home, Vault, and Account, a bottom tab bar shows Home, Vault, and Account (or Hebrew tabHome / tabVault / tabAccount).
+
+**How to reach it.** Open `http://127.0.0.1:8788` at ~390×844. Finish intro if needed and land on Home.
+
+**Proof.** `.app-shell` / shell styles cap width near 430px. `#tab-bar` is visible on home, vault, and account with `#home`, `#vault`, and `#account`. Evidence under `evidence/phone-app-shell/`.
+
+### Agent push with Found and Chat
+
+**Behavior.** Tapping an agent from Home pushes a full-screen agent view with back, Found | Chat segments, and no bottom tab bar. Primary navigation is not the dock: `#dock` stays hidden and the side `agent-nav` column is not shown.
+
+**How to reach it.** From Home, open Insurance or the House agent card.
+
+**Proof.** `#tab-bar` is hidden on the agent view. Tabs or buttons named What Opero found and Chat are present. `#dock` is hidden. Evidence under `evidence/agent-push-found-chat/`.
+
+### Computer one tap from the monitor
+
+**Behavior.** From the agent screen, one tap on Watch the agent’s computer (header monitor control) opens the full-screen computer view. From Chat, Watch on the agent’s computer strip does the same.
+
+**How to reach it.** Open an agent; press the monitor button in the header, or open Chat and press Watch.
+
+**Proof.** `#full` opens with Close, Pause agent (or Hebrew equivalents), and the live picture or idle line. The computer is not permanently visible in a column beside chat. Evidence under `evidence/phone-computer-one-tap/`.
+
+### Scroll only the middle; chrome in the safe area
+
+**Behavior.** Long lists and chat history scroll inside their panels only. The bottom tab bar (on shell views) and the composer (on agent views) stay pinned above the home indicator. The page does not scroll as a whole.
+
+**How to reach it.** Home or Vault with enough rows to overflow; agent Chat with a tall `#thread`.
+
+**Proof.** `document.documentElement.scrollHeight` matches the viewport height. `#thread` or vault/account scroll regions have internal overflow. Tab bar and composer stay on screen with `env(safe-area-inset-bottom)` padding in CSS. Evidence under `evidence/phone-scroll-safe-area/`.
+
+### Intro still leads to Home (no first-time phone auth)
+
+**Behavior.** After the intro (Skip or Enter Opero Home), the person lands on Home. There is no first-time phone sign-in flow (Welcome → phone number → SMS code → name) between intro and Home.
+
+**How to reach it.** Open `http://127.0.0.1:8788#intro` at ~390×844 (or force the intro view). Press Skip intro or Enter Opero Home.
+
+**Proof.** Hash becomes `#home` (or Home view is shown). No Welcome / phone number / SMS / name sign-in screens appear. Evidence under `evidence/phone-intro-to-home/`.
+
 ## This build — Remove Connect Grok key overlay
 
 Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with empty `OPERO_DATA_DIR` and unset `XAI_API_KEY` for claim 2. Doctor and drives use 8788.
@@ -130,21 +174,15 @@ Prior CSS layout claims (`frontend/index.html`). Drive when verifying the full f
 
 **Proof.** `#thread` has `scrollHeight > clientHeight` and scrolling `#thread` reaches the latest line. Composer and `header.app-bar` remain fully in the viewport (their bounding boxes stay on screen) while the thread scrolls.
 
-### Computer stays visible
+### Computer on phone (replaces wide beside-chat layout)
 
-**Behavior.** The Computer picture (or idle Computer panel) and Take control / I'm done remain visible beside the chat on a wide window.
+**Behavior.** On the phone shell, the computer is not fixed in a column beside chat. Chat shows a compact Agent’s computer strip with Watch; one tap opens full-screen computer with Pause agent and Close.
 
-**How to reach it.** Open the house at ~1280×800 with a tall Mission thread.
+**How to reach it.** Open the House agent, switch to Chat if needed, then Watch (strip or header monitor).
 
-**Proof.** The Computer heading, the screen frame (picture or idle), and the buttons named Take control and I'm done (or Hebrew equivalents) are in the viewport beside the chat. Scrolling the thread does not push them off the page.
+**Proof.** Full-screen `#full` is reachable in one tap from the agent view. A ≤960px stacked three-column desk layout is not the target UI — see **phone-only UI shell** above.
 
-### Narrow layout
-
-**Behavior.** At width ≤960px (stacked desk), the same rules hold: page does not grow; thread scrolls inside the Mission panel; Computer panel and its controls remain visible in the window.
-
-**How to reach it.** Resize the viewport to width 960 or less (e.g. 900×800) with a tall Mission thread.
-
-**Proof.** Document does not scroll. `#thread` scrolls internally to the latest line. Computer panel, Take control, and I'm done are visible in the window (stacked under Mission).
+**Retired.** The old “Computer stays visible beside chat on a wide window” and “narrow stacked desk ≤960px three-column” claims do not apply after the phone shell build.
 
 ## This build — clarifying questions in the conversation file
 

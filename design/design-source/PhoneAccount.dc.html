@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account · phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#293754}
+.op-row:hover{background:#F8FAFC !important}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F5F7FA; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; color: #293754; display: flex; flex-direction: column">
+
+<header style="flex-shrink: 0; padding: 47px 20px 0">
+<div style="display: flex; align-items: center; height: 56px">
+<h1 style="margin: 0; font-family: 'Inter Tight', Inter, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -0.025em">Account</h1>
+</div>
+</header>
+
+<main style="flex-grow: 1; overflow: hidden; padding: 8px 16px 100px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: #ffffff; border: 1px solid #E3E7EE">
+<span style="display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; flex-shrink: 0; border-radius: 28px; background: #293754; color: #ffffff; font-size: 22px; font-weight: 600">O</span>
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 700">Omer</span><span style="font-size: 15px; color: #4A5672">+972 50-123-4567</span></span>
+<button style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #D5DBE4; background: #ffffff; color: #293754; font-family: inherit; font-size: 15px; font-weight: 600">Edit</button>
+</div>
+
+<section aria-labelledby="pr-h" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="pr-h" style="margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5E6A82">Preferences</h2>
+<div style="display: flex; flex-direction: column; border-radius: 18px; background: #ffffff; border: 1px solid #E3E7EE; overflow: hidden">
+<a class="op-row" href="#language" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-bottom: 1px solid #EEF1F5; text-decoration: none; color: #293754; background: #ffffff"><span style="flex-grow: 1; font-size: 16px">Language</span><span style="font-size: 16px; color: #4A5672">English</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+<a class="op-row" href="#level" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; text-decoration: none; color: #293754; background: #ffffff"><span style="flex-grow: 1; font-size: 16px">How much Opero explains</span><span style="font-size: 16px; color: #4A5672">Balanced</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+</div>
+</section>
+
+<section aria-labelledby="nt-h" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="nt-h" style="margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5E6A82">Notifications</h2>
+<div style="display: flex; flex-direction: column; border-radius: 18px; background: #ffffff; border: 1px solid #E3E7EE; overflow: hidden">
+<sc-for list="{{ toggles }}" as="t" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-bottom: {{ t.divider }}"><span style="flex-grow: 1; font-size: 16px">{{ t.label }}</span><button role="switch" aria-checked="{{ t.onStr }}" aria-label="{{ t.label }}" onClick="{{ t.toggle }}" style="position: relative; width: 51px; height: 31px; flex-shrink: 0; border: 0; border-radius: 16px; background: {{ t.track }}; cursor: pointer; padding: 0"><span style="position: absolute; top: 2px; left: {{ t.knob }}; width: 27px; height: 27px; border-radius: 14px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25)"></span></button></div>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="sc-h" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="sc-h" style="margin: 0; padding: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5E6A82">Security</h2>
+<div style="display: flex; flex-direction: column; border-radius: 18px; background: #ffffff; border: 1px solid #E3E7EE; overflow: hidden">
+<a class="op-row" href="Vault.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-bottom: 1px solid #EEF1F5; text-decoration: none; color: #293754; background: #ffffff"><span style="flex-grow: 1; font-size: 16px">Vault</span><span style="font-size: 16px; color: #4A5672">3 logins</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+<a class="op-row" href="#devices" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; text-decoration: none; color: #293754; background: #ffffff"><span style="flex-grow: 1; font-size: 16px">Signed-in devices</span><span style="font-size: 16px; color: #4A5672">2</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+</div>
+</section>
+
+<div style="display: flex; flex-direction: column; border-radius: 18px; background: #ffffff; border: 1px solid #E3E7EE; overflow: hidden">
+<a class="op-row" href="PhoneWelcome.dc.html" style="display: flex; align-items: center; min-height: 52px; padding: 0 16px; border-bottom: 1px solid #EEF1F5; text-decoration: none; color: #293754; background: #ffffff; font-size: 16px; font-weight: 600">Sign out</a>
+<a class="op-row" href="#delete" style="display: flex; align-items: center; min-height: 52px; padding: 0 16px; text-decoration: none; color: #B3261E; background: #ffffff; font-size: 16px">Delete account</a>
+</div>
+</main>
+
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 8px 34px; background: rgba(255,255,255,.96); border-top: 1px solid #E3E7EE">
+<a href="PhoneHome.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; height: 44px; justify-content: center; color: #5E6A82; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9z"></path></svg>Home</a>
+<a href="Vault.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; height: 44px; justify-content: center; color: #5E6A82; text-decoration: none; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Vault</a>
+<a href="PhoneAccount.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; height: 44px; justify-content: center; color: #293754; text-decoration: none; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="#293754" stroke="#293754" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6z"></path></svg>Account</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { on: [true, false, true] }; }
+  renderVals() {
+    const labels = ['Something needs my OK', 'An agent finishes a task', 'Lock with Face ID'];
+    const toggles = labels.slice(0, 2).map((l, i) => {
+      const on = this.state.on[i];
+      return { label: l, onStr: on ? 'true' : 'false', track: on ? '#293754' : '#C9D0DB', knob: on ? '22px' : '2px',
+        divider: i === 0 ? '1px solid #EEF1F5' : '0',
+        toggle: () => this.setState((s) => { const a = s.on.slice(); a[i] = !a[i]; return { on: a }; }) };
+    });
+    return { toggles: toggles };
+  }
+}
+</script>
+</body>
+</html>

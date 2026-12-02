@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opero Insurance</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F7FA}
+a{color:#293754}a:hover{color:#1a2440}
+.op-nav:hover{background:rgba(41,55,84,.06)}
+.op-primary:hover{background:#1a2440 !important}
+.op-secondary:hover{background:#EEF1F5 !important}
+.op-input:focus{outline:2px solid #293754;outline-offset:1px}
+@keyframes opDot{0%,100%{opacity:.35}50%{opacity:1}}
+.op-pulse{animation:opDot 1.6s ease-in-out infinite}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F5F7FA; font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; color: #293754; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 28px; border-bottom: 1px solid #E3E7EE; background: #ffffff">
+<div style="display: flex; align-items: center; gap: 20px">
+<a href="Home.dc.html" aria-label="Opero Home" style="display: flex; align-items: center; gap: 2px; text-decoration: none; color: #293754">
+<svg role="img" aria-label="Opero" viewBox="0 0 100 100" width="30" height="30"><rect x="0" y="0" width="100" height="100" rx="46" fill="#293754"></rect><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#ffffff"></rect><circle cx="50" cy="50.5" r="24.6" fill="#000000"></circle><circle cx="42" cy="50" r="4.9" fill="#09C8B8"></circle><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"></circle></svg>
+<span style="font-family: 'Inter Tight', Inter, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.02em; line-height: 1">PERO</span>
+</a>
+<span style="font-size: 14px; color: #5E6A82">Home <span aria-hidden="true">/</span> <span style="color: #293754; font-weight: 600">Insurance</span></span>
+</div>
+<button aria-label="Account" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #293754; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">O</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; flex-grow: 1">
+
+<nav aria-label="Opero Home agents" style="flex: 1 1 220px; max-width: 260px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid #E3E7EE; background: #ffffff">
+<p style="margin: 0 12px 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5E6A82">Opero Home</p>
+<a class="op-nav" href="Insurance.dc.html" aria-current="page" style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; border-radius: 12px; background: #EEF1F5; color: #293754; font-size: 15px; font-weight: 600; text-decoration: none">Insurance<span class="op-pulse" style="width: 8px; height: 8px; border-radius: 4px; background: #09C8B8"></span></a>
+<span style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; color: #5E6A82; font-size: 15px">Bills<span style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase">Soon</span></span>
+<span style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; color: #5E6A82; font-size: 15px">Groceries<span style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase">Soon</span></span>
+<span style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; color: #5E6A82; font-size: 15px">Food planning<span style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase">Soon</span></span>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 40px 40px 64px; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-family: 'Inter Tight', Inter, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -0.025em; line-height: 1.1">Insurance</h1>
+<span style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 16px; background: #ffffff; border: 1px solid #E3E7EE; font-size: 13px; color: #4A5672"><span style="width: 8px; height: 8px; border-radius: 4px; background: #09C8B8"></span>Checked today, 09:40</span>
+</div>
+
+<section aria-labelledby="sum-h" style="display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 24px; background: #293754; color: #ffffff">
+<h2 id="sum-h" style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #B9C3D6">The short version</h2>
+<p style="margin: 0; max-width: 720px; font-size: 26px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; text-wrap: pretty">You have 7 active policies. Two changes could save you about ₪3,700 a year — they just need your OK.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 32px; padding-top: 8px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #B9C3D6">You pay now</span><span style="font-size: 22px; font-weight: 700">₪785 / month</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #B9C3D6">After changes</span><span style="font-size: 22px; font-weight: 700; color: #5CE1D4">₪475 / month</span></div>
+</div>
+</section>
+
+<section aria-labelledby="ok-h" style="display: flex; flex-direction: column; gap: 14px">
+<h2 id="ok-h" style="margin: 0; font-size: 18px; font-weight: 700">Needs your OK</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px">
+
+<article style="display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 20px; background: #ffffff; border: 1px solid #E3E7EE">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Cancel the duplicate health policy</h3>
+<span style="font-size: 15px; font-weight: 700; white-space: nowrap">−₪142/mo</span>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A5672">You’re covered twice for private health — once through work, once on your own. The work policy covers everything you use today.</p>
+<sc-if value="{{ pending1 }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="op-primary" onClick="{{ approve1 }}" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: #293754; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Approve</button>
+<button class="op-secondary" onClick="{{ ask1 }}" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid #D5DBE4; background: #ffffff; color: #293754; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Ask a question</button>
+</div>
+</sc-if>
+<sc-if value="{{ done1 }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A8F84" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Approved — Opero is cancelling it</p>
+</sc-if>
+</article>
+
+<article style="display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 20px; background: #ffffff; border: 1px solid #E3E7EE">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Switch car insurance at renewal</h3>
+<span style="font-size: 15px; font-weight: 700; white-space: nowrap">−₪2,020/yr</span>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A5672">Your policy renews on Dec 12. I got 3 quotes — the best one keeps exactly the same coverage and deductible.</p>
+<sc-if value="{{ pending2 }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="op-primary" onClick="{{ approve2 }}" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: #293754; color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Approve</button>
+<button class="op-secondary" onClick="{{ ask2 }}" style="height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid #D5DBE4; background: #ffffff; color: #293754; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">See the 3 quotes</button>
+</div>
+</sc-if>
+<sc-if value="{{ done2 }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A8F84" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Approved — switching on Dec 12</p>
+</sc-if>
+</article>
+</div>
+</section>
+
+<section aria-labelledby="pol-h" style="display: flex; flex-direction: column; gap: 14px">
+<h2 id="pol-h" style="margin: 0; font-size: 18px; font-weight: 700">Your policies</h2>
+<div style="overflow-x: auto; border-radius: 20px; background: #ffffff; border: 1px solid #E3E7EE">
+<table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="text-align: left; color: #5E6A82; font-size: 13px">
+<th scope="col" style="padding: 14px 24px; font-weight: 600; border-bottom: 1px solid #EEF1F5">Policy</th>
+<th scope="col" style="padding: 14px 24px; font-weight: 600; border-bottom: 1px solid #EEF1F5">You pay</th>
+<th scope="col" style="padding: 14px 24px; font-weight: 600; border-bottom: 1px solid #EEF1F5">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5; font-weight: 600">Car — comprehensive</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5">₪4,860 / yr</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #FFF1DE; color: #8A4B00; font-size: 13px; font-weight: 600">Renews Dec 12</span></td></tr>
+<tr><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5; font-weight: 600">Private health — personal</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5">₪142 / mo</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #FFF1DE; color: #8A4B00; font-size: 13px; font-weight: 600">Duplicate</span></td></tr>
+<tr><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5; font-weight: 600">Private health — through work</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5">Paid by employer</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #E6F7F5; color: #0B6B63; font-size: 13px; font-weight: 600">Good</span></td></tr>
+<tr><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5; font-weight: 600">Home — structure &amp; contents</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5">₪96 / mo</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #E6F7F5; color: #0B6B63; font-size: 13px; font-weight: 600">Good</span></td></tr>
+<tr><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5; font-weight: 600">Life</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5">₪78 / mo</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #E6F7F5; color: #0B6B63; font-size: 13px; font-weight: 600">Good</span></td></tr>
+<tr><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5; font-weight: 600">Long-term care</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5">₪64 / mo</td><td style="padding: 14px 24px; border-bottom: 1px solid #EEF1F5"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #E6F7F5; color: #0B6B63; font-size: 13px; font-weight: 600">Good</span></td></tr>
+<tr><td style="padding: 14px 24px; font-weight: 600">Travel</td><td style="padding: 14px 24px">Per trip</td><td style="padding: 14px 24px"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: #E6F7F5; color: #0B6B63; font-size: 13px; font-weight: 600">Good</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="did-h" style="display: flex; flex-direction: column; gap: 14px">
+<h2 id="did-h" style="margin: 0; font-size: 18px; font-weight: 700">What Opero did</h2>
+<ol style="margin: 0; padding: 8px 24px; list-style: none; border-radius: 20px; background: #ffffff; border: 1px solid #E3E7EE; display: flex; flex-direction: column">
+<li style="display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #EEF1F5"><span style="width: 52px; flex-shrink: 0; font-size: 14px; color: #5E6A82; font-variant-numeric: tabular-nums">09:12</span><span style="font-size: 15px; line-height: 1.5">Signed in to Har HaBituach, the government registry of your policies</span></li>
+<li style="display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #EEF1F5"><span style="width: 52px; flex-shrink: 0; font-size: 14px; color: #5E6A82; font-variant-numeric: tabular-nums">09:14</span><span style="font-size: 15px; line-height: 1.5">Pulled 7 active policies and read their coverage</span></li>
+<li style="display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #EEF1F5"><span style="width: 52px; flex-shrink: 0; font-size: 14px; color: #5E6A82; font-variant-numeric: tabular-nums">09:18</span><span style="font-size: 15px; line-height: 1.5">Compared both health policies side by side — found the overlap</span></li>
+<li style="display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #EEF1F5"><span style="width: 52px; flex-shrink: 0; font-size: 14px; color: #5E6A82; font-variant-numeric: tabular-nums">09:26</span><span style="font-size: 15px; line-height: 1.5">Requested car quotes from 3 insurers with your current coverage</span></li>
+<li style="display: flex; gap: 16px; padding: 14px 0"><span style="width: 52px; flex-shrink: 0; font-size: 14px; color: #5E6A82; font-variant-numeric: tabular-nums">09:40</span><span style="font-size: 15px; line-height: 1.5">Wrote this summary</span></li>
+</ol>
+</section>
+</main>
+
+<sc-if value="{{ panelOpen }}" hint-placeholder-val="{{ true }}">
+<aside aria-label="Your Insurance agent" style="flex: 1 1 340px; max-width: 420px; box-sizing: border-box; display: flex; flex-direction: column; border-left: 1px solid #E3E7EE; background: #ffffff">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 20px 24px; border-bottom: 1px solid #EEF1F5">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" viewBox="0 0 100 100" width="44" height="44"><circle cx="50" cy="50" r="50" fill="#000000"></circle><circle cx="38" cy="50" r="8" fill="#09C8B8"></circle><circle cx="62" cy="50" r="8" fill="#09C8B8"></circle></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 17px; font-weight: 700">Insurance agent</span>
+<span style="font-size: 13px; color: #4A5672">{{ statusLine }}</span>
+</div>
+</div>
+<button class="op-secondary" onClick="{{ closePanel }}" aria-label="Hide agent to the dock" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; border: 1px solid #E3E7EE; background: #ffffff; color: #293754; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+
+<button class="op-secondary" onClick="{{ openScreen }}" aria-label="Watch the agent’s computer full screen" style="margin: 16px 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 16px; border: 1px solid #E3E7EE; background: #F5F7FA; color: #293754; font-family: inherit; text-align: left; cursor: pointer">
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 700">Agent’s computer</span>
+<span style="font-size: 13px; color: #4A5672">{{ computerStatus }}</span>
+<span style="display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600">Watch full screen<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path></svg></span>
+</span>
+<span style="position: relative; width: 136px; height: 88px; flex-shrink: 0; box-sizing: border-box; padding: 6px; border-radius: 10px; background: #0B111D; display: flex; flex-direction: column; gap: 4px; overflow: hidden">
+<span style="display: flex; gap: 3px"><span style="width: 4px; height: 4px; border-radius: 2px; background: #5E6A82"></span><span style="width: 4px; height: 4px; border-radius: 2px; background: #5E6A82"></span><span style="width: 4px; height: 4px; border-radius: 2px; background: #5E6A82"></span></span>
+<span style="flex-grow: 1; box-sizing: border-box; padding: 6px; border-radius: 4px; background: #ffffff; display: flex; flex-direction: column; gap: 4px">
+<span style="width: 50%; height: 5px; border-radius: 2px; background: #293754"></span>
+<span style="height: 9px; border-radius: 2px; border: 1.5px solid #09C8B8; background: #EAF9F7"></span>
+<span style="height: 9px; border-radius: 2px; background: #EEF1F5"></span>
+<span style="height: 9px; border-radius: 2px; background: #EEF1F5"></span>
+</span>
+<span style="position: absolute; top: 5px; right: 6px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; background: #000000; color: #ffffff; font-size: 9px; font-weight: 700; letter-spacing: .06em"><span class="op-pulse" style="width: 5px; height: 5px; border-radius: 3px; background: #09C8B8"></span>{{ liveLabel }}</span>
+</span>
+</button>
+
+<div role="tablist" aria-label="Agent panel" style="display: flex; gap: 4px; margin: 16px 20px 0; padding: 4px; border-radius: 999px; background: #EEF1F5">
+<button role="tab" aria-selected="{{ chatSelected }}" onClick="{{ showChat }}" style="flex: 1 1 0; height: 40px; border: 0; border-radius: 999px; background: {{ chatTabBg }}; color: #293754; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Chat</button>
+<button role="tab" aria-selected="{{ activitySelected }}" onClick="{{ showActivity }}" style="flex: 1 1 0; height: 40px; border: 0; border-radius: 999px; background: {{ activityTabBg }}; color: #293754; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Activity</button>
+</div>
+
+<sc-if value="{{ tabChat }}" hint-placeholder-val="{{ true }}">
+<div style="flex-grow: 1; min-height: 360px; max-height: 820px; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ messages }}" as="m" hint-placeholder-count="3">
+<sc-if value="{{ m.fromAgent }}" hint-placeholder-val="{{ true }}">
+<div style="align-self: flex-start; max-width: 88%; padding: 12px 16px; border-radius: 18px 18px 18px 6px; background: #EEF1F5; color: #293754; font-size: 15px; line-height: 1.5">{{ m.text }}</div>
+</sc-if>
+<sc-if value="{{ m.fromUser }}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-end; max-width: 88%; padding: 12px 16px; border-radius: 18px 18px 6px 18px; background: #293754; color: #ffffff; font-size: 15px; line-height: 1.5">{{ m.text }}</div>
+</sc-if>
+</sc-for>
+</div>
+
+<form onSubmit="{{ send }}" style="display: flex; gap: 8px; padding: 16px 20px 20px; border-top: 1px solid #EEF1F5">
+<label for="op-msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message your Insurance agent</label>
+<input id="op-msg" class="op-input" value="{{ draft }}" onChange="{{ onDraft }}" placeholder="Ask about your insurance…" autocomplete="off" style="flex-grow: 1; min-width: 0; height: 48px; box-sizing: border-box; padding: 0 18px; border-radius: 24px; border: 1px solid #D5DBE4; background: #F5F7FA; color: #293754; font-family: inherit; font-size: 15px">
+<button type="submit" aria-label="Send" class="op-primary" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 24px; border: 0; background: #293754; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg></button>
+</form>
+</sc-if>
+
+<sc-if value="{{ tabActivity }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 24px 20px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5E6A82">Upcoming</h3>
+<ul style="margin: 0; padding: 0; list-style: none; border-radius: 16px; border: 1px solid #E3E7EE; display: flex; flex-direction: column">
+<sc-for list="{{ upcoming }}" as="u" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: {{ u.divider }}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E6A82" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<span style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{ u.label }}</span><span style="font-size: 13px; color: #4A5672">{{ u.sub }}</span></span>
+<button role="switch" aria-checked="{{ u.onStr }}" aria-label="{{ u.label }}" onClick="{{ u.toggle }}" style="position: relative; width: 44px; height: 26px; flex-shrink: 0; border: 0; border-radius: 13px; background: {{ u.track }}; cursor: pointer; padding: 0"><span style="position: absolute; top: 3px; left: {{ u.knob }}; width: 20px; height: 20px; border-radius: 10px; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s"></span></button>
+</li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+</aside>
+</sc-if>
+</div>
+
+<sc-if value="{{ panelClosed }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; left: 0; right: 0; bottom: 24px; z-index: 20; display: flex; justify-content: center; padding: 0 16px; pointer-events: none">
+<div style="pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: #ffffff; border: 1px solid #E3E7EE; box-shadow: 0 12px 32px rgba(41,55,84,.18)">
+<button class="op-secondary" onClick="{{ openPanel }}" aria-label="Open your Insurance agent" style="display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px 0 8px; border-radius: 999px; border: 0; background: #ffffff; color: #293754; font-family: inherit; text-align: left; cursor: pointer">
+<span style="position: relative; display: flex">
+<svg aria-hidden="true" viewBox="0 0 100 100" width="42" height="42"><rect x="0" y="0" width="100" height="100" rx="46" fill="#293754"></rect><rect x="22.8" y="17.4" width="54.8" height="64.6" rx="27" fill="#ffffff"></rect><circle cx="50" cy="50.5" r="24.6" fill="#000000"></circle><circle cx="42" cy="50" r="4.9" fill="#09C8B8"></circle><circle cx="57.6" cy="49.6" r="4.9" fill="#09C8B8"></circle></svg>
+<span class="op-pulse" style="position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 6px; background: #09C8B8; border: 2px solid #ffffff"></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Insurance agent</span><span style="font-size: 12px; color: #4A5672">{{ computerStatus }}</span></span>
+</button>
+<span aria-hidden="true" style="width: 1px; height: 28px; background: #E3E7EE"></span>
+<button class="op-secondary" onClick="{{ openScreen }}" aria-label="Watch the agent’s computer" style="width: 48px; height: 48px; margin-right: 4px; border-radius: 24px; border: 0; background: #ffffff; color: #293754; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path><path d="M12 16v4"></path></svg></button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ screenOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="Insurance agent’s computer" style="position: fixed; inset: 0; z-index: 50; background: #0B111D; color: #ffffff; display: flex; flex-direction: column; overflow-y: auto">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,.1)">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" viewBox="0 0 100 100" width="40" height="40"><circle cx="50" cy="50" r="49" fill="#000000" stroke="#2A3448" stroke-width="2"></circle><circle cx="38" cy="50" r="8" fill="#09C8B8"></circle><circle cx="62" cy="50" r="8" fill="#09C8B8"></circle></svg>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700">Insurance agent’s computer<span style="display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: rgba(9,200,184,.16); color: #5CE1D4; font-size: 11px; font-weight: 700; letter-spacing: .06em"><span class="op-pulse" style="width: 6px; height: 6px; border-radius: 3px; background: #09C8B8"></span>{{ liveLabel }}</span></span>
+<span style="font-size: 13px; color: #AAB4C8">You’re watching exactly what the agent sees and does. Every step is logged.</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{ togglePause }}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #ffffff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ pauseLabel }}</button>
+<button onClick="{{ closeScreen }}" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #ffffff; color: #0B111D; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6 6 18"></path></svg>Close</button>
+</div>
+</div>
+
+<div style="flex-grow: 1; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px">
+<div style="flex: 999 1 640px; min-width: 0; min-height: 540px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #ffffff; color: #293754">
+<div style="display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; background: #EEF1F5">
+<span style="display: flex; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 5px; background: #C9D0DB"></span><span style="width: 10px; height: 10px; border-radius: 5px; background: #C9D0DB"></span><span style="width: 10px; height: 10px; border-radius: 5px; background: #C9D0DB"></span></span>
+<span style="flex-grow: 1; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 14px; background: #ffffff; font-size: 13px; color: #4A5672"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Insurer A · car insurance quote</span>
+</div>
+<div style="position: relative; flex-grow: 1; padding: 32px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 24px; font-weight: 700">Your quote</span><span style="font-size: 14px; color: #4A5672">Comprehensive car insurance · 12 months</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-radius: 12px; border: 2px solid #09C8B8; background: #EAF9F7"><span style="font-size: 15px; font-weight: 600">Deductible</span><span style="font-size: 15px; font-weight: 700">₪1,800</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-radius: 12px; border: 1px solid #E3E7EE"><span style="font-size: 15px; font-weight: 600">Third-party liability</span><span style="font-size: 15px">Included</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-radius: 12px; border: 1px solid #E3E7EE"><span style="font-size: 15px; font-weight: 600">Windshield &amp; towing</span><span style="font-size: 15px">Included</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-radius: 12px; border: 1px solid #E3E7EE"><span style="font-size: 15px; font-weight: 600">Replacement car</span><span style="font-size: 15px">Included</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 18px; border-radius: 12px; background: #F5F7FA"><span style="font-size: 16px; font-weight: 700">Total per year</span><span style="font-size: 22px; font-weight: 800">₪2,840</span></div>
+<div aria-hidden="true" style="position: absolute; top: 132px; right: 120px; display: flex; align-items: flex-start; gap: 6px">
+<svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.5L9 19z" fill="#0B111D" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+<span style="margin-top: 16px; padding: 8px 12px; border-radius: 10px; background: #293754; color: #ffffff; font-size: 13px; font-weight: 600; white-space: nowrap">Checking the deductible matches yours</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #AAB4C8">Steps</h2>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px">
+<li style="display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 15px; color: #AAB4C8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#09C8B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Opened the quote from Insurer A</li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0 -12px; border-radius: 10px; background: rgba(255,255,255,.06); font-size: 15px; font-weight: 600; color: #ffffff"><span style="display: flex; width: 20px; justify-content: center"><span class="op-pulse" style="width: 10px; height: 10px; border-radius: 5px; background: #09C8B8"></span></span>Checking coverage matches yours</li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 15px; color: #8A94A8"><span style="display: flex; width: 20px; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 5px; border: 1.5px solid #5E6A82"></span></span>Re-check Insurers B and C</li>
+<li style="display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 15px; color: #8A94A8"><span style="display: flex; width: 20px; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 5px; border: 1.5px solid #5E6A82"></span></span>Update your summary</li>
+</ol>
+<p style="margin: 8px 0 0; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.1); font-size: 14px; line-height: 1.5; color: #AAB4C8">The agent never pays, signs or cancels anything without your OK. You can pause it at any time.</p>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      draft: '',
+      typing: false,
+      panelOpen: true,
+      tab: 'chat',
+      screenOpen: false,
+      paused: false,
+      upcomingOn: [true, true, true, false],
+      approved1: false,
+      approved2: false,
+      messages: [
+        { id: 1, role: 'agent', text: 'Hi Omer — I went through all your insurance this morning. The short version is on the left. Two things need your OK.' },
+        { id: 2, role: 'user', text: 'Is the work health policy really enough on its own?' },
+        { id: 3, role: 'agent', text: 'For what you use today, yes — same surgeons, second opinions and treatment abroad. One gap: your personal policy includes dental and the work one doesn’t. Want me to price a dental-only add-on?' }
+      ]
+    };
+    this.nextId = 4;
+  }
+  push(role, text) {
+    this.setState((s) => ({ messages: s.messages.concat([{ id: this.nextId++, role: role, text: text }]) }));
+  }
+  reply(text) {
+    this.setState({ typing: true });
+    setTimeout(() => { this.setState({ typing: false }); this.push('agent', text); }, 900);
+  }
+  renderVals() {
+    const s = this.state;
+    const upcomingDefs = [
+      { label: 'Car quote price watch', sub: 'Daily until Dec 12' },
+      { label: 'Switch car insurance', sub: 'Dec 12 · after your OK' },
+      { label: 'Full policy check', sub: '1st of every month' },
+      { label: 'Travel insurance', sub: 'When you book a flight' }
+    ];
+    const upcoming = upcomingDefs.map((u, i) => {
+      const on = s.upcomingOn[i];
+      return {
+        label: u.label,
+        sub: u.sub,
+        onStr: on ? 'true' : 'false',
+        track: on ? '#293754' : '#C9D0DB',
+        knob: on ? '21px' : '3px',
+        divider: i < upcomingDefs.length - 1 ? '1px solid #EEF1F5' : '0',
+        toggle: () => this.setState((st) => { const a = st.upcomingOn.slice(); a[i] = !a[i]; return { upcomingOn: a }; })
+      };
+    });
+    const isChat = s.tab === 'chat';
+    return {
+      panelOpen: s.panelOpen,
+      panelClosed: !s.panelOpen,
+      openPanel: () => this.setState({ panelOpen: true }),
+      closePanel: () => this.setState({ panelOpen: false }),
+      screenOpen: s.screenOpen,
+      openScreen: () => this.setState({ screenOpen: true }),
+      closeScreen: () => this.setState({ screenOpen: false }),
+      togglePause: () => this.setState({ paused: !s.paused }),
+      pauseLabel: s.paused ? 'Resume agent' : 'Pause agent',
+      liveLabel: s.paused ? 'PAUSED' : 'LIVE',
+      computerStatus: s.paused ? 'Paused by you' : 'Working · re-checking car quotes',
+      tabChat: isChat,
+      tabActivity: !isChat,
+      chatSelected: isChat ? 'true' : 'false',
+      activitySelected: isChat ? 'false' : 'true',
+      chatTabBg: isChat ? '#ffffff' : 'transparent',
+      activityTabBg: isChat ? 'transparent' : '#ffffff',
+      showChat: () => this.setState({ tab: 'chat' }),
+      showActivity: () => this.setState({ tab: 'activity' }),
+      upcoming: upcoming,
+      draft: s.draft,
+      statusLine: s.typing ? 'Typing…' : (s.paused ? 'Paused' : 'Working in the background'),
+      messages: s.messages.map((m) => ({ text: m.text, fromAgent: m.role === 'agent', fromUser: m.role === 'user' })),
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      send: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const t = (this.state.draft || '').trim();
+        if (!t) return;
+        this.setState({ draft: '' });
+        this.push('user', t);
+        this.reply('Got it. I’ll look into that and update the summary here when I’m done.');
+      },
+      pending1: !s.approved1,
+      done1: s.approved1,
+      pending2: !s.approved2,
+      done2: s.approved2,
+      approve1: () => { this.setState({ approved1: true }); this.push('user', 'Approved: cancel the duplicate health policy.'); this.reply('Done deal. I’m sending the cancellation now and will confirm here once the insurer acknowledges it.'); },
+      approve2: () => { this.setState({ approved2: true }); this.push('user', 'Approved: switch car insurance at renewal.'); this.reply('Great. I’ll lock in the new quote and make sure the switch happens on Dec 12 with no gap in coverage.'); },
+      ask1: () => { this.push('user', 'What would I lose if I cancel the personal health policy?'); this.reply('Only dental coverage. Everything else is matched by your work policy. If you leave that job you can rejoin a personal policy — I’ll remind you.'); },
+      ask2: () => { this.push('user', 'Show me the 3 car quotes.'); this.reply('Quote A: ₪2,840/yr · Quote B: ₪3,110/yr · Quote C: ₪3,390/yr — all with your current coverage and ₪1,800 deductible. A is the one I recommend.'); }
+    };
+  }
+}
+</script>
+</body>
+</html>
