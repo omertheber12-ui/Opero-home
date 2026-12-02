@@ -6,10 +6,15 @@ import StyleGuide from "./dev/StyleGuide"
 import { I18nProvider } from "./i18n/I18nProvider"
 import ChatDemo from "./dev/ChatDemo"
 import ComputerDemo from "./dev/ComputerDemo"
+import Account from "./screens/Account"
 import Chat from "./screens/Chat"
 import Home from "./screens/Home"
+import Intro from "./screens/Intro"
+import Vault from "./screens/Vault"
 import AppShell from "./shell/AppShell"
+import { forceIntroIfNeeded } from "./lib/introBootstrap"
 import { ensureCanonicalHash, isDevHash, useHashRoute } from "./shell/router"
+import SettingsSync from "./vm/SettingsSync"
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("hashchange", onStoreChange)
@@ -32,17 +37,27 @@ function PhoneApp() {
   const route = useHashRoute()
 
   return (
-    <AppShell>
-      <main data-route={route}>
-        {route === "home" ? <Home /> : null}
-        {route === "chat" ? <Chat /> : null}
-      </main>
-    </AppShell>
+    <>
+      <SettingsSync />
+      <AppShell>
+        <main data-route={route}>
+          {route === "intro" ? <Intro /> : null}
+          {route === "home" ? <Home /> : null}
+          {route === "chat" ? <Chat /> : null}
+          {route === "vault" ? <Vault /> : null}
+          {route === "account" ? <Account /> : null}
+        </main>
+      </AppShell>
+    </>
   )
 }
 
 export default function App() {
   const hash = useLocationHash()
+
+  useEffect(() => {
+    forceIntroIfNeeded()
+  }, [])
 
   useEffect(() => {
     if (!isDevHash(hash)) ensureCanonicalHash()

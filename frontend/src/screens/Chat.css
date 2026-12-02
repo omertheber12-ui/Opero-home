@@ -121,3 +121,15 @@
 .chat--thread .chat__thread {
   --chat-thread-pad-bottom: 118px;
 }
+
+.chat--keyboard .chat__bottom {
+  bottom: calc(var(--chat-keyboard-inset, 0px) + 8px);
+}
+
+.chat--keyboard.chat--thread {
+  padding-bottom: calc(var(--chat-keyboard-inset, 0px) + 72px);
+}
+
+.chat--keyboard .chat__thread {
+  --chat-thread-pad-bottom: calc(var(--chat-keyboard-inset, 0px) + 70px);
+}

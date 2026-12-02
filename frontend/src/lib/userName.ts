@@ -8,3 +8,12 @@ export function savedUserName(): string {
     return ""
   }
 }
+
+export function storeUserName(name: string): void {
+  if (typeof localStorage === "undefined") return
+  try {
+    localStorage.setItem(NAME_KEY, name.trim())
+  } catch {
+    /* ignore quota / privacy mode */
+  }
+}

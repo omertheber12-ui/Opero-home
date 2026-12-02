@@ -1,0 +1,43 @@
+.account {
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  min-height: 100dvh;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 11px) var(--gutter) 120px;
+}
+
+.account__title {
+  margin: 0 0 20px;
+  color: var(--navy);
+  font-size: 28px;
+}
+
+.account__field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.account__field span {
+  color: var(--text-2);
+}
+
+.account__input,
+.account__select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font: inherit;
+  background: #fff;
+}
+
+.account__vault {
+  margin-top: 24px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: #fff;
+  font: inherit;
+  color: var(--navy);
+}

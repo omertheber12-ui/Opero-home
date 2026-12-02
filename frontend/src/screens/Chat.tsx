@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react"
+import { useVisualViewportKeyboard } from "../hooks/useVisualViewportKeyboard"
+import { setChatKeyboardState } from "../shell/chatKeyboard"
 import Composer from "../components/Composer"
 import { NotImplementedError } from "../components/composerMachine"
 import { AgentAvatar } from "../components/marks/AgentAvatar"
@@ -35,6 +37,12 @@ export default function Chat() {
   const { items: pendingItems, resolve } = usePending(false)
   const [localLines, setLocalLines] = useState<ChatLineVM[]>([])
   const [credentialDismissed, setCredentialDismissed] = useState(false)
+  const keyboard = useVisualViewportKeyboard(true)
+
+  useEffect(() => {
+    setChatKeyboardState(keyboard)
+    return () => setChatKeyboardState({ open: false, bottomInset: 0 })
+  }, [keyboard.bottomInset, keyboard.open])
 
   const lines = useMemo(
     () => [...chat.lines, ...localLines],
@@ -96,9 +104,16 @@ export default function Chat() {
 
   const reversedLines = useMemo(() => [...lines].reverse(), [lines])
 
+  const chatStyle = {
+    "--chat-keyboard-inset": keyboard.open ? `${keyboard.bottomInset}px` : "0px",
+  } as CSSProperties
+
   return (
     <div
-      className={`chat${showEmpty ? " chat--empty" : " chat--thread"}`}
+      className={`chat${showEmpty ? " chat--empty" : " chat--thread"}${
+        keyboard.open ? " chat--keyboard" : ""
+      }`}
+      style={chatStyle}
       data-testid="chat-screen"
     >
       <header className="chat__header">

@@ -1,7 +1,12 @@
 import type { ReactNode } from "react"
+import { useSyncExternalStore } from "react"
 import Dock from "../components/Dock"
 import { usePending } from "../vm/usePending"
 import Ambient from "./Ambient"
+import {
+  getChatKeyboardState,
+  subscribeChatKeyboard,
+} from "./chatKeyboard"
 import { dockActiveFromRoute } from "./dockActive"
 import { dockVisible, navigateDock } from "./dockNavigate"
 import { useHashRoute } from "./router"
@@ -19,6 +24,14 @@ export default function AppShell({ children }: AppShellProps) {
   const computerOpen = useComputerOverlay()
   const { orbPending } = usePending(route === "home")
   const computerHandlers = useHouseComputerHandlers()
+  const keyboard = useSyncExternalStore(
+    subscribeChatKeyboard,
+    getChatKeyboardState,
+    getChatKeyboardState,
+  )
+  const dockHidden =
+    !dockVisible(route, computerOpen) ||
+    (route === "chat" && keyboard.open)
 
   return (
     <div className="app-shell-backdrop">
@@ -32,7 +45,7 @@ export default function AppShell({ children }: AppShellProps) {
         <Dock
           active={dockActiveFromRoute(route, computerOpen)}
           pending={orbPending}
-          hidden={!dockVisible(route, computerOpen)}
+          hidden={dockHidden}
           onNavigate={navigateDock}
         />
         <div className="app-shell-fade" aria-hidden />

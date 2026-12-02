@@ -26,8 +26,38 @@ export type CredentialRequestPayload = {
   fields?: unknown[]
 }
 
+export type VaultField = {
+  id: string
+  label: string
+  secret?: boolean
+  value?: string
+}
+
+export type VaultItem = {
+  id: string
+  name?: string
+  website?: string
+  purpose?: string
+  usedBy?: string
+  lastUsedAt?: string
+  fields?: VaultField[]
+}
+
+export type VaultResult = {
+  ok: boolean
+  message: string
+}
+
 export type InboundMessage =
   | { type: "settings"; level?: number; language?: string; workStatusPollMs?: number }
+  | { type: "vault"; items?: VaultItem[] }
+  | { type: "vault_result"; ok?: boolean; message?: string }
+  | {
+      type: "vault_reveal"
+      id?: string
+      fieldId?: string
+      value?: string
+    }
   | { type: "ready"; ready: boolean; mode?: string }
   | { type: "thread"; messages: ThreadMessage[] }
   | { type: "message"; role: "user" | "agent"; text: string }
@@ -62,6 +92,11 @@ export interface SocketStoreState {
   actions: ActionLogItem[]
   lastActionSeen: string
   scheduledNext?: { title: string; when: string }
+  explanationLevel: 1 | 2
+  settingsLanguage?: "en" | "he"
+  vaultItems: VaultItem[]
+  vaultResult: VaultResult | null
+  lastVaultReveal?: { key: string; value: string }
 }
 
 export function initialSocketStore(userName = ""): SocketStoreState {
@@ -80,6 +115,9 @@ export function initialSocketStore(userName = ""): SocketStoreState {
     workStatus: null,
     actions: [],
     lastActionSeen: "",
+    explanationLevel: 2,
+    vaultItems: [],
+    vaultResult: null,
   }
 }
 
@@ -101,6 +139,43 @@ export function reduceSocketMessage(
   raw: InboundMessage,
 ): SocketStoreState {
   switch (raw.type) {
+    case "settings": {
+      const level = raw.level === 1 ? 1 : raw.level === 2 ? 2 : state.explanationLevel
+      const language =
+        raw.language === "he" ? "he" : raw.language === "en" ? "en" : state.settingsLanguage
+      return {
+        ...state,
+        explanationLevel: level,
+        settingsLanguage: language,
+      }
+    }
+    case "vault":
+      return {
+        ...state,
+        vaultItems: Array.isArray(raw.items)
+          ? raw.items.filter(isVaultItem)
+          : [],
+      }
+    case "vault_result":
+      return {
+        ...state,
+        vaultResult: {
+          ok: Boolean(raw.ok),
+          message: String(raw.message ?? ""),
+        },
+      }
+    case "vault_reveal": {
+      const id = typeof raw.id === "string" ? raw.id : ""
+      const fieldId = typeof raw.fieldId === "string" ? raw.fieldId : ""
+      if (!id || !fieldId) return state
+      return {
+        ...state,
+        lastVaultReveal: {
+          key: `${id}/${fieldId}`,
+          value: String(raw.value ?? ""),
+        },
+      }
+    }
     case "ready":
       return { ...state, ready: Boolean(raw.ready) }
     case "thread":
@@ -207,6 +282,12 @@ export function activityFromActions(actions: ActionLogItem[]): { time: string; t
     time: formatActionTime(item.at),
     text: item.text,
   }))
+}
+
+function isVaultItem(value: unknown): value is VaultItem {
+  if (!value || typeof value !== "object") return false
+  const item = value as Record<string, unknown>
+  return typeof item.id === "string"
 }
 
 function isThreadLine(

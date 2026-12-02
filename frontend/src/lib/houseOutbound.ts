@@ -15,6 +15,18 @@ export type PageToHouseMessage =
       fields: unknown[]
     }
   | { type: "credential_skip"; requestId: string }
+  | { type: "language"; language: "en" | "he" }
+  | { type: "level"; level: 1 | 2 }
+  | { type: "vault_list" }
+  | {
+      type: "vault_upsert"
+      id?: string
+      name: string
+      website: string
+      fields: unknown[]
+    }
+  | { type: "vault_delete"; id: string }
+  | { type: "vault_reveal"; id: string; fieldId: string }
 
 /** Representative outbound messages for contract name checks in tests. */
 export const outboundContractSamples: PageToHouseMessage[] = [
@@ -27,6 +39,17 @@ export const outboundContractSamples: PageToHouseMessage[] = [
   { type: "press", key: "Enter" },
   { type: "credential_save", requestId: "c1", fields: [] },
   { type: "credential_skip", requestId: "c1" },
+  { type: "language", language: "en" },
+  { type: "level", level: 2 },
+  { type: "vault_list" },
+  {
+    type: "vault_upsert",
+    name: "Bank",
+    website: "https://example.com",
+    fields: [],
+  },
+  { type: "vault_delete", id: "v1" },
+  { type: "vault_reveal", id: "v1", fieldId: "f1" },
 ]
 
 export function remoteInputToHouseMessage(

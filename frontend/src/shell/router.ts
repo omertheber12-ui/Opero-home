@@ -14,7 +14,7 @@ const LEGACY_ROUTES = new Set(["house", "insurance"])
 
 const VALID_SET = new Set<string>(VALID_ROUTES)
 
-function hashSegment(hash: string): string {
+export function hashSegment(hash: string): string {
   const raw = hash.startsWith("#") ? hash.slice(1) : hash
   return raw.split("/")[0] ?? ""
 }
