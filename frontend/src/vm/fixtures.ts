@@ -1,4 +1,4 @@
-import type { ChatVM, ComputerVM, HomeVM, PendingItem } from "./types.ts"
+import type { ChatLineVM, ChatVM, ComputerVM, HomeVM, PendingItem } from "./types.ts"
 
 /** PDF §12 mock fixtures (until live wire). */
 export const HOME_FIXTURE_JSON = {
@@ -58,10 +58,65 @@ export const chatFixture: ChatVM = {
   lines: [],
   thinking: false,
   credentialActive: false,
-  showStatusStrip: Boolean(homeFixture.mission),
-  mission: homeFixture.mission,
+  showStatusStrip: false,
+  mission: undefined,
   pending: homeFixture.pending,
 }
+
+const THREAD_LINES: ChatLineVM[] = [
+  {
+    id: "t1",
+    role: "user",
+    text: "Review my insurance",
+  },
+  {
+    id: "t2",
+    role: "agent",
+    text:
+      "I'm comparing your car renewal with three other quotes. I'll ask before switching anything.",
+  },
+  {
+    id: "t3",
+    role: "agent",
+    text: "One thing needs your OK — the duplicate health policy.",
+  },
+]
+
+export const chatFixtureVariants = {
+  empty: structuredClone(chatFixture),
+
+  thread: {
+    connection: "live",
+    lines: THREAD_LINES,
+    thinking: false,
+    credentialActive: false,
+    showStatusStrip: true,
+    mission: homeFixture.mission,
+    pending: structuredClone(homeFixture.pending),
+  } satisfies ChatVM,
+
+  credential: {
+    connection: "live",
+    lines: THREAD_LINES.slice(0, 2),
+    thinking: false,
+    credentialActive: true,
+    showStatusStrip: true,
+    mission: homeFixture.mission,
+    pending: [],
+  } satisfies ChatVM,
+
+  noMission: {
+    connection: "live",
+    lines: THREAD_LINES,
+    thinking: false,
+    credentialActive: false,
+    showStatusStrip: false,
+    mission: undefined,
+    pending: structuredClone(homeFixture.pending),
+  } satisfies ChatVM,
+} as const
+
+export type ChatFixtureVariant = keyof typeof chatFixtureVariants
 
 export const computerFixture: ComputerVM = {
   controller: "opero",

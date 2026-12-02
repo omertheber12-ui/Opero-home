@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react"
+import { ACTIVITY_OPEN_KEY } from "./activityOpen"
 
-const STORAGE_KEY = "opero.activityOpen"
+const STORAGE_KEY = ACTIVITY_OPEN_KEY
 
 function readDefaultOpen(): boolean {
   if (typeof window === "undefined") return false

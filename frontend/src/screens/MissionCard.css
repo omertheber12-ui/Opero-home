@@ -1,0 +1,43 @@
+.mission-card {
+  align-self: stretch;
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--navy);
+}
+
+.mission-card__eyebrow {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.mission-card__title {
+  margin: 0;
+}
+
+.mission-card__summary {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.mission-card__watch {
+  align-self: flex-start;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.mission-card__watch:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}

@@ -1,0 +1,1 @@
+export const ACTIVITY_OPEN_KEY = "opero.activityOpen"

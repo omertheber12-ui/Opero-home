@@ -1,0 +1,123 @@
+.chat {
+  position: relative;
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 11px) var(--gutter) 0;
+}
+
+.chat__header {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.chat__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  color: var(--navy);
+}
+
+.chat__status--offline {
+  color: var(--text-3);
+}
+
+.chat__status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+
+.chat__status--offline .chat__status-dot {
+  background: var(--text-3);
+  animation: none;
+}
+
+.chat--empty {
+  padding-bottom: 184px;
+}
+
+.chat__hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding-top: 48px;
+  max-width: 100%;
+}
+
+.chat__greeting {
+  margin: 8px 0 0;
+  color: var(--text-2);
+}
+
+.chat__ask {
+  margin: 0;
+  color: var(--navy);
+  max-width: 18ch;
+}
+
+.chat__prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: stretch;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.chat__fade {
+  position: absolute;
+  inset-inline: 0;
+  top: 55px;
+  height: 40px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(to bottom, var(--bg) 0%, rgba(245, 247, 250, 0) 100%);
+}
+
+.chat__thread {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 14px;
+  padding: 20px var(--gutter) 8px;
+  margin-inline: calc(-1 * var(--gutter));
+  min-height: 0;
+  padding-bottom: var(--chat-thread-pad-bottom, 140px);
+}
+
+.chat__bottom {
+  position: absolute;
+  inset-inline: var(--gutter);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
+  z-index: var(--z-float);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.chat__bottom > * {
+  pointer-events: auto;
+}
+
+.chat--thread {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 140px);
+}
+
+.chat--thread .chat__thread {
+  --chat-thread-pad-bottom: 118px;
+}
