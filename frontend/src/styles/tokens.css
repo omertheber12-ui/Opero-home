@@ -1,0 +1,168 @@
+:root {
+  color-scheme: light;
+
+  --navy: #293754;
+  --navy-hover: #1A2440;
+  --mint: #09C8B8;
+  --mint-light: #5CE1D4;
+  --good-text: #0B6B63;
+  --good-tint: #E6F7F5;
+  --bg: #F5F7FA;
+  --surface: #FFFFFF;
+  --border-strong: #D5DBE4;
+  --text-2: #4A5672;
+  --text-3: #5E6A82;
+  --on-navy-2: #B9C3D6;
+  --face: #000000;
+  --stage: #0B111D;
+  --stage-2: #121A2A;
+  --stage-chrome: #1A2233;
+  --stage-text-2: #AAB4C8;
+  --tint-navy-7: rgba(41, 55, 84, 0.07);
+  --tint-navy-8: rgba(41, 55, 84, 0.08);
+  --amber-text: #FFD59A;
+
+  --font-ui: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-display: "Inter Tight", Inter, Helvetica, Arial, sans-serif;
+
+  --radius-pill: 999px;
+  --radius-hero: 24px;
+  --radius-card: 20px;
+  --radius-card-s: 16px;
+  --radius-frame: 22px;
+  --radius-sheet: 28px;
+  --radius-tile: 12px;
+  --radius-chip-file: 14px;
+  --radius-plan-sheet: 32px;
+
+  --gutter: 16px;
+}
+
+html[lang="he"] {
+  --font-ui: Heebo, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-display: Heebo, "Inter Tight", Inter, Helvetica, Arial, sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--navy);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.type-display-m {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.type-wordmark {
+  font-family: var(--font-display);
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.type-title-card {
+  font-size: 19px;
+  line-height: 1.28;
+  font-weight: 700;
+}
+
+.type-title-s {
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.type-title-s--chat {
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.type-body-lg {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.type-chat {
+  font-size: 15.5px;
+  line-height: 1.45;
+}
+
+.type-body {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.type-small {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.type-label {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.type-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.type-live {
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.type-input {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+html[lang="he"] .type-display-m {
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+html[lang="he"] .type-chat {
+  font-size: 16.5px;
+}
+
+html[lang="he"] .type-input {
+  font-size: 17px;
+}
+
+html[lang="he"] .type-eyebrow {
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
