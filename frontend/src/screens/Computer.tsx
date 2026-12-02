@@ -42,12 +42,21 @@ export default function Computer({
   onGoalEdit,
   mapStreamClick,
 }: ComputerProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const reducedMotion = useReducedMotion()
   const vm = useComputerVM()
   const dialogRef = useRef<HTMLDivElement>(null)
   const { state, userDriving, send } = useComputerMachine(vm, true)
   const [spinning, setSpinning] = useState(false)
+  const pauseLabel = locale === "he" ? "השהיית הסוכן" : "Pause agent"
+  const resumeLabel = locale === "he" ? "המשך הסוכן" : "Resume agent"
+  const driverHint = userDriving
+    ? locale === "he"
+      ? "אתם נוהגים"
+      : "You are driving"
+    : locale === "he"
+      ? "Opero נוהג"
+      : "Opero is driving"
 
   const signin = vm.passwordOnScreen
   const empty = isEmptyMission(vm.mission)
@@ -286,29 +295,36 @@ export default function Computer({
           onPress={() => send({ type: "tap_island" })}
         />
 
+        <p id="driver-hint" className="sr-only">
+          {driverHint}
+        </p>
+
         {!signin && !state.planOpen ? (
-          userDriving ? (
+          <>
             <button
               type="button"
-              className={`computer__handover lgn${glassExtra}`}
-              data-testid="computer-give-back"
-              onClick={onGiveBackPress}
-            >
-              <Icon name="hand" size={18} aria-hidden />
-              {t("computer.giveBack")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={`computer__handover lgn${idleFade ? " lgnx" : ""}`}
+              id="take"
+              className={`computer__handover lgn${idleFade ? " lgnx" : ""}${glassExtra}`}
               data-testid="computer-take-over"
               onClick={onTakeOverPress}
               disabled={signin}
+              hidden={userDriving}
             >
               <Icon name="hand" size={18} aria-hidden />
-              {t("computer.takeOver")}
+              {pauseLabel}
             </button>
-          )
+            <button
+              type="button"
+              id="hand"
+              className={`computer__handover lgn${glassExtra}`}
+              data-testid="computer-give-back"
+              onClick={onGiveBackPress}
+              hidden={!userDriving}
+            >
+              <Icon name="hand" size={18} aria-hidden />
+              {resumeLabel}
+            </button>
+          </>
         ) : null}
       </div>
 

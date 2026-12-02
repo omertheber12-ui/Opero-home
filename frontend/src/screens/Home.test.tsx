@@ -50,17 +50,13 @@ describe("Home screen §4.1", () => {
 
   it("shows clear headline when nothing is pending", () => {
     renderHome(homeFixtureVariants.noPending)
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      catalog.en["home.headline.clear"],
-    )
+    expect(screen.getByText(catalog.en["home.headline.clear"])).toBeInTheDocument()
     expect(screen.queryByText(catalog.en["needs.review"])).not.toBeInTheDocument()
   })
 
   it("shows one pending headline and the needs card", () => {
     renderHome(homeFixture)
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      catalog.en["home.headline.one"],
-    )
+    expect(screen.getByText(catalog.en["home.headline.one"])).toBeInTheDocument()
     const card = screen.getByTestId("needs-card")
     expect(within(card).getByText(homeFixture.pending[0]!.title)).toBeInTheDocument()
     expect(within(card).getByRole("button", { name: catalog.en["needs.review"] })).toBeInTheDocument()
@@ -80,14 +76,26 @@ describe("Home screen §4.1", () => {
     expect(screen.getByTestId("needs-card")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: catalog.en["common.notNow"] }))
     expect(screen.queryByTestId("needs-card")).not.toBeInTheDocument()
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      catalog.en["home.headline.one"],
-    )
+    expect(screen.getByText(catalog.en["home.headline.one"])).toBeInTheDocument()
   })
 
   it("shows offline status on the live pill", () => {
     renderHome(homeFixtureVariants.offline)
-    expect(screen.getByText(catalog.en["status.offline"])).toBeInTheDocument()
+    expect(document.querySelector("#conn-text")?.textContent).toBe("Offline")
+    expect(
+      screen.getByTestId("home-screen").querySelector(".home__status"),
+    ).toHaveTextContent(catalog.en["status.offline"])
+  })
+
+  it("exposes #conn-text Live when connection is live", () => {
+    renderHome(homeFixture)
+    expect(document.querySelector("#conn-text")?.textContent).toBe("Live")
+  })
+
+  it("exposes an Opero level-1 heading", () => {
+    renderHome(homeFixture)
+    expect(screen.getByRole("heading", { name: "Opero", level: 1 })).toBeInTheDocument()
+    expect(document.querySelector("#title")?.textContent).toBe("Opero")
   })
 
   it("uses amber waiting eyebrow when mission is waiting", () => {

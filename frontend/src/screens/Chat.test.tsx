@@ -78,6 +78,13 @@ describe("Chat §4.2 empty prompts", () => {
     expect(screen.getByRole("button", { name: catalog.en["prompt.insurance"] })).toBeInTheDocument()
   })
 
+  it("exposes #ready-badge Ready and Mission heading", () => {
+    renderChat()
+    expect(document.querySelector("#ready-badge")?.textContent).toBe("Ready")
+    expect(screen.getByRole("heading", { name: "Mission", level: 2 })).toBeInTheDocument()
+    expect(document.querySelector("#conn-text")?.textContent).toBe("Live")
+  })
+
   it("sends canned insurance mission from the insurance prompt", () => {
     renderChat()
     fireEvent.click(screen.getByRole("button", { name: catalog.en["prompt.insurance"] }))

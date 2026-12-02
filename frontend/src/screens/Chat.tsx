@@ -29,7 +29,7 @@ function lineKey(line: ChatLineVM, index: number): string {
 }
 
 export default function Chat() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const home = useHomeVM()
   const chat = useChatVM()
   const { send: houseSend, fixtures: houseFixtures } = useHouseChatSend()
@@ -53,6 +53,9 @@ export default function Chat() {
   const showEmpty = lines.length === 0
   const greetKey = greetingCatalogKey(new Date().getHours())
   const live = chat.connection === "live"
+  const connText =
+    locale === "he" ? (live ? "מחובר" : "לא מחובר") : live ? "Live" : "Offline"
+  const readyBadge = locale === "he" ? "מוכן" : "Ready"
 
   const mission = chat.mission
   const showStrip =
@@ -128,6 +131,15 @@ export default function Chat() {
           />
           <span>{t(live ? "status.live" : "status.offline")}</span>
         </div>
+        <span id="conn-text" className="sr-only">
+          {connText}
+        </span>
+        <h2 id="chat-heading" className="sr-only">
+          Mission
+        </h2>
+        <span id="ready-badge" className="sr-only">
+          {readyBadge}
+        </span>
       </header>
 
       {showEmpty ? (

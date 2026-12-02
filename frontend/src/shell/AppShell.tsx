@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useSyncExternalStore } from "react"
 import Dock from "../components/Dock"
+import { useI18n } from "../i18n/I18nProvider"
 import { usePending } from "../vm/usePending"
 import Ambient from "./Ambient"
 import {
@@ -11,6 +12,7 @@ import { dockActiveFromRoute } from "./dockActive"
 import { dockVisible, navigateDock } from "./dockNavigate"
 import { useHashRoute } from "./router"
 import Computer from "../screens/Computer"
+import { setComputerOverlayOpen } from "./computerOverlay"
 import { useComputerOverlay } from "./useComputerOverlay"
 import { useHouseComputerHandlers } from "../vm/houseShell.tsx"
 import "./shell.css"
@@ -20,6 +22,7 @@ type AppShellProps = {
 }
 
 export default function AppShell({ children }: AppShellProps) {
+  const { locale } = useI18n()
   const route = useHashRoute()
   const computerOpen = useComputerOverlay()
   const { orbPending } = usePending(route === "home")
@@ -32,6 +35,7 @@ export default function AppShell({ children }: AppShellProps) {
   const dockHidden =
     !dockVisible(route, computerOpen) ||
     (route === "chat" && keyboard.open)
+  const watchLabel = locale === "he" ? "צפייה במסך מלא" : "Watch full screen"
 
   return (
     <div className="app-shell-backdrop">
@@ -42,6 +46,14 @@ export default function AppShell({ children }: AppShellProps) {
         >
           {children}
         </div>
+        <button
+          type="button"
+          id="watch-open"
+          className="sr-only"
+          onClick={() => setComputerOverlayOpen(true)}
+        >
+          {watchLabel}
+        </button>
         <Dock
           active={dockActiveFromRoute(route, computerOpen)}
           pending={orbPending}

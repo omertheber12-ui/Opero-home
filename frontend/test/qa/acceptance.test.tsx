@@ -260,10 +260,11 @@ describe("PDF §6 / §14 / §16 QA acceptance", () => {
       </AppShell>,
     )
     expect(screen.queryByText(catalog.en["status.live"])).not.toBeInTheDocument()
-    expect(screen.getByText(catalog.en["status.offline"])).toBeInTheDocument()
     const pill = container.querySelector(".home__status")
     expect(pill).toHaveClass("home__status--offline")
     expect(pill?.classList.contains("lg")).toBe(true)
+    expect(within(pill as HTMLElement).getByText(catalog.en["status.offline"])).toBeInTheDocument()
     expect(within(pill as HTMLElement).queryByText(catalog.en["status.live"])).toBeNull()
+    expect(document.querySelector("#conn-text")?.textContent).toBe("Offline")
   })
 })

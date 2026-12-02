@@ -89,6 +89,24 @@ describe("Computer overlay §4.4 / §9.2", () => {
     expect(screen.queryByTestId("computer-take-over")).not.toBeInTheDocument()
   })
 
+  it("exposes #take Pause agent and #hand Resume agent", () => {
+    renderComputer()
+    const take = document.querySelector("#take")
+    const hand = document.querySelector("#hand")
+    expect(take?.textContent).toMatch(/Pause agent/)
+    expect(hand?.textContent).toMatch(/Resume agent/)
+    expect(take).not.toHaveAttribute("hidden")
+    expect(hand).toHaveAttribute("hidden")
+    expect(document.querySelector("#driver-hint")?.textContent).toMatch(/Opero is driving/)
+  })
+
+  it("shows #hand and driving hint when user controls", () => {
+    renderComputer(computerFixtureVariants.control)
+    expect(document.querySelector("#take")).toHaveAttribute("hidden")
+    expect(document.querySelector("#hand")).not.toHaveAttribute("hidden")
+    expect(document.querySelector("#driver-hint")?.textContent).toMatch(/You are driving/)
+  })
+
   it("password wins over idle fade", () => {
     renderComputer(computerFixtureVariants.signin)
     act(() => {
