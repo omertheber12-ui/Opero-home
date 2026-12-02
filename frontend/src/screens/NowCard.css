@@ -1,0 +1,82 @@
+.now-card {
+  border-radius: var(--radius-hero);
+  background: var(--navy);
+  color: #fff;
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.now-card__eyebrow {
+  margin: 0;
+  color: var(--on-navy-2);
+}
+
+.now-card__eyebrow--waiting {
+  color: var(--amber-text);
+}
+
+.now-card__title {
+  margin: 0;
+  color: #fff;
+}
+
+.now-card__summary {
+  margin: 0;
+  color: var(--on-navy-2);
+}
+
+.now-card__step {
+  margin: 0;
+  color: var(--on-navy-2);
+}
+
+.now-card__progress {
+  display: flex;
+  gap: 4px;
+}
+
+.now-card__segment {
+  flex: 1;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.now-card__segment--done {
+  background: var(--mint);
+}
+
+.now-card__segment--current {
+  background: linear-gradient(
+    to right,
+    var(--mint) 55%,
+    rgba(255, 255, 255, 0.18) 55%
+  );
+}
+
+.now-card__watch {
+  align-self: flex-start;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  border: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.now-card__watch:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.now-card__host {
+  margin: 0;
+  color: var(--on-navy-2);
+}

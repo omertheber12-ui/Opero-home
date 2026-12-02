@@ -1,8 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react"
 import ComposerDemo from "./dev/ComposerDemo"
 import DockDemo from "./dev/DockDemo"
+import HomeDemo from "./dev/HomeDemo"
 import StyleGuide from "./dev/StyleGuide"
 import { I18nProvider } from "./i18n/I18nProvider"
+import Home from "./screens/Home"
 import AppShell from "./shell/AppShell"
 import { ensureCanonicalHash, isDevHash, useHashRoute } from "./shell/router"
 
@@ -28,7 +30,7 @@ function PhoneApp() {
 
   return (
     <AppShell>
-      <main data-route={route}>Opero</main>
+      <main data-route={route}>{route === "home" ? <Home /> : null}</main>
     </AppShell>
   )
 }
@@ -63,6 +65,16 @@ export default function App() {
       <I18nProvider>
         <AppShell>
           <DockDemo />
+        </AppShell>
+      </I18nProvider>
+    )
+  }
+
+  if (hash === "#dev/home") {
+    return (
+      <I18nProvider>
+        <AppShell>
+          <HomeDemo />
         </AppShell>
       </I18nProvider>
     )

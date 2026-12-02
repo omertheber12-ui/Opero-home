@@ -1,0 +1,93 @@
+.activity-list {
+  border-radius: var(--radius-card);
+  padding: 12px 14px 14px;
+}
+
+.activity-list__toggle {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.activity-list__label {
+  margin: 0;
+}
+
+.activity-list__chevron {
+  color: var(--text-3);
+  flex-shrink: 0;
+}
+
+.activity-list__panel {
+  padding-top: 10px;
+}
+
+.activity-list__panel--open {
+  display: block;
+}
+
+.activity-list__empty {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.activity-list__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.activity-list__row {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.activity-list__time {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.activity-list__text {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.activity-list__next {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.activity-list__next-label {
+  margin: 0 0 6px;
+  color: var(--text-3);
+}
+
+.activity-list__next-title {
+  margin: 0 0 4px;
+}
+
+.activity-list__next-when {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.activity-list__toggle:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+  border-radius: var(--radius-tile);
+}

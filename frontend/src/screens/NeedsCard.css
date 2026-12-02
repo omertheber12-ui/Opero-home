@@ -1,0 +1,65 @@
+.needs-card {
+  border-radius: var(--radius-card);
+  padding: 16px;
+  border: 1.5px solid var(--mint);
+}
+
+.needs-card__eyebrow {
+  margin: 0 0 8px;
+  color: var(--good-text);
+}
+
+.needs-card__title {
+  margin: 0 0 6px;
+  color: var(--navy);
+}
+
+.needs-card__detail {
+  margin: 0 0 10px;
+  color: var(--text-2);
+}
+
+.needs-card__saving {
+  margin: 0 0 14px;
+  color: var(--good-text);
+  font-weight: 600;
+}
+
+.needs-card__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.needs-card__review,
+.needs-card__not-now {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+}
+
+.needs-card__review {
+  background: var(--navy);
+  color: #fff;
+}
+
+.needs-card__review:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+
+.needs-card__not-now {
+  background: transparent;
+  color: var(--text-2);
+}
+
+.needs-card__not-now:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}

@@ -1,10 +1,16 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
 import App from "./App"
+import { catalog } from "./i18n/catalog"
 
 describe("App", () => {
-  it("renders Opero", () => {
+  beforeEach(() => {
+    window.location.hash = "#home"
+  })
+
+  it("renders home on the home route", () => {
     render(<App />)
-    expect(screen.getByText("Opero")).toBeInTheDocument()
+    expect(screen.getByTestId("home-screen")).toBeInTheDocument()
+    expect(screen.getByText(catalog.en["status.live"])).toBeInTheDocument()
   })
 })
