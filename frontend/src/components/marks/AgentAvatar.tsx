@@ -2,13 +2,10 @@ import { OperoFace } from "./OperoFace"
 
 export type AgentAvatarSize = 76 | 28 | 20
 
-const AVATAR_SPEC: Record<
-  AgentAvatarSize,
-  { face: number; eyeR: number; eyeGap: number; halo: boolean }
-> = {
-  76: { face: 52, eyeR: 5.5, eyeGap: 14, halo: true },
-  28: { face: 28, eyeR: 2.25, eyeGap: 5, halo: false },
-  20: { face: 20, eyeR: 1.75, eyeGap: 4, halo: false },
+const AVATAR_SPEC: Record<AgentAvatarSize, { face: number; halo: boolean }> = {
+  76: { face: 52, halo: true },
+  28: { face: 28, halo: false },
+  20: { face: 20, halo: false },
 }
 
 export function AgentAvatar({
@@ -34,7 +31,7 @@ export function AgentAvatar({
           : undefined,
       }}
     >
-      <OperoFace size={spec.face} eyeRadius={spec.eyeR} eyeGap={spec.eyeGap} />
+      <OperoFace size={spec.face} />
     </div>
   )
 }

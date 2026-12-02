@@ -18,7 +18,7 @@ export function OperoOrb({ className, pending }: { className?: string; pending?:
           "0 0 0 5px rgba(9, 200, 184, 0.10), 0 8px 22px rgba(9, 200, 184, 0.30)",
       }}
     >
-      <OperoFace size={34} eyeRadius={1.82} eyeGap={5.83} />
+      <OperoFace size={34} />
       {pending ? (
         <span
           className="orb-dot"

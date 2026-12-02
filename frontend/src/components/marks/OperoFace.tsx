@@ -1,43 +1,25 @@
-/** Shared Opero mark face geometry scaled to `size` px. */
-export function OperoFace({
-  size,
-  eyeRadius,
-  eyeGap,
-}: {
-  size: number
-  eyeRadius: number
-  eyeGap: number
-}) {
-  const rOuter = (8 / 28) * size
-  const inset = (5 / 28) * size
-  const window = (18 / 28) * size
-  const rWindow = (5 / 28) * size
-  const rFace = (6.5 / 28) * size
-  const center = size / 2
-  const eyeY = (13.4 / 28) * size
-  const leftEyeX = center - eyeGap / 2
-  const rightEyeX = center + eyeGap / 2
-
+/** Shared Opero mark face geometry — matches `assets/opero-mark.svg`. */
+export function OperoFace({ size }: { size: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox="0 0 100 100"
       fill="none"
       aria-hidden
     >
-      <rect width={size} height={size} rx={rOuter} fill="var(--navy)" />
+      <rect width="100" height="100" rx="46" fill="var(--navy)" />
       <rect
-        x={inset}
-        y={inset}
-        width={window}
-        height={window}
-        rx={rWindow}
+        x="22.8"
+        y="17.4"
+        width="54.8"
+        height="64.6"
+        rx="27"
         fill="var(--surface)"
       />
-      <circle cx={center} cy={center} r={rFace} fill="var(--face)" />
-      <circle cx={leftEyeX} cy={eyeY} r={eyeRadius} fill="var(--mint)" />
-      <circle cx={rightEyeX} cy={eyeY} r={eyeRadius} fill="var(--mint)" />
+      <circle cx="50" cy="50.5" r="24.6" fill="var(--face)" />
+      <circle cx="42" cy="50" r="4.9" fill="var(--mint)" />
+      <circle cx="57.6" cy="49.6" r="4.9" fill="var(--mint)" />
     </svg>
   )
 }
