@@ -1,0 +1,91 @@
+.app-shell-backdrop {
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+}
+
+.app-shell-phone {
+  position: relative;
+  isolation: isolate;
+  width: clamp(320px, 100%, 430px);
+  max-width: 430px;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.app-shell-content {
+  position: relative;
+  z-index: var(--z-content);
+  min-height: 100dvh;
+}
+
+.app-shell-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.app-shell-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.app-shell-safe-x {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.app-shell-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(104px, 26.67vw, 150px);
+  pointer-events: none;
+  z-index: var(--z-fade);
+  background: linear-gradient(
+    to bottom,
+    rgba(245, 247, 250, 0) 0%,
+    var(--bg) 88%
+  );
+}
+
+.ambient-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: var(--z-ambient);
+}
+
+.ambient-blob {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ambient-blob--teal {
+  width: 82.05%;
+  aspect-ratio: 1;
+  right: -28.21%;
+  top: -15.38%;
+  background: rgba(9, 200, 184, 0.2);
+  filter: blur(70px);
+}
+
+.ambient-blob--navy {
+  width: 76.92%;
+  aspect-ratio: 1;
+  left: -35.9%;
+  top: 92.31%;
+  background: rgba(41, 55, 84, 0.13);
+  filter: blur(80px);
+}
+
+.ambient-blob--mint {
+  width: 66.67%;
+  aspect-ratio: 1;
+  right: -20.51%;
+  bottom: 20.51%;
+  background: rgba(92, 225, 212, 0.16);
+  filter: blur(70px);
+}

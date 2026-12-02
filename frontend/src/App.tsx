@@ -1,6 +1,8 @@
-import { useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import StyleGuide from "./dev/StyleGuide"
 import { I18nProvider } from "./i18n/I18nProvider"
+import AppShell from "./shell/AppShell"
+import { ensureCanonicalHash, isDevHash, useHashRoute } from "./shell/router"
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("hashchange", onStoreChange)
@@ -15,12 +17,38 @@ function getServerHash() {
   return ""
 }
 
+function useLocationHash() {
+  return useSyncExternalStore(subscribe, getHash, getServerHash)
+}
+
+function PhoneApp() {
+  const route = useHashRoute()
+
+  return (
+    <AppShell>
+      <main data-route={route}>Opero</main>
+    </AppShell>
+  )
+}
+
 export default function App() {
-  const hash = useSyncExternalStore(subscribe, getHash, getServerHash)
+  const hash = useLocationHash()
+
+  useEffect(() => {
+    if (!isDevHash(hash)) ensureCanonicalHash()
+  }, [hash])
+
+  if (hash === "#dev/tokens") {
+    return (
+      <I18nProvider>
+        <StyleGuide />
+      </I18nProvider>
+    )
+  }
 
   return (
     <I18nProvider>
-      {hash === "#dev/tokens" ? <StyleGuide /> : <main>Opero</main>}
+      <PhoneApp />
     </I18nProvider>
   )
 }
