@@ -13,7 +13,7 @@ export function Wordmark({ className }: { className?: string }) {
     >
       <OperoFace size={28} eyeRadius={1.5} eyeGap={4.8} />
       <span className="type-wordmark" style={{ color: "var(--navy)" }}>
-        OPERO
+        PERO
       </span>
     </div>
   )
