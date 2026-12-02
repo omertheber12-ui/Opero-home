@@ -30,12 +30,12 @@ describe("Home screen §4.1", () => {
     vi.stubGlobal(
       "Date",
       class extends Date {
-        constructor(...args: ConstructorParameters<typeof Date>) {
+        constructor(...args: unknown[]) {
           if (args.length === 0) {
             super("2026-12-02T18:00:00+02:00")
             return
           }
-          super(...args)
+          super(...(args as ConstructorParameters<typeof Date>))
         }
       },
     )

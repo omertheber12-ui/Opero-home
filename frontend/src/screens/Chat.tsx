@@ -7,7 +7,9 @@ import { useI18n } from "../i18n/I18nProvider"
 import { setComputerOverlayOpen } from "../shell/computerOverlay"
 import { useChatVM } from "../vm/useChatVM.ts"
 import { useHomeVM } from "../vm/useHomeVM.ts"
+import { useHouseChatSend } from "../vm/houseShell.tsx"
 import { usePending } from "../vm/usePending"
+import { useSocketState } from "../vm/socketStore.tsx"
 import type { ChatLineVM } from "../vm/types.ts"
 import { ACTIVITY_OPEN_KEY } from "./activityOpen"
 import AgentMessage from "./AgentMessage"
@@ -28,6 +30,8 @@ export default function Chat() {
   const { t } = useI18n()
   const home = useHomeVM()
   const chat = useChatVM()
+  const { send: houseSend, fixtures: houseFixtures } = useHouseChatSend()
+  const socket = useSocketState()
   const { items: pendingItems, resolve } = usePending(false)
   const [localLines, setLocalLines] = useState<ChatLineVM[]>([])
   const [credentialDismissed, setCredentialDismissed] = useState(false)
@@ -58,8 +62,10 @@ export default function Chat() {
   }, [])
 
   const onInsurance = useCallback(() => {
-    appendUserLine(t("prompt.insurance"))
-  }, [appendUserLine, t])
+    const text = t("prompt.insurance")
+    appendUserLine(text)
+    if (!houseFixtures && houseSend) houseSend({ type: "mission", text })
+  }, [appendUserLine, houseFixtures, houseSend, t])
 
   const onReviewPending = useCallback(() => {
     window.location.hash = "#home"
@@ -158,8 +164,24 @@ export default function Chat() {
             {mission ? <MissionCard mission={mission} onWatch={onWatch} /> : null}
             {showCredential ? (
               <CredentialCard
-                onSave={() => setCredentialDismissed(true)}
-                onSkip={() => setCredentialDismissed(true)}
+                onSave={() => {
+                  const requestId = socket.credentialRequest?.id
+                  if (!houseFixtures && houseSend && requestId) {
+                    houseSend({
+                      type: "credential_save",
+                      requestId,
+                      fields: [],
+                    })
+                  }
+                  setCredentialDismissed(true)
+                }}
+                onSkip={() => {
+                  const requestId = socket.credentialRequest?.id
+                  if (!houseFixtures && houseSend && requestId) {
+                    houseSend({ type: "credential_skip", requestId })
+                  }
+                  setCredentialDismissed(true)
+                }}
                 onCollapse={() => setCredentialDismissed(true)}
               />
             ) : null}
@@ -186,6 +208,10 @@ export default function Chat() {
             const trimmed = text.trim()
             if (!trimmed) return Promise.resolve()
             appendUserLine(trimmed)
+            if (!houseFixtures && houseSend) {
+              houseSend({ type: "mission", text: trimmed })
+              return Promise.resolve()
+            }
             return Promise.reject(new NotImplementedError())
           }}
         />

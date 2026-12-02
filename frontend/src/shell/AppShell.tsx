@@ -7,6 +7,7 @@ import { dockVisible, navigateDock } from "./dockNavigate"
 import { useHashRoute } from "./router"
 import Computer from "../screens/Computer"
 import { useComputerOverlay } from "./useComputerOverlay"
+import { useHouseComputerHandlers } from "../vm/houseShell.tsx"
 import "./shell.css"
 
 type AppShellProps = {
@@ -17,6 +18,7 @@ export default function AppShell({ children }: AppShellProps) {
   const route = useHashRoute()
   const computerOpen = useComputerOverlay()
   const { orbPending } = usePending(route === "home")
+  const computerHandlers = useHouseComputerHandlers()
 
   return (
     <div className="app-shell-backdrop">
@@ -34,7 +36,14 @@ export default function AppShell({ children }: AppShellProps) {
           onNavigate={navigateDock}
         />
         <div className="app-shell-fade" aria-hidden />
-        {computerOpen ? <Computer /> : null}
+        {computerOpen ? (
+          <Computer
+            onTakeOver={computerHandlers.onTakeOver}
+            onGiveBack={computerHandlers.onGiveBack}
+            onRemoteInput={computerHandlers.onRemoteInput}
+            mapStreamClick={computerHandlers.mapStreamClick}
+          />
+        ) : null}
       </div>
     </div>
   )

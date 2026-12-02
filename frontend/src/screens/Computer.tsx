@@ -5,6 +5,7 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent,
+  type WheelEvent,
 } from "react"
 import { Icon } from "../components/Icon"
 import { useI18n } from "../i18n/I18nProvider"
@@ -26,6 +27,11 @@ type ComputerProps = {
   onGiveBack?(): void
   onPlanMessage?(input: { text: string; files: File[]; voice?: Blob }): void
   onGoalEdit?(goal: string): void
+  mapStreamClick?(
+    clientX: number,
+    clientY: number,
+    rect: DOMRect,
+  ): RemoteInput | null
 }
 
 export default function Computer({
@@ -34,6 +40,7 @@ export default function Computer({
   onGiveBack,
   onPlanMessage,
   onGoalEdit,
+  mapStreamClick,
 }: ComputerProps) {
   const { t } = useI18n()
   const reducedMotion = useReducedMotion()
@@ -93,16 +100,51 @@ export default function Computer({
     (event: MouseEvent<HTMLButtonElement>) => {
       if (userDriving && vm.streamState === "live" && onRemoteInput) {
         const rect = event.currentTarget.getBoundingClientRect()
-        const x = ((event.clientX - rect.left) / rect.width) * 1280
-        const y = ((event.clientY - rect.top) / rect.height) * 800
-        onRemoteInput({ kind: "click", x, y })
+        const mapped = mapStreamClick
+          ? mapStreamClick(event.clientX, event.clientY, rect)
+          : {
+              kind: "click" as const,
+              x: Math.round(((event.clientX - rect.left) / rect.width) * 1280),
+              y: Math.round(((event.clientY - rect.top) / rect.height) * 800),
+            }
+        if (mapped) onRemoteInput(mapped)
         return
       }
       if (!userDriving && !signin && !state.planOpen) {
         send({ type: "tap_screen" })
       }
     },
-    [onRemoteInput, send, signin, state.planOpen, userDriving, vm.streamState],
+    [mapStreamClick, onRemoteInput, send, signin, state.planOpen, userDriving, vm.streamState],
+  )
+
+  const onStreamWheel = useCallback(
+    (event: WheelEvent<HTMLButtonElement>) => {
+      if (!userDriving || !onRemoteInput) return
+      event.preventDefault()
+      onRemoteInput({ kind: "scroll", dx: 0, dy: event.deltaY })
+    },
+    [onRemoteInput, userDriving],
+  )
+
+  const onStreamKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (!userDriving || !onRemoteInput) return
+      if (event.key === "Enter" || event.key === "Tab" || event.key === "Backspace") {
+        event.preventDefault()
+        onRemoteInput({ kind: "press", key: event.key })
+        return
+      }
+      if (
+        event.key.length === 1 &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      ) {
+        event.preventDefault()
+        onRemoteInput({ kind: "type", text: event.key })
+      }
+    },
+    [onRemoteInput, userDriving],
   )
 
   const onTakeOverPress = useCallback(() => {
@@ -168,6 +210,9 @@ export default function Computer({
             type="button"
             className="computer__stream-hit"
             onClick={onStreamPointer}
+            onWheel={onStreamWheel}
+            onKeyDown={onStreamKeyDown}
+            tabIndex={userDriving ? 0 : -1}
             aria-label={t("a11y.computer")}
           >
             <img id="screen" className="computer__screen" src={streamSrc} alt="" />
@@ -177,8 +222,10 @@ export default function Computer({
             type="button"
             className="computer__stream-hit computer__stream-hit--placeholder"
             onClick={onStreamPointer}
+            onWheel={onStreamWheel}
+            onKeyDown={onStreamKeyDown}
             aria-hidden={signin}
-            tabIndex={signin ? -1 : 0}
+            tabIndex={signin ? -1 : userDriving ? 0 : 0}
           />
         )}
 
