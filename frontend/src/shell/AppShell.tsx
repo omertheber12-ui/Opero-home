@@ -1,5 +1,11 @@
 import type { ReactNode } from "react"
+import Dock from "../components/Dock"
+import { usePending } from "../vm/usePending"
 import Ambient from "./Ambient"
+import { dockActiveFromRoute } from "./dockActive"
+import { dockVisible, navigateDock } from "./dockNavigate"
+import { useHashRoute } from "./router"
+import { useComputerOverlay } from "./useComputerOverlay"
 import "./shell.css"
 
 type AppShellProps = {
@@ -7,6 +13,10 @@ type AppShellProps = {
 }
 
 export default function AppShell({ children }: AppShellProps) {
+  const route = useHashRoute()
+  const computerOpen = useComputerOverlay()
+  const { orbPending } = usePending(route === "home")
+
   return (
     <div className="app-shell-backdrop">
       <div className="app-shell-phone">
@@ -16,6 +26,12 @@ export default function AppShell({ children }: AppShellProps) {
         >
           {children}
         </div>
+        <Dock
+          active={dockActiveFromRoute(route, computerOpen)}
+          pending={orbPending}
+          hidden={!dockVisible(route, computerOpen)}
+          onNavigate={navigateDock}
+        />
         <div className="app-shell-fade" aria-hidden />
       </div>
     </div>

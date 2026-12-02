@@ -1,40 +1,17 @@
 import { OperoFace } from "./OperoFace"
+import "./OperoOrb.css"
 
-export function OperoOrb({ className, pending }: { className?: string; pending?: boolean }) {
+export function OperoOrb({
+  className,
+  pending,
+}: {
+  className?: string
+  pending?: boolean
+}) {
   return (
-    <div
-      className={className}
-      style={{
-        position: "relative",
-        width: 66,
-        height: 66,
-        borderRadius: "50%",
-        background: "var(--navy)",
-        border: "3px solid #fff",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        boxShadow:
-          "0 0 0 5px rgba(9, 200, 184, 0.10), 0 8px 22px rgba(9, 200, 184, 0.30)",
-      }}
-    >
+    <div className={className ? `opero-orb ${className}` : "opero-orb"}>
       <OperoFace size={34} />
-      {pending ? (
-        <span
-          className="orb-dot"
-          aria-hidden
-          style={{
-            position: "absolute",
-            top: -1,
-            insetInlineEnd: -1,
-            width: 15,
-            height: 15,
-            borderRadius: "50%",
-            background: "var(--mint)",
-            border: "2.5px solid #fff",
-          }}
-        />
-      ) : null}
+      {pending ? <span className="orb-dot opero-orb-dot" aria-hidden /> : null}
     </div>
   )
 }
