@@ -42,7 +42,7 @@ Run this before every drive. It is read-only.
 node .cursor/skills/verify-opero/bin/drive.mjs doctor
 ```
 
-It passes only when the page at `http://127.0.0.1:8788` shows the Opero heading, the connection pill is `Live` or `מחובר`, and the key card is hidden (`aria-hidden="true"`). It writes `.cursor/skills/verify-opero/evidence/doctor/`. A failing doctor means do not drive.
+It passes only when the page at `http://127.0.0.1:8788` shows the Opero heading, the connection pill is `Live` or `מחובר`, and the key card is hidden (`aria-hidden="true"`). Evidence `state.json` must include `viewport` **390×844** and `phoneLabel` **iPhone 14 (390×844)**. It writes `.cursor/skills/verify-opero/evidence/doctor/`. A failing doctor means do not drive.
 
 ## Drive
 
@@ -63,7 +63,7 @@ The composer is the textbox whose placeholder is the mission prompt. The End fie
 
 ## Evidence
 
-Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt` (accessibility snapshot), `page.png`, and `state.json` (badge, mission pill, hint, end, steps, thread, whether the picture is visible, and WebSocket frames). A proof is the action plus the resulting state. A screenshot alone is not a pass. Side effects the spec names (thread text, plan end, hint, trace file, picture visibility) are part of the proof. Do not call a test-only setter. Fake mode is a production `MODEL=fake` boundary, not a shortcut for a live claim.
+Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt` (accessibility snapshot), `page.png`, and `state.json` (viewport, phoneLabel, badge, mission pill, hint, end, steps, thread, whether the picture is visible, and WebSocket frames). A proof is the action plus the resulting state. A screenshot alone is not a pass. Side effects the spec names (thread text, plan end, hint, trace file, picture visibility) are part of the proof. Do not call a test-only setter. Fake mode is a production `MODEL=fake` boundary, not a shortcut for a live claim.
 
 ## Cleanup
 

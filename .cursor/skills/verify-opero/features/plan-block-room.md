@@ -9,7 +9,7 @@ With a live plan under a long Mission thread, Plan at the bottom of Mission keep
 
 ## How to get to it (user POV)
 
-- Open `http://127.0.0.1:8788`.
+- Open `http://127.0.0.1:8788` on the phone frame (390×844).
 - Have End filled and at least one step in Plan.
 - Have enough Mission history that `#thread` would compete with Plan for column height.
 
