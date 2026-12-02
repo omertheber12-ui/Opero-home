@@ -9,7 +9,7 @@ With a live plan under a long Mission thread, Plan at the bottom of Mission keep
 
 ## How to get to it (user POV)
 
-- Open `http://127.0.0.1:8788`.
+- Open `http://127.0.0.1:8788` on the phone frame (390×844).
 - Have End filled and at least one step in Plan.
 - Have enough Mission history that `#thread` would compete with Plan for column height.
 
@@ -22,8 +22,8 @@ Preconditions:
 
 Drive each claim from [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Plan block has room in the Mission column":
 
-- **Plan section shows its content.** Open at ~1280×800. Confirm End and steps are present. Measure `.plan-block` client height vs content / scroll height and vs Mission panel height. Fail if height is a thin strip (~75px) while content needs ~260px and is under the 40% cap.
-- **Fixed window still holds.** Same setup: document scroll height equals viewport; `#thread` scrolls; composer stays in view.
+- **Plan section shows its content.** Open on the phone frame (390×844), agent Chat view. Confirm End and steps are present. Measure `.plan-block` client height vs content / scroll height and vs Mission panel height. Fail if height is a thin strip (~75px) while content needs ~260px and is under the 40% cap.
+- **Fixed window still holds.** Same phone setup: document scroll height equals viewport; `#thread` scrolls; composer stays in view.
 
 Proof artifacts go under `.cursor/skills/verify-opero/evidence/plan-block-room/` (aria, page.png, `layout.json`).
 

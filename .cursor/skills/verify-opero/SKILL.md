@@ -7,6 +7,12 @@ description: Drive the Opero page at http://127.0.0.1:8788 the way a person does
 
 Opero is a local web house. A person opens one page with a mission thread, a plan, and a Computer picture. The house on port 8787 is shared (WebSocket + health). The page on port 8788 is the UI. Two drivers on the same house corrupt the same mission.
 
+## Phone frame (required)
+
+Every drive opens the page as a phone app: **390×844**, `isMobile`, `hasTouch`, and an iPhone Mobile Safari user agent. The harness sets this in `bin/phone-context.mjs`. Do not open a desktop viewport “to see more.” Desktop Cursor tabs hide the bugs this skill exists to catch.
+
+Evidence `state.json` must include `"viewport": { "width": 390, "height": 844 }` and `"phoneLabel": "iPhone 14 (390×844)"`. A doctor pass without that viewport is invalid.
+
 ## Launch
 
 Reuse the house already listening on `127.0.0.1:8787` when `curl -fsS http://127.0.0.1:8787` returns health JSON (`{"service":"opero-home","ok":true}` or equivalent). Do not start a second house. Do not kill a process by name. The page process on 8788 is fine to restart.
@@ -36,11 +42,13 @@ Run this before every drive. It is read-only.
 node .cursor/skills/verify-opero/bin/drive.mjs doctor
 ```
 
-It passes only when the page at `http://127.0.0.1:8788` shows the Opero heading, the connection pill is `Live` or `מחובר`, and the key card is hidden (`aria-hidden="true"`). It writes `.cursor/skills/verify-opero/evidence/doctor/`. A failing doctor means do not drive.
+It passes only when the page at `http://127.0.0.1:8788` shows the Opero heading, the connection pill is `Live` or `מחובר`, and the key card is hidden (`aria-hidden="true"`). Evidence `state.json` must include `viewport` **390×844** and `phoneLabel` **iPhone 14 (390×844)**. It writes `.cursor/skills/verify-opero/evidence/doctor/`. A failing doctor means do not drive.
 
 ## Drive
 
-The harness is Playwright, already installed in this repo. It uses roles and accessible names. The house language is a setting. English controls are `Send`, `Pause agent`, `Resume agent`, `Vault`, `End`, placeholder `Give a mission…`. Hebrew controls are `שליחה`, `השהיית הסוכן`, `המשך הסוכן`, `כספת`, `סיום`, placeholder `תנו משימה…`. Read the visible name and use that exact string.
+The harness is Playwright, already installed in this repo. It uses roles and accessible names. The house language is a setting.
+
+All commands use the phone frame above. There is no desktop mode flag. English controls are `Send`, `Pause agent`, `Resume agent`, `Vault`, `End`, placeholder `Give a mission…`. Hebrew controls are `שליחה`, `השהיית הסוכן`, `המשך הסוכן`, `כספת`, `סיום`, placeholder `תנו משימה…`. Read the visible name and use that exact string.
 
 ```bash
 node .cursor/skills/verify-opero/bin/drive.mjs house-shell
@@ -55,7 +63,7 @@ The composer is the textbox whose placeholder is the mission prompt. The End fie
 
 ## Evidence
 
-Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt` (accessibility snapshot), `page.png`, and `state.json` (badge, mission pill, hint, end, steps, thread, whether the picture is visible, and WebSocket frames). A proof is the action plus the resulting state. A screenshot alone is not a pass. Side effects the spec names (thread text, plan end, hint, trace file, picture visibility) are part of the proof. Do not call a test-only setter. Fake mode is a production `MODEL=fake` boundary, not a shortcut for a live claim.
+Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt` (accessibility snapshot), `page.png`, and `state.json` (viewport, phoneLabel, badge, mission pill, hint, end, steps, thread, whether the picture is visible, and WebSocket frames). A proof is the action plus the resulting state. A screenshot alone is not a pass. Side effects the spec names (thread text, plan end, hint, trace file, picture visibility) are part of the proof. Do not call a test-only setter. Fake mode is a production `MODEL=fake` boundary, not a shortcut for a live claim.
 
 ## Cleanup
 
@@ -68,3 +76,5 @@ Cleanup deletes `.cursor/skills/verify-opero/tmp/` only. It does not delete `evi
 ## Helpers
 
 `node .cursor/skills/verify-opero/bin/drive.mjs <command>` is the only helper. Commands: `doctor`, `house-shell`, `handoff`, `snapshot <name>`, `send <name> --text <line> --wait-ms <ms>`, `cleanup`.
+
+Phone context unit test: `npx vitest run --config .cursor/skills/verify-opero/bin/vitest.config.mjs`

@@ -6,6 +6,10 @@ User-facing behaviors named by the specs for the current branch. Each claim is w
 
 Use [verification-before-completion](../.cursor/skills/verification-before-completion/SKILL.md). Run the proof, read the output, then claim. No evidence → no pass.
 
+## Phone is the verification surface
+
+Opero is verified as a phone app. Doctor and every drive use **390×844** with touch (`node .cursor/skills/verify-opero/bin/drive.mjs …`). A desktop browser tab is not a pass. Prefer the same frame when driving a Vercel preview via `OPERO_URL=…`.
+
 | Claim | Run this | Pass looks like |
 |-------|----------|-----------------|
 | House tests pass | `npm test` | exit 0, 0 failures |
@@ -98,7 +102,7 @@ Follow-up CSS in `frontend/index.html` (`.plan-block` / `#thread` flex). Drive t
 
 **Behavior.** With a live plan (End filled and at least one step), the Plan section at the bottom of Mission is tall enough to show the Plan title, the End field, and the step texts without being collapsed to a thin strip. When Plan content is under ~40% of the Mission panel, Plan height stays close to its content height (not ~75px when content needs ~260px).
 
-**How to reach it.** Open the house at ~1280×800 with an existing plan (End + steps) and a tall Mission `#thread` (many history lines). Look at the Plan block under the composer.
+**How to reach it.** Open the house on the phone frame (390×844), agent Chat view, with an existing plan (End + steps) and a tall Mission `#thread` (many history lines). Look at the Plan block under the composer.
 
 **Proof.** `.plan-block` client height is near its scroll/content height when content is under 40% of the Mission column (not shrunk to a thin strip). Plan title, End value, and step texts are readable in the viewport (or scrollable inside `.plan-block` if content exceeds the 40% cap). Measured height is not stuck near ~75px while content needs ~260px.
 
@@ -106,7 +110,7 @@ Follow-up CSS in `frontend/index.html` (`.plan-block` / `#thread` flex). Drive t
 
 **Behavior.** Giving Plan its content height does not break the fixed window: the document does not grow or scroll; Mission `#thread` still scrolls for long history; the composer stays visible.
 
-**How to reach it.** Same setup as above (live plan + tall thread) on a wide window.
+**How to reach it.** Same setup as above (live plan + tall thread) on the phone frame.
 
 **Proof.** `document.documentElement.scrollHeight` matches the viewport (no page scroll). `#thread` has internal overflow and can scroll. Composer and app bar stay in the viewport.
 
@@ -118,7 +122,7 @@ Prior CSS layout claims (`frontend/index.html`). Drive when verifying the full f
 
 **Behavior.** With enough Mission thread lines that they are taller than the panel, the browser document does not grow and the page itself does not scroll. Body and shell stay viewport-bounded.
 
-**How to reach it.** Open the house on a wide window (~1280×800). Ensure `#thread` content is taller than the Mission panel (existing history, or enough visible lines that `#thread.scrollHeight` exceeds `#thread.clientHeight`).
+**How to reach it.** Open the house on the phone frame (390×844). Ensure `#thread` content is taller than the Mission panel (existing history, or enough visible lines that `#thread.scrollHeight` exceeds `#thread.clientHeight`).
 
 **Proof.** `document.documentElement.scrollHeight` equals the viewport height (no document scroll). `body` and `.shell` do not extend past the viewport. The document scroll position cannot move the page.
 
@@ -126,25 +130,17 @@ Prior CSS layout claims (`frontend/index.html`). Drive when verifying the full f
 
 **Behavior.** The conversation history scrolls inside the Mission `#thread` panel. The latest line stays reachable (stick-to-bottom / scrollable to end). Composer and app bar stay fixed in place.
 
-**How to reach it.** Same tall-thread setup as above on a wide window.
+**How to reach it.** Same tall-thread setup as above on the phone frame.
 
 **Proof.** `#thread` has `scrollHeight > clientHeight` and scrolling `#thread` reaches the latest line. Composer and `header.app-bar` remain fully in the viewport (their bounding boxes stay on screen) while the thread scrolls.
 
-### Computer stays visible
+### Computer on phone (Watch → full screen)
 
-**Behavior.** The Computer picture (or idle Computer panel) and Take control / I'm done remain visible beside the chat on a wide window.
+**Behavior.** On the phone frame, Computer is not beside chat. Watch full screen opens `#full` with the Computer picture (or idle panel) and Pause agent / Resume agent (or Take control / I'm done per house language). The fixed window and thread scroll rules still hold in Chat view.
 
-**How to reach it.** Open the house at ~1280×800 with a tall Mission thread.
+**How to reach it.** Open the house on the phone frame (390×844) with a tall Mission thread. In Chat, tap Watch full screen.
 
-**Proof.** The Computer heading, the screen frame (picture or idle), and the buttons named Take control and I'm done (or Hebrew equivalents) are in the viewport beside the chat. Scrolling the thread does not push them off the page.
-
-### Narrow layout
-
-**Behavior.** At width ≤960px (stacked desk), the same rules hold: page does not grow; thread scrolls inside the Mission panel; Computer panel and its controls remain visible in the window.
-
-**How to reach it.** Resize the viewport to width 960 or less (e.g. 900×800) with a tall Mission thread.
-
-**Proof.** Document does not scroll. `#thread` scrolls internally to the latest line. Computer panel, Take control, and I'm done are visible in the window (stacked under Mission).
+**Proof.** `#full` shows the Computer heading, screen frame (picture or idle), and handoff buttons. Chat view keeps `#thread` scrollable without document scroll. The retired claim was Computer visible beside chat on a wide (~1280×800) window — do not pass that layout in a desktop tab.
 
 ## This build — clarifying questions in the conversation file
 

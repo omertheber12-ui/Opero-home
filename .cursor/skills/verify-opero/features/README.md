@@ -4,8 +4,9 @@ This directory is the maintained source for verifying Opero. Read the index, the
 
 ## Baseline preconditions
 
+- Drives always use the phone frame (390×844, touch). See `bin/phone-context.mjs`. Do not resize to a desktop pane for verification.
 - Opero house is already on `http://127.0.0.1:8787` (health + WebSocket) and the page on `http://127.0.0.1:8788`, or this run started both with `npm run dev` and `npm run dev:page` from the repo.
-- Run `node .cursor/skills/verify-opero/bin/drive.mjs doctor` and require no `#key-overlay`, connection `Live` or `מחובר`, and badge `Ready` or `מוכן`. Doctor drives 8788.
+- Run `node .cursor/skills/verify-opero/bin/drive.mjs doctor` and require no `#key-overlay`, connection `Live` or `מחובר`, and badge `Ready` or `מוכן`. Doctor evidence must include `viewport` 390×844 and `phoneLabel` `iPhone 14 (390×844)`. Doctor drives 8788.
 - Do not start a second house. Do not kill a process by name. The page process is fine to restart.
 - The house language may be English or Hebrew. Use the visible button name.
 - Prefer `npm run dev:fake` only when a claim does not need a live planner choice. Claims that abort for a new mission need a live planner that can return `start`.
@@ -39,7 +40,7 @@ Drive the claims in [docs/verification-claims.md](../../../../docs/verification-
 
 Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — fixed conversation window". Layout-only; reuse the shared house on 8787 and page on 8788. Fake or live is fine.
 
-- [Fixed conversation window](./fixed-conversation-window.md) — page one screen tall, Mission `#thread` scrolls, Computer stays visible wide and at ≤960px.
+- [Fixed conversation window](./fixed-conversation-window.md) — phone one-screen shell, Mission `#thread` scrolls, Computer via Watch → `#full`.
 
 ## Prior build — clarifying questions in the conversation file
 
