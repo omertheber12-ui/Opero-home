@@ -12,7 +12,7 @@
     "start": "tsx src/chat/server.ts",
     "dev": "tsx src/chat/server.ts",
     "dev:fake": "MODEL=fake tsx src/chat/server.ts",
-    "dev:page": "node frontend/server.mjs"
+    "dev:page": "npm run dev --prefix frontend"
   },
   "dependencies": {
     "@browserbasehq/sdk": "^2.29.0",
