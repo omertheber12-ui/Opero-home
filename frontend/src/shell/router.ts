@@ -28,15 +28,15 @@ export function parseHash(hash: string): HashRoute {
   const segment = hashSegment(hash)
   if (LEGACY_ROUTES.has(segment)) return "chat"
   if (VALID_SET.has(segment)) return segment as HashRoute
-  return "chat"
+  return "home"
 }
 
 /** Rewrite legacy or unknown hashes; leaves `#intro` and other valid routes intact. */
 export function ensureCanonicalHash(): HashRoute {
   const segment = hashSegment(window.location.hash)
   if (LEGACY_ROUTES.has(segment) || segment === "" || !VALID_SET.has(segment)) {
-    window.location.replace("#chat")
-    return "chat"
+    window.location.replace("#home")
+    return "home"
   }
   return segment as HashRoute
 }

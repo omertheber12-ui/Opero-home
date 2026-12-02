@@ -38,7 +38,7 @@ export default function PlanSheet({
 
   return (
     <section
-      className="computer-plan sheet lg"
+      className="plan-block computer-plan sheet lg"
       data-testid="computer-plan"
       aria-labelledby="computer-plan-title"
     >

@@ -27,6 +27,12 @@ function renderHome(vm: HomeVM = homeFixture) {
 
 describe("Home screen §4.1", () => {
   beforeEach(() => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
     vi.stubGlobal(
       "Date",
       class extends Date {

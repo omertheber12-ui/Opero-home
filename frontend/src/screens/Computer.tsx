@@ -22,6 +22,7 @@ import { useFocusTrap } from "./useFocusTrap"
 import { useIdleFade } from "./useIdleFade"
 
 type ComputerProps = {
+  open?: boolean
   onRemoteInput?(event: RemoteInput): void
   onTakeOver?(): void
   onGiveBack?(): void
@@ -35,6 +36,7 @@ type ComputerProps = {
 }
 
 export default function Computer({
+  open = true,
   onRemoteInput,
   onTakeOver,
   onGiveBack,
@@ -46,7 +48,8 @@ export default function Computer({
   const reducedMotion = useReducedMotion()
   const vm = useComputerVM()
   const dialogRef = useRef<HTMLDivElement>(null)
-  const { state, userDriving, send } = useComputerMachine(vm, true)
+  const { state, userDriving, send } = useComputerMachine(vm, open)
+  const screenAlt = locale === "he" ? "מחשב" : "Computer"
   const [spinning, setSpinning] = useState(false)
   const pauseLabel = locale === "he" ? "השהיית הסוכן" : "Pause agent"
   const resumeLabel = locale === "he" ? "המשך הסוכן" : "Resume agent"
@@ -190,8 +193,19 @@ export default function Computer({
         className="computer computer--empty"
         data-testid="computer-overlay"
         ref={dialogRef}
+        hidden={!open}
         onKeyDown={onKeyDown}
       >
+        <img id="screen" alt={screenAlt} hidden />
+        <p id="driver-hint" className="sr-only">
+          {driverHint}
+        </p>
+        <button type="button" id="take" hidden>
+          {pauseLabel}
+        </button>
+        <button type="button" id="hand" hidden>
+          {resumeLabel}
+        </button>
         <p className="computer-empty__text type-body-lg">{t("computer.nothingRunning")}</p>
         <button type="button" className="computer-empty__close lg" onClick={finishClose}>
           {t("a11y.close")}
@@ -209,6 +223,7 @@ export default function Computer({
       className="computer"
       data-testid="computer-overlay"
       ref={dialogRef}
+      hidden={!open}
       onKeyDown={onKeyDown}
     >
       <div
@@ -216,29 +231,24 @@ export default function Computer({
         data-signin={signin || undefined}
         data-stream={vm.streamState}
       >
-        {showStream ? (
-          <button
-            type="button"
-            className="computer__stream-hit"
-            onClick={onStreamPointer}
-            onWheel={onStreamWheel}
-            onKeyDown={onStreamKeyDown}
-            tabIndex={userDriving ? 0 : -1}
-            aria-label={t("a11y.computer")}
-          >
-            <img id="screen" className="computer__screen" src={streamSrc} alt="" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="computer__stream-hit computer__stream-hit--placeholder"
-            onClick={onStreamPointer}
-            onWheel={onStreamWheel}
-            onKeyDown={onStreamKeyDown}
-            aria-hidden={signin}
-            tabIndex={signin ? -1 : userDriving ? 0 : 0}
+        <button
+          type="button"
+          className={`computer__stream-hit${showStream ? "" : " computer__stream-hit--placeholder"}`}
+          onClick={onStreamPointer}
+          onWheel={onStreamWheel}
+          onKeyDown={onStreamKeyDown}
+          tabIndex={userDriving ? 0 : -1}
+          aria-label={t("a11y.computer")}
+          aria-hidden={signin && !showStream ? true : undefined}
+        >
+          <img
+            id="screen"
+            className="computer__screen"
+            src={showStream ? streamSrc : undefined}
+            alt={screenAlt}
+            hidden={!showStream}
           />
-        )}
+        </button>
 
         {signin ? (
           <div className="computer-signin" data-testid="computer-signin">

@@ -13,7 +13,7 @@ import NowCard from "./NowCard"
 import { useActivityDefaultOpen } from "./useActivityDefaultOpen"
 
 export default function Home() {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const home = useHomeVM()
   const computer = useComputerVM()
   const { headline, showNeedsCard, items, notNow } = usePending(true)
@@ -38,8 +38,6 @@ export default function Home() {
   }, [])
 
   const live = home.connection === "live"
-  const connText =
-    locale === "he" ? (live ? "מחובר" : "לא מחובר") : live ? "Live" : "Offline"
 
   return (
     <div className="home" data-testid="home-screen">
@@ -55,9 +53,6 @@ export default function Home() {
           />
           <span>{t(live ? "status.live" : "status.offline")}</span>
         </div>
-        <span id="conn-text" className="sr-only">
-          {connText}
-        </span>
       </header>
 
       <p className="home__greeting type-body-lg">

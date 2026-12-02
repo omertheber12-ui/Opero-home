@@ -13,8 +13,8 @@ export default function Intro() {
   const [soundHint, setSoundHint] = useState(false)
   const [muted, setMuted] = useState(false)
 
-  const goChat = useCallback(() => {
-    window.location.hash = "#chat"
+  const goHome = useCallback(() => {
+    window.location.hash = "#home"
   }, [])
 
   const playFromStart = useCallback((unmuted: boolean) => {
@@ -94,7 +94,12 @@ export default function Intro() {
         >
           ♪
         </button>
-        <a className="intro__btn" href="#chat" onClick={goChat}>
+        <a
+          id="intro-skip"
+          className="intro__btn"
+          href="#home"
+          onClick={goHome}
+        >
           {t("intro.skip")}
         </a>
       </div>
@@ -112,9 +117,10 @@ export default function Intro() {
               </button>
             ) : null}
             <a
+              id="intro-enter"
               className="intro__btn intro__btn--primary"
-              href="#chat"
-              onClick={goChat}
+              href="#home"
+              onClick={goHome}
               data-testid="intro-enter"
             >
               {t("intro.enter")}

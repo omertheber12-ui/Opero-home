@@ -17,10 +17,10 @@ describe("parseHash", () => {
     expect(parseHash("#insurance")).toBe("chat")
   })
 
-  it("maps missing and unknown hashes to chat", () => {
-    expect(parseHash("")).toBe("chat")
-    expect(parseHash("#")).toBe("chat")
-    expect(parseHash("#unknown")).toBe("chat")
+  it("maps missing and unknown hashes to home", () => {
+    expect(parseHash("")).toBe("home")
+    expect(parseHash("#")).toBe("home")
+    expect(parseHash("#unknown")).toBe("home")
   })
 })
 
@@ -36,12 +36,12 @@ describe("ensureCanonicalHash", () => {
     vi.unstubAllGlobals()
   })
 
-  it("replaces legacy and empty hashes with #chat", () => {
+  it("replaces legacy and empty hashes with #home", () => {
     const replace = vi.fn()
     vi.stubGlobal("location", { hash: "#house", replace })
 
-    expect(ensureCanonicalHash()).toBe("chat")
-    expect(replace).toHaveBeenCalledWith("#chat")
+    expect(ensureCanonicalHash()).toBe("home")
+    expect(replace).toHaveBeenCalledWith("#home")
   })
 
   it("leaves #intro canonical", () => {

@@ -16,6 +16,7 @@ import { setComputerOverlayOpen } from "./computerOverlay"
 import { useComputerOverlay } from "./useComputerOverlay"
 import { useHouseComputerHandlers } from "../vm/houseShell.tsx"
 import { useChatVM } from "../vm/useChatVM.ts"
+import { useHomeVM } from "../vm/useHomeVM.ts"
 import VerifySurface from "./VerifySurface"
 import "./shell.css"
 
@@ -30,6 +31,7 @@ export default function AppShell({ children }: AppShellProps) {
   const { orbPending } = usePending(route === "home")
   const computerHandlers = useHouseComputerHandlers()
   const chat = useChatVM()
+  const home = useHomeVM()
   const keyboard = useSyncExternalStore(
     subscribeChatKeyboard,
     getChatKeyboardState,
@@ -41,6 +43,17 @@ export default function AppShell({ children }: AppShellProps) {
   const watchLabel = locale === "he" ? "צפייה במסך מלא" : "Watch full screen"
   const missionText = chat.mission?.title ?? "—"
   const endLabel = locale === "he" ? "סיום" : "End"
+  const live =
+    route === "home" ? home.connection === "live" : chat.connection === "live"
+  const connText =
+    locale === "he" ? (live ? "מחובר" : "לא מחובר") : live ? "Live" : "Offline"
+  const readyBadge = live
+    ? locale === "he"
+      ? "מוכן"
+      : "Ready"
+    : locale === "he"
+      ? "לא מוכן"
+      : "Not ready"
 
   return (
     <div className="app-shell-backdrop">
@@ -55,6 +68,9 @@ export default function AppShell({ children }: AppShellProps) {
           missionText={missionText}
           thinking={chat.thinking ? "…" : null}
           endLabel={endLabel}
+          connText={connText}
+          readyBadge={readyBadge}
+          onOpenComputer={() => setComputerOverlayOpen(true)}
         />
         <button
           type="button"
@@ -71,14 +87,13 @@ export default function AppShell({ children }: AppShellProps) {
           onNavigate={navigateDock}
         />
         <div className="app-shell-fade" aria-hidden />
-        {computerOpen ? (
-          <Computer
-            onTakeOver={computerHandlers.onTakeOver}
-            onGiveBack={computerHandlers.onGiveBack}
-            onRemoteInput={computerHandlers.onRemoteInput}
-            mapStreamClick={computerHandlers.mapStreamClick}
-          />
-        ) : null}
+        <Computer
+          open={computerOpen}
+          onTakeOver={computerHandlers.onTakeOver}
+          onGiveBack={computerHandlers.onGiveBack}
+          onRemoteInput={computerHandlers.onRemoteInput}
+          mapStreamClick={computerHandlers.mapStreamClick}
+        />
       </div>
     </div>
   )

@@ -217,7 +217,7 @@ describe("PDF §6 / §14 / §16 QA acceptance", () => {
         <main>underlay</main>
       </AppShell>,
     )
-    expect(document.getElementById("screen")).not.toBeInTheDocument()
+    expect(document.getElementById("screen")).toHaveAttribute("hidden")
     expect(screen.getByTestId("computer-signin")).toBeInTheDocument()
     act(() => {
       vi.advanceTimersByTime(COMPUTER_WAKE_MS)

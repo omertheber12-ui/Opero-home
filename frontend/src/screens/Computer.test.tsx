@@ -84,7 +84,7 @@ describe("Computer overlay §4.4 / §9.2", () => {
 
   it("hides stream and disables take over in signin", () => {
     renderComputer(computerFixtureVariants.signin)
-    expect(document.getElementById("screen")).not.toBeInTheDocument()
+    expect(document.getElementById("screen")).toHaveAttribute("hidden")
     expect(screen.getByTestId("computer-signin")).toBeInTheDocument()
     expect(screen.queryByTestId("computer-take-over")).not.toBeInTheDocument()
   })
@@ -125,7 +125,7 @@ describe("Computer overlay §4.4 / §9.2", () => {
   it("shows empty mission calm state", () => {
     renderComputer(computerFixtureVariants.empty)
     expect(screen.getByText(catalog.en["computer.nothingRunning"])).toBeInTheDocument()
-    expect(document.getElementById("screen")).not.toBeInTheDocument()
+    expect(document.getElementById("screen")).toHaveAttribute("hidden")
   })
 
   it("confirms give back when closing in control mode", () => {
