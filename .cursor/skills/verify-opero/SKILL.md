@@ -7,6 +7,12 @@ description: Drive the Opero page at http://127.0.0.1:8788 the way a person does
 
 Opero is a local web house. A person opens one page with a mission thread, a plan, and a Computer picture. The house on port 8787 is shared (WebSocket + health). The page on port 8788 is the UI. Two drivers on the same house corrupt the same mission.
 
+## Phone frame (required)
+
+Every drive opens the page as a phone app: **390×844**, `isMobile`, `hasTouch`, and an iPhone Mobile Safari user agent. The harness sets this in `bin/phone-context.mjs`. Do not open a desktop viewport “to see more.” Desktop Cursor tabs hide the bugs this skill exists to catch.
+
+Evidence `state.json` must include `"viewport": { "width": 390, "height": 844 }` and `"phoneLabel": "iPhone 14 (390×844)"`. A doctor pass without that viewport is invalid.
+
 ## Launch
 
 Reuse the house already listening on `127.0.0.1:8787` when `curl -fsS http://127.0.0.1:8787` returns health JSON (`{"service":"opero-home","ok":true}` or equivalent). Do not start a second house. Do not kill a process by name. The page process on 8788 is fine to restart.
@@ -40,7 +46,9 @@ It passes only when the page at `http://127.0.0.1:8788` shows the Opero heading,
 
 ## Drive
 
-The harness is Playwright, already installed in this repo. It uses roles and accessible names. The house language is a setting. English controls are `Send`, `Pause agent`, `Resume agent`, `Vault`, `End`, placeholder `Give a mission…`. Hebrew controls are `שליחה`, `השהיית הסוכן`, `המשך הסוכן`, `כספת`, `סיום`, placeholder `תנו משימה…`. Read the visible name and use that exact string.
+The harness is Playwright, already installed in this repo. It uses roles and accessible names. The house language is a setting.
+
+All commands use the phone frame above. There is no desktop mode flag. English controls are `Send`, `Pause agent`, `Resume agent`, `Vault`, `End`, placeholder `Give a mission…`. Hebrew controls are `שליחה`, `השהיית הסוכן`, `המשך הסוכן`, `כספת`, `סיום`, placeholder `תנו משימה…`. Read the visible name and use that exact string.
 
 ```bash
 node .cursor/skills/verify-opero/bin/drive.mjs house-shell
@@ -68,3 +76,5 @@ Cleanup deletes `.cursor/skills/verify-opero/tmp/` only. It does not delete `evi
 ## Helpers
 
 `node .cursor/skills/verify-opero/bin/drive.mjs <command>` is the only helper. Commands: `doctor`, `house-shell`, `handoff`, `snapshot <name>`, `send <name> --text <line> --wait-ms <ms>`, `cleanup`.
+
+Phone context unit test: `npx vitest run --config .cursor/skills/verify-opero/bin/vitest.config.mjs`
