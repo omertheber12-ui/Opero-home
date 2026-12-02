@@ -1,0 +1,65 @@
+---
+description: Structured JSON logs at cloud boundaries via logCloud
+alwaysApply: true
+---
+
+# Cloud logging
+
+Cloud runs surface logs only through stdout. Every path that talks to Redis, an external API, the job queue, or Browserbase must leave a trace when something fails. Empty `catch` blocks that swallow errors are not allowed.
+
+## When to log
+
+- Redis read/write, pub/sub, or lock boundaries
+- HTTP handlers and outbound API calls (kick, recover, env, work status)
+- Queue publish, requeue, and scheduler kick
+- Browserbase session create, connect, screenshot, live view, release
+- Any `catch` that would otherwise return, ignore, or continue with no record
+
+Use [`logCloud`](src/log/cloud-log.ts) from `src/log/cloud-log.ts`. Pick `error` for failures that abort or corrupt state, `warn` for recoverable or best-effort paths, `info` for lifecycle you would grep in production.
+
+## Must not log
+
+Never put vault values, API keys, signing secrets, full mission text, screenshots, or base64 blobs in `message` or `fields`. `logCloud` redacts known sensitive keys and long base64 strings, but do not rely on that to dump bodies. Log ids, types, and short operational text only.
+
+User-facing strings in the product still belong in [`src/config.ts`](src/config.ts) per the config-constants rule. `logCloud` `message` values are operator text, not chat copy.
+
+## How
+
+```typescript
+// ❌ BAD — silent failure at a boundary
+try {
+  await redis.set(key, value)
+} catch {
+  return
+}
+
+// ✅ GOOD — structured cloud log
+import { logCloud } from "../log/cloud-log.js"
+try {
+  await redis.set(key, value)
+} catch (err) {
+  logCloud({ level: "warn", where: "store.set", message: "work status save failed", err })
+}
+```
+
+```typescript
+// ❌ BAD — console or secrets in the log line
+console.error("kick failed", response.body)
+logCloud({
+  level: "error",
+  where: "http.kick",
+  message: missionText,
+  fields: { screenshot: base64Png },
+})
+
+// ✅ GOOD — safe fields and fixed message
+logCloud({
+  level: "error",
+  where: "http.kick",
+  message: "kick failed",
+  err,
+  fields: { status: response.status },
+})
+```
+
+Use a stable dotted `where` (for example `house.wake`, `computer.release`, `http.recover`). Keep `message` short and grep-friendly. Pass the caught value as `err`, not embedded in `message`.

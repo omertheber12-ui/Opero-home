@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { cloudSessionPort } from "../src/cloud/computer.js"
 import { memoryStore } from "../src/cloud/store.js"
 import { FakeComputer } from "../src/computer/computer.js"
@@ -10,12 +10,16 @@ function fakeApi() {
   let status = "RUNNING"
   let statuses: string[] = []
   let retrieveFails = false
+  let liveViewFails = false
+  let releaseFails = false
   let connectUrl = "wss://again"
   return {
     calls,
     setStatus: (s: string) => { status = s },
     setStatuses: (list: string[]) => { statuses = [...list] },
     failRetrieve: () => { retrieveFails = true },
+    failLiveView: () => { liveViewFails = true },
+    failRelease: () => { releaseFails = true },
     setConnectUrl: (u: string) => { connectUrl = u },
     api: {
       async createContext() { calls.push("createContext"); return { id: "ctx1" } },
@@ -25,10 +29,21 @@ function fakeApi() {
         if (retrieveFails) throw new Error("network down")
         return { id, status: statuses.shift() ?? status, connectUrl }
       },
-      async liveView(id: string) { calls.push(`liveView:${id}`); return "https://live" },
-      async release(id: string) { calls.push(`release:${id}`) },
+      async liveView(id: string) {
+        calls.push(`liveView:${id}`)
+        if (liveViewFails) throw new Error("live view down")
+        return "https://live"
+      },
+      async release(id: string) {
+        calls.push(`release:${id}`)
+        if (releaseFails) throw new Error("release down")
+      },
     },
   }
+}
+
+function parseWarn(spy: ReturnType<typeof vi.spyOn>): Record<string, unknown>[] {
+  return spy.mock.calls.map((call) => JSON.parse(String(call[0])))
 }
 const fakeBrowser = (url: string) => ({ url, contexts: () => [], isConnected: () => true, close: async () => undefined }) as never
 
@@ -209,5 +224,53 @@ describe("FakeComputer.detach", () => {
     const computer = new FakeComputer("/tmp/x")
     await computer.detach()
     expect(computer.calls).toEqual(["detach"])
+  })
+})
+
+describe("cloudSessionPort soft failure logs", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("logs retrieve failures and still creates a new session", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const store = memoryStore()
+    const f = fakeApi()
+    f.failRetrieve()
+    await store.set("bb:session", "old")
+    await store.set("bb:context", "ctx1")
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u), wait: async () => undefined })
+    await port.open()
+    const lines = parseWarn(warn)
+    expect(lines.some((l) => l.where === "computer.retrieve" && l.message === "retrieve failed")).toBe(true)
+    expect(lines.every((l) => !JSON.stringify(l).includes("wss://"))).toBe(true)
+    expect(await store.get("bb:session")).toBe("s1")
+  })
+
+  it("logs liveView failures without connect urls in the payload", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const store = memoryStore()
+    const f = fakeApi()
+    f.failLiveView()
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
+    const opened = await port.open()
+    const lines = parseWarn(warn)
+    expect(lines.some((l) => l.where === "computer.liveView" && l.message === "liveView failed")).toBe(true)
+    expect(lines.every((l) => !JSON.stringify(l).includes("wss://"))).toBe(true)
+    expect(opened.liveView).toBe("")
+  })
+
+  it("logs release failures from release()", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const store = memoryStore()
+    const f = fakeApi()
+    f.failRelease()
+    const port = cloudSessionPort({ store, api: f.api, connect: async (u) => fakeBrowser(u) })
+    const opened = await port.open()
+    f.failRelease()
+    await opened.release()
+    const lines = parseWarn(warn)
+    expect(lines.filter((l) => l.where === "computer.release" && l.message === "release failed").length).toBeGreaterThanOrEqual(1)
+    expect(lines.every((l) => !JSON.stringify(l).includes("wss://"))).toBe(true)
   })
 })

@@ -2,6 +2,7 @@ import { chromium, type Browser } from "playwright-core"
 import { browserbaseApi, sessionBody, type BrowserbaseApi } from "../computer/browserbase.js"
 import { openChrome, type SessionPort } from "../computer/playwright-computer.js"
 import type { Computer } from "../computer/computer.js"
+import { logCloud } from "../log/cloud-log.js"
 import type { CloudStore } from "./store.js"
 
 const SESSION_KEY = "bb:session"
@@ -32,10 +33,16 @@ export function cloudSessionPort(deps: PortDeps): SessionPort {
   const connect = deps.connect ?? ((url: string) => chromium.connectOverCDP(url))
 
   const wait = deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
-  const retrieve = (id: string) => deps.api.retrieve(id).catch(() => null)
+  const retrieve = (id: string) =>
+    deps.api.retrieve(id).catch((err) => {
+      logCloud({ level: "warn", where: "computer.retrieve", message: "retrieve failed", err, fields: { id } })
+      return null
+    })
 
   async function releaseAndForget(id: string) {
-    await deps.api.release(id).catch(() => undefined)
+    await deps.api.release(id).catch((err) => {
+      logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id } })
+    })
     // A newer session may have replaced this one; only forget our own.
     if ((await deps.store.get(SESSION_KEY)) !== id) return
     await deps.store.set(SESSION_KEY, "")
@@ -59,13 +66,19 @@ export function cloudSessionPort(deps: PortDeps): SessionPort {
           const browser = await connect(s.connectUrl)
           let liveView = (await deps.store.get(LIVE_KEY)) || ""
           if (!liveView) {
-            liveView = await deps.api.liveView(storedId).catch(() => "")
+            liveView = await deps.api.liveView(storedId).catch((err) => {
+              logCloud({ level: "warn", where: "computer.liveView", message: "liveView failed", err, fields: { id: storedId } })
+              return ""
+            })
             await deps.store.set(LIVE_KEY, liveView)
           }
           return { browser, liveView, release: () => releaseAndForget(storedId) }
         }
         // Not reusable. Unless it has clearly ended, release it so it is not orphaned.
-        if (!s || !ENDED.has(s.status)) await deps.api.release(storedId).catch(() => undefined)
+        if (!s || !ENDED.has(s.status))
+          await deps.api.release(storedId).catch((err) => {
+            logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id: storedId } })
+          })
       }
       let contextId = (await deps.store.get(CONTEXT_KEY)) || ""
       if (!contextId) {
@@ -81,7 +94,10 @@ export function cloudSessionPort(deps: PortDeps): SessionPort {
         await releaseAndForget(created.id)
         throw error
       }
-      const liveView = await deps.api.liveView(created.id).catch(() => "")
+      const liveView = await deps.api.liveView(created.id).catch((err) => {
+        logCloud({ level: "warn", where: "computer.liveView", message: "liveView failed", err, fields: { id: created.id } })
+        return ""
+      })
       await deps.store.set(LIVE_KEY, liveView)
       return { browser, liveView, release: () => releaseAndForget(created.id) }
     },

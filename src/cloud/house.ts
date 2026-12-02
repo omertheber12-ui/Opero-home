@@ -11,6 +11,7 @@ import type { Computer } from "../computer/computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
 import { GRACE_MS, graceOpen } from "../domain/grace.js"
+import { logCloud } from "../log/cloud-log.js"
 import { createHouseEmit } from "../house/emit.js"
 import { applyInbound, type HouseSettings, type InboundCtx } from "../house/inbound.js"
 import { createConversationStore, type ConversationSnapshot } from "../store/conversation-store.js"
@@ -145,7 +146,13 @@ async function withTimeout(work: Promise<unknown>, ms: number): Promise<void> {
     timer = setTimeout(resolve, ms)
   })
   try {
-    await Promise.race([work.catch(() => undefined), timeout])
+    await Promise.race([
+      work.catch((err) => {
+        logCloud({ level: "warn", where: "house.detach", message: "detach failed", err })
+        return undefined
+      }),
+      timeout,
+    ])
   } finally {
     clearTimeout(timer)
   }
@@ -398,6 +405,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
             try {
               await live.wake()
             } catch (error) {
+              logCloud({ level: "error", where: "house.wake", message: "wake failed", err: error })
               reply({ type: "message", role: "agent", text: errorText(error, "The computer did not wake.") })
               continue
             }
@@ -405,6 +413,14 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
           applied.add(index)
           await applyInbound(ctx, event)
         } catch (error) {
+          const type = (event as { type?: unknown }).type
+          logCloud({
+            level: "error",
+            where: "house.inbound",
+            message: "apply failed",
+            err: error,
+            fields: typeof type === "string" ? { type } : undefined,
+          })
           reply({ type: "message", role: "agent", text: errorText(error, "That message was not handled.") })
         }
       }
@@ -414,7 +430,10 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     if (job.graceAfter) held.armGrace(state.lastActivityMs + GRACE_MS + 1000)
     await houseEmit.flush()
 
-    const shot = await live.screenshot().catch(() => Buffer.alloc(0))
+    const shot = await live.screenshot().catch((err) => {
+      logCloud({ level: "warn", where: "house.screenshot", message: "screenshot failed", err })
+      return Buffer.alloc(0)
+    })
 
     state.loop = loop.snapshot()
     state.status = status.get()
@@ -427,7 +446,9 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     // so a page's hello (thread + latest) never shows a line twice or misses one.
     if (!(await env.store.saveState(state, token, outbox))) {
       // Another call owns the house now; what this call drained is still to be done.
-      await requeue().catch(() => undefined)
+      await requeue().catch((err) => {
+        logCloud({ level: "warn", where: "house.requeue", message: "requeue failed", err })
+      })
       return "lost"
     }
     committed = true
@@ -437,24 +458,34 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
       await env.store.saveScreen({ image: shot.toString("base64"), width: size.width, height: size.height })
     }
     // Polls read this small key instead of the whole state. Best effort.
-    await env.store.set(WORK_STATUS_KEY, JSON.stringify(state.status)).catch(() => undefined)
+    await env.store.set(WORK_STATUS_KEY, JSON.stringify(state.status)).catch((err) => {
+      logCloud({ level: "warn", where: "store.set", message: "work status save failed", err })
+    })
     if (flags.queueRound) {
       outgoing.push({ message: { kind: "round", roundId: state.roundId }, delayMs: flags.roundDelayMs })
     }
     if (flags.graceDelayMs !== null) outgoing.push({ message: { kind: "grace" }, delayMs: flags.graceDelayMs })
     outcome = "saved"
   } catch (error) {
-    if (!committed) await requeue().catch(() => undefined)
+    logCloud({ level: "error", where: "house.run", message: "house run failed", err: error })
+    if (!committed)
+      await requeue().catch((err) => {
+        logCloud({ level: "warn", where: "house.requeue", message: "requeue failed", err })
+      })
     throw error
   } finally {
     if (computer) await withTimeout(computer.detach(), DETACH_TIMEOUT_MS)
     await env.store.unlock(token)
     // Requeued lines need something to drain them. Best effort: recoverIfStale also catches them.
-    if (requeued) await env.scheduler.send({ kind: "kick" }, BUSY_KICK_MS).catch(() => undefined)
+    if (requeued)
+      await env.scheduler.send({ kind: "kick" }, BUSY_KICK_MS).catch((err) => {
+        logCloud({ level: "warn", where: "house.scheduler", message: "kick send failed", err })
+      })
     try {
       await vault?.whenIdle()
       if (vaultDir) rmSync(vaultDir, { recursive: true, force: true })
-    } catch {
+    } catch (err) {
+      logCloud({ level: "warn", where: "house.vault", message: "cleanup failed", err })
       // A leftover temp dir is harmless.
     }
   }

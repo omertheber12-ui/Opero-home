@@ -309,6 +309,10 @@ describe("hello", () => {
 })
 
 describe("send when the kick fails", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it("still answers 202: the line waits in the inbox for recovery", async () => {
     const e = env()
     e.store.lock = async () => {
@@ -317,6 +321,17 @@ describe("send when the kick fails", () => {
     const res = await handleSend(e, req("POST", "/api/send", { type: "mission", text: "x" }))
     expect(res.status).toBe(202)
     expect(await e.store.inboxLength()).toBe(1)
+  })
+
+  it("logs the kick failure without changing the response", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const e = env()
+    e.store.lock = async () => {
+      throw new Error("redis down")
+    }
+    await handleSend(e, req("POST", "/api/send", { type: "mission", text: "x" }))
+    const line = JSON.parse(String(spy.mock.calls.find((c) => String(c[0]).includes("http.kick"))?.[0]))
+    expect(line).toMatchObject({ level: "error", where: "http.kick", message: "kick failed", err: "redis down" })
   })
 })
 
@@ -336,6 +351,7 @@ describe("lazyRoute", () => {
   })
 
   it("answers 503 without the reason to every request when the env cannot be built", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     let built = 0
     const route = lazyRoute(() => {
       built += 1
@@ -346,9 +362,14 @@ describe("lazyRoute", () => {
     const text = await res.text()
     expect(JSON.parse(text)).toEqual({ error: "not configured" })
     expect(text).not.toContain("secret-detail")
+    const line = JSON.parse(String(spy.mock.calls.find((c) => String(c[0]).includes("http.env"))?.[0]))
+    expect(line.where).toBe("http.env")
+    expect(line.err).toContain("secret-detail")
+    expect(line.message).toBe("env build failed")
     // A later request tries again.
     await route(req("GET", "/api/events"))
     expect(built).toBe(2)
+    spy.mockRestore()
   })
 
   it("answers 503 to a request with no Authorization header when the env cannot be built", async () => {
