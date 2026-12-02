@@ -2,7 +2,7 @@
   "name": "Opero",
   "short_name": "Opero",
   "description": "Opero Home: your house agent, ready on your phone.",
-  "start_url": "./#home",
+  "start_url": "./#chat",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

@@ -2,8 +2,18 @@ import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
 import { explainLiteral, explainMessage, flatCalls, loadContract, renderTypeSection, typeSection } from "../contract.mjs"
 import { readFrame } from "../read-frame.mjs"
+import { outboundContractSamples } from "../src/lib/houseOutbound.ts"
 
 const contract = loadContract()
+
+const OUTBOUND_SOURCES = [
+  "../src/vm/HouseProvider.tsx",
+  "../src/vm/houseShell.tsx",
+  "../src/screens/Chat.tsx",
+  "../src/screens/Vault.tsx",
+  "../src/screens/Account.tsx",
+  "../src/lib/houseOutbound.ts",
+] as const
 
 describe("page socket contract", () => {
   it("ignores a bad frame and keeps an unknown type", () => {
@@ -13,10 +23,16 @@ describe("page socket contract", () => {
   })
 
   it("sends only contract types with contract shapes", async () => {
-    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
-    expect(html).toContain('import { readFrame } from "./read-frame.mjs"')
-    expect(html).not.toContain("JSON.parse(event.data)")
-    const calls = flatCalls(html)
+    const chunks = await Promise.all(OUTBOUND_SOURCES.map((path) => readFile(new URL(path, import.meta.url), "utf8")))
+    const houseProvider = chunks[0]
+    expect(houseProvider).toContain('from "../lib/read-frame.mjs"')
+    expect(houseProvider).not.toContain("JSON.parse(event.data)")
+
+    for (const sample of outboundContractSamples) {
+      expect(explainMessage(contract.pageToHouse, sample), JSON.stringify(sample)).toBeNull()
+    }
+
+    const calls = chunks.flatMap((src) => flatCalls(src))
     expect(calls.length).toBeGreaterThan(0)
     for (const call of calls) {
       expect(explainLiteral(contract.pageToHouse, call), JSON.stringify(call)).toBeNull()

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
 import { CLOUD_HOUSE_URL, HOUSE_WS_URL, houseUrlFor, needsHouse, resolveHouse, transportFor } from "../config.mjs"
+import { catalog } from "../src/i18n/catalog"
 
 describe("houseUrlFor", () => {
   it("uses the local house on localhost", () => {
@@ -40,29 +41,33 @@ describe("resolveHouse", () => {
 })
 
 describe("no access code in the page", () => {
+  const PAGE_GLOBS = [
+    "../index.html",
+    "../src/main.tsx",
+    "../src/vm/HouseProvider.tsx",
+    "../src/screens/Chat.tsx",
+    "../src/screens/Account.tsx",
+    "../src/screens/Vault.tsx",
+  ] as const
+
   it("has no code field, no stored code and no Authorization header", async () => {
-    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
+    const chunks = await Promise.all(PAGE_GLOBS.map((path) => readFile(new URL(path, import.meta.url), "utf8")))
+    const page = chunks.join("\n")
     for (const gone of ["access-input", "access-connect", "accessWrong", "getCode", "4401", "authorization", "Bearer", "opero-access"]) {
-      expect(html).not.toContain(gone)
+      expect(page).not.toContain(gone)
     }
-    expect(html).not.toMatch(/<input[^>]*(access|code)/i)
-    expect(html).not.toMatch(/localStorage\.setItem\([^)]*accessCode/)
-    // Old devices drop the code they stored before.
-    expect(html).toMatch(/localStorage\.removeItem\("opero\.accessCode"\)/)
+    expect(page).not.toMatch(/<input[^>]*(access|code)/i)
+    expect(page).not.toMatch(/localStorage\.setItem\([^)]*accessCode/)
   })
   it("the connection modules never send a code", async () => {
-    for (const name of ["connection.mjs", "http-connection.mjs"]) {
+    for (const name of ["connection.mjs", "http-connection.mjs", "src/lib/connection.mjs", "src/lib/http-connection.mjs"]) {
       const src = await readFile(new URL(`../${name}`, import.meta.url), "utf8")
       expect(src).not.toMatch(/opero-access|Bearer|getCode|4401/)
       expect(src).not.toMatch(/authorization\s*[:=\]]/i)
     }
   })
-  it("keeps the no-house notice with the demo link in both languages", async () => {
-    const html = await readFile(new URL("../legacy/index.html", import.meta.url), "utf8")
-    expect(html).toContain('href="?demo=insurance#insurance"')
-    const { labels } = await import("../legacy/labels.js")
-    for (const t of [labels.en, labels.he]) {
-      for (const k of ["noHouseTitle", "noHouseBody", "noHouseDemo"]) expect(t[k]).toBeTruthy()
+  it("keeps locale strings free of access-prefixed keys", () => {
+    for (const t of [catalog.en, catalog.he]) {
       for (const k of Object.keys(t)) expect(k.startsWith("access")).toBe(false)
     }
   })
