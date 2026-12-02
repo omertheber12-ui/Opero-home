@@ -118,19 +118,67 @@ export const chatFixtureVariants = {
 
 export type ChatFixtureVariant = keyof typeof chatFixtureVariants
 
+const IDLE_MISSION = {
+  id: "idle",
+  title: "",
+  goal: "",
+  steps: [],
+  currentIndex: 0,
+  status: "done" as const,
+}
+
+const STREAM_JPEG =
+  "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/wAALCABAAEAAQERA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQL/AP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQMBAT8Bf//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQIBAT8Bf//Z"
+
 export const computerFixture: ComputerVM = {
   controller: "opero",
   passwordOnScreen: false,
   streamState: "connecting",
-  mission: homeFixture.mission ?? {
-    id: "idle",
-    title: "",
-    goal: "",
-    steps: [],
-    currentIndex: 0,
-    status: "done",
-  },
+  mission: homeFixture.mission ?? IDLE_MISSION,
 }
+
+export const computerFixtureVariants = {
+  watch: {
+    ...structuredClone(computerFixture),
+    streamState: "live",
+    streamSrc: STREAM_JPEG,
+  } satisfies ComputerVM,
+
+  control: {
+    ...structuredClone(computerFixture),
+    controller: "user",
+    streamState: "live",
+    streamSrc: STREAM_JPEG,
+  } satisfies ComputerVM,
+
+  signin: {
+    ...structuredClone(computerFixture),
+    passwordOnScreen: true,
+    streamState: "live",
+    streamSrc: STREAM_JPEG,
+  } satisfies ComputerVM,
+
+  connecting: {
+    ...structuredClone(computerFixture),
+    streamState: "connecting",
+    streamSrc: undefined,
+  } satisfies ComputerVM,
+
+  lost: {
+    ...structuredClone(computerFixture),
+    streamState: "lost",
+    streamSrc: undefined,
+  } satisfies ComputerVM,
+
+  empty: {
+    controller: "opero",
+    passwordOnScreen: false,
+    streamState: "connecting",
+    mission: structuredClone(IDLE_MISSION),
+  } satisfies ComputerVM,
+} as const
+
+export type ComputerFixtureVariant = keyof typeof computerFixtureVariants
 
 const LONG_TITLE =
   "Cancel the overlapping supplemental health rider on policy #8842 before renewal."

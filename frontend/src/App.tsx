@@ -5,6 +5,7 @@ import HomeDemo from "./dev/HomeDemo"
 import StyleGuide from "./dev/StyleGuide"
 import { I18nProvider } from "./i18n/I18nProvider"
 import ChatDemo from "./dev/ChatDemo"
+import ComputerDemo from "./dev/ComputerDemo"
 import Chat from "./screens/Chat"
 import Home from "./screens/Home"
 import AppShell from "./shell/AppShell"
@@ -80,6 +81,16 @@ export default function App() {
       <I18nProvider>
         <AppShell>
           <HomeDemo />
+        </AppShell>
+      </I18nProvider>
+    )
+  }
+
+  if (hash === "#dev/computer") {
+    return (
+      <I18nProvider>
+        <AppShell>
+          <ComputerDemo />
         </AppShell>
       </I18nProvider>
     )

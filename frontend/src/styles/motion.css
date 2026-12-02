@@ -33,6 +33,17 @@
   to { transform: rotate(180deg); }
 }
 
+@keyframes handover-spin-keyframes {
+  from {
+    transform: rotate(0deg);
+    background: var(--mint);
+  }
+  to {
+    transform: rotate(360deg);
+    background: #fff;
+  }
+}
+
 .pulse-dot {
   animation: pulse-dot-keyframes 2s ease-in-out infinite;
 }
@@ -90,7 +101,8 @@
   .cursor-drift,
   .wave-bar,
   .sheet,
-  .chevron {
+  .chevron,
+  .computer-island--spin .computer-island__orb {
     animation: none !important;
     transition: none !important;
   }

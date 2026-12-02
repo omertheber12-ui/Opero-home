@@ -5,6 +5,7 @@ import Ambient from "./Ambient"
 import { dockActiveFromRoute } from "./dockActive"
 import { dockVisible, navigateDock } from "./dockNavigate"
 import { useHashRoute } from "./router"
+import Computer from "../screens/Computer"
 import { useComputerOverlay } from "./useComputerOverlay"
 import "./shell.css"
 
@@ -33,6 +34,7 @@ export default function AppShell({ children }: AppShellProps) {
           onNavigate={navigateDock}
         />
         <div className="app-shell-fade" aria-hidden />
+        {computerOpen ? <Computer /> : null}
       </div>
     </div>
   )

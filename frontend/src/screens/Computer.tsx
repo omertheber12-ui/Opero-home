@@ -1,0 +1,303 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react"
+import { Icon } from "../components/Icon"
+import { useI18n } from "../i18n/I18nProvider"
+import { useReducedMotion } from "../hooks/useReducedMotion"
+import { setComputerOverlayOpen } from "../shell/computerOverlay"
+import { useComputerVM } from "../vm/useComputerVM.ts"
+import type { RemoteInput } from "../vm/types.ts"
+import ControlIsland from "./ControlIsland"
+import "./Computer.css"
+import { isEmptyMission } from "./computerMachine"
+import PlanSheet from "./PlanSheet"
+import { useComputerMachine } from "./useComputerMachine"
+import { useFocusTrap } from "./useFocusTrap"
+import { useIdleFade } from "./useIdleFade"
+
+type ComputerProps = {
+  onRemoteInput?(event: RemoteInput): void
+  onTakeOver?(): void
+  onGiveBack?(): void
+  onPlanMessage?(input: { text: string; files: File[]; voice?: Blob }): void
+  onGoalEdit?(goal: string): void
+}
+
+export default function Computer({
+  onRemoteInput,
+  onTakeOver,
+  onGiveBack,
+  onPlanMessage,
+  onGoalEdit,
+}: ComputerProps) {
+  const { t } = useI18n()
+  const reducedMotion = useReducedMotion()
+  const vm = useComputerVM()
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const { state, userDriving, send } = useComputerMachine(vm, true)
+  const [spinning, setSpinning] = useState(false)
+
+  const signin = vm.passwordOnScreen
+  const empty = isEmptyMission(vm.mission)
+  const idleFade = useIdleFade({
+    passwordOnScreen: signin,
+    planOpen: state.planOpen,
+    userDriving,
+    controlsAwake: state.controlsAwake,
+  })
+
+  useFocusTrap(dialogRef, true)
+
+  useEffect(() => {
+    if (!state.handoverSpin || reducedMotion) {
+      setSpinning(state.handoverSpin)
+      return
+    }
+    setSpinning(true)
+    const id = window.setTimeout(() => setSpinning(false), 750)
+    return () => window.clearTimeout(id)
+  }, [state.handoverSpin, reducedMotion])
+
+  const finishClose = useCallback(() => {
+    setComputerOverlayOpen(false)
+  }, [])
+
+  const requestClose = useCallback(() => {
+    if (userDriving) {
+      send({ type: "request_close", userDriving: true })
+      return
+    }
+    finishClose()
+  }, [finishClose, send, userDriving])
+
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        if (state.closeConfirm) {
+          send({ type: "dismiss_close_confirm" })
+          return
+        }
+        requestClose()
+      }
+    },
+    [requestClose, send, state.closeConfirm],
+  )
+
+  const onStreamPointer = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (userDriving && vm.streamState === "live" && onRemoteInput) {
+        const rect = event.currentTarget.getBoundingClientRect()
+        const x = ((event.clientX - rect.left) / rect.width) * 1280
+        const y = ((event.clientY - rect.top) / rect.height) * 800
+        onRemoteInput({ kind: "click", x, y })
+        return
+      }
+      if (!userDriving && !signin && !state.planOpen) {
+        send({ type: "tap_screen" })
+      }
+    },
+    [onRemoteInput, send, signin, state.planOpen, userDriving, vm.streamState],
+  )
+
+  const onTakeOverPress = useCallback(() => {
+    if (signin) return
+    send({ type: "take_over" })
+    onTakeOver?.()
+  }, [onTakeOver, send, signin])
+
+  const onGiveBackPress = useCallback(() => {
+    onGiveBack?.()
+    send({ type: "give_back_ui" })
+  }, [onGiveBack, send])
+
+  const streamSrc = typeof vm.streamSrc === "string" ? vm.streamSrc : undefined
+  const showStream = !signin && !empty && vm.streamState === "live" && streamSrc
+  const glassExtra = idleFade ? " lgx" : ""
+
+  const streamStatus =
+    vm.streamState === "connecting"
+      ? t("computer.connecting")
+      : vm.streamState === "lost"
+        ? t("computer.lost")
+        : null
+
+  if (empty) {
+    return (
+      <div
+        id="full"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("a11y.computer")}
+        className="computer computer--empty"
+        data-testid="computer-overlay"
+        ref={dialogRef}
+        onKeyDown={onKeyDown}
+      >
+        <p className="computer-empty__text type-body-lg">{t("computer.nothingRunning")}</p>
+        <button type="button" className="computer-empty__close lg" onClick={finishClose}>
+          {t("a11y.close")}
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      id="full"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("a11y.computer")}
+      className="computer"
+      data-testid="computer-overlay"
+      ref={dialogRef}
+      onKeyDown={onKeyDown}
+    >
+      <div
+        className="computer__stage"
+        data-signin={signin || undefined}
+        data-stream={vm.streamState}
+      >
+        {showStream ? (
+          <button
+            type="button"
+            className="computer__stream-hit"
+            onClick={onStreamPointer}
+            aria-label={t("a11y.computer")}
+          >
+            <img id="screen" className="computer__screen" src={streamSrc} alt="" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="computer__stream-hit computer__stream-hit--placeholder"
+            onClick={onStreamPointer}
+            aria-hidden={signin}
+            tabIndex={signin ? -1 : 0}
+          />
+        )}
+
+        {signin ? (
+          <div className="computer-signin" data-testid="computer-signin">
+            <div className="computer-signin__veil" aria-hidden />
+            <div className="computer-signin__card lgd">
+              <Icon name="lock" size={28} aria-hidden />
+              <p className="type-title-s">{t("computer.signingIn")}</p>
+              <p className="type-body">{t("computer.signingInWhy")}</p>
+            </div>
+          </div>
+        ) : null}
+
+        {streamStatus ? (
+          <p className="computer__status-pill lgd type-label" data-testid="computer-stream-status">
+            {streamStatus}
+          </p>
+        ) : null}
+      </div>
+
+      <div
+        className={`computer__chrome${idleFade ? " computer__chrome--idle" : ""}`}
+        data-awake={state.controlsAwake || undefined}
+      >
+        <button
+          type="button"
+          className={`computer__close lg${glassExtra}`}
+          onClick={requestClose}
+          aria-label={t("a11y.close")}
+        >
+          <Icon name="close" size={20} />
+        </button>
+
+        {!signin && !state.planOpen ? (
+          <button
+            type="button"
+            className={`computer__step-row lg${glassExtra}`}
+            data-testid="computer-step-row"
+            onClick={() => send({ type: "toggle_plan" })}
+          >
+            <span className="type-label">{t("now.step", { n: vm.mission.currentIndex + 1 })}</span>
+            <span className="computer__step-title type-small">
+              <bdi>
+                {vm.mission.steps[vm.mission.currentIndex]?.text ?? vm.mission.title}
+              </bdi>
+            </span>
+            <Icon name="expand" size={18} aria-hidden />
+          </button>
+        ) : null}
+
+        <ControlIsland
+          expanded={state.islandExpanded}
+          userDriving={userDriving}
+          signin={signin}
+          handoverSpin={spinning}
+          mission={vm.mission}
+          onPress={() => send({ type: "tap_island" })}
+        />
+
+        {!signin && !state.planOpen ? (
+          userDriving ? (
+            <button
+              type="button"
+              className={`computer__handover lgn${glassExtra}`}
+              data-testid="computer-give-back"
+              onClick={onGiveBackPress}
+            >
+              <Icon name="hand" size={18} aria-hidden />
+              {t("computer.giveBack")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`computer__handover lgn${idleFade ? " lgnx" : ""}`}
+              data-testid="computer-take-over"
+              onClick={onTakeOverPress}
+              disabled={signin}
+            >
+              <Icon name="hand" size={18} aria-hidden />
+              {t("computer.takeOver")}
+            </button>
+          )
+        ) : null}
+      </div>
+
+      <PlanSheet
+        open={state.planOpen}
+        mission={vm.mission}
+        onClose={() => send({ type: "close_plan" })}
+        onGoalEdit={(goal) => onGoalEdit?.(goal)}
+        onPlanMessage={(input) => onPlanMessage?.(input)}
+      />
+
+      {state.closeConfirm ? (
+        <div className="computer-confirm" role="alertdialog" aria-modal="true">
+          <p className="type-body">{t("computer.closeConfirm")}</p>
+          <div className="computer-confirm__actions">
+            <button
+              type="button"
+              className="lg"
+              onClick={() => {
+                send({ type: "confirm_close" })
+                onGiveBack?.()
+                finishClose()
+              }}
+            >
+              {t("computer.giveBack")}
+            </button>
+            <button
+              type="button"
+              className="lg"
+              onClick={() => send({ type: "dismiss_close_confirm" })}
+            >
+              {t("computer.keepControl")}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
