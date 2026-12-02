@@ -9,6 +9,11 @@
   overflow: hidden;
 }
 
+.computer[hidden] {
+  display: none !important;
+  pointer-events: none;
+}
+
 .computer--empty {
   align-items: center;
   justify-content: center;
