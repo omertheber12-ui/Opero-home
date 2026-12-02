@@ -84,6 +84,8 @@ async function openPage() {
   })
   const base = pageUrl.split("#")[0]
   await page.goto(pageUrl, { waitUntil: "domcontentloaded" })
+  // Phone shell may open on intro or a view without a visible Opero h1; skip intro and
+  // fall back to #home so doctor can find the heading.
   if (!(await page.locator("#view-intro").isHidden())) {
     await page.locator("#intro-skip").click()
     await page.waitForURL(/#/, { timeout: 5000 }).catch(() => undefined)
@@ -106,8 +108,9 @@ function doctorProblems(snap) {
   if (snap.keyOverlayPresent) problems.push("key-overlay element is still in the DOM")
   if (snap.connectGrokVisible) problems.push("Connect Grok card is visible")
   if (snap.badge !== "Ready" && snap.badge !== "מוכן") problems.push(`badge is ${snap.badge || "blank"}`)
-  if (!snap.viewport || snap.viewport.width !== 390 || snap.viewport.height !== 844) {
-    problems.push(`viewport is not phone 390×844 (got ${JSON.stringify(snap.viewport)})`)
+  const { width: phoneW, height: phoneH } = OPERO_PHONE_CONTEXT.viewport
+  if (!snap.viewport || snap.viewport.width !== phoneW || snap.viewport.height !== phoneH) {
+    problems.push(`viewport is not phone ${phoneW}×${phoneH} (got ${JSON.stringify(snap.viewport)})`)
   }
   if (snap.phoneLabel !== OPERO_PHONE_LABEL) {
     problems.push(`phoneLabel is ${snap.phoneLabel || "blank"}`)
