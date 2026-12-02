@@ -41,6 +41,15 @@ export function reducePending(
   switch (event.type) {
     case "sync": {
       const items = event.items
+      if (
+        items.length === state.items.length &&
+        items.every(
+          (item, index) =>
+            item.id === state.items[index]?.id && item.title === state.items[index]?.title,
+        )
+      ) {
+        return state
+      }
       if (items.length === 0) {
         return { phase: "none", items: [] }
       }

@@ -1,4 +1,4 @@
-import type { HomeVM, PendingItem } from "./types.ts"
+import type { ChatVM, ComputerVM, HomeVM, PendingItem } from "./types.ts"
 
 /** PDF §12 mock fixtures (until live wire). */
 export const HOME_FIXTURE_JSON = {
@@ -52,6 +52,30 @@ export const HOME_FIXTURE_JSON = {
 } as const
 
 export const homeFixture: HomeVM = structuredClone(HOME_FIXTURE_JSON.home)
+
+export const chatFixture: ChatVM = {
+  connection: homeFixture.connection,
+  lines: [],
+  thinking: false,
+  credentialActive: false,
+  showStatusStrip: Boolean(homeFixture.mission),
+  mission: homeFixture.mission,
+  pending: homeFixture.pending,
+}
+
+export const computerFixture: ComputerVM = {
+  controller: "opero",
+  passwordOnScreen: false,
+  streamState: "connecting",
+  mission: homeFixture.mission ?? {
+    id: "idle",
+    title: "",
+    goal: "",
+    steps: [],
+    currentIndex: 0,
+    status: "done",
+  },
+}
 
 const LONG_TITLE =
   "Cancel the overlapping supplemental health rider on policy #8842 before renewal."

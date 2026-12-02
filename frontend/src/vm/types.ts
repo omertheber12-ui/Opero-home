@@ -71,6 +71,26 @@ export interface HomeVM {
   next?: ScheduledItem
 }
 
+export type ChatRole = "user" | "agent"
+
+export interface ChatLineVM {
+  id: string
+  role: ChatRole
+  text: string
+  thinking?: boolean
+}
+
+export interface ChatVM {
+  connection: "live" | "offline"
+  lines: ChatLineVM[]
+  thinking: boolean
+  thinkingText?: string
+  credentialActive: boolean
+  mission?: MissionVM
+  showStatusStrip: boolean
+  pending: PendingItem[]
+}
+
 export interface ComputerVM {
   controller: "opero" | "user"
   passwordOnScreen: boolean
