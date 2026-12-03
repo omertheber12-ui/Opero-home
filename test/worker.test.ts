@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { freezePlan } from "../house/plan.js"
 import { runWorker, type BrowserPort } from "../house/worker.js"
+import type { StepRow } from "../shared/types.js"
 
 function port(pageText: string): BrowserPort {
   return {
@@ -45,5 +46,36 @@ describe("runWorker", () => {
     const ran = await runWorker({ plan, browser, log: [], stop: () => stop, allowDanger: false })
     expect(ran.stop).toBe("replaced")
     expect(ran.plan.end).toBe("The fare is listed")
+  })
+
+  it("stops done when the page matches doneWhen and logs extract", async () => {
+    const plan = freezePlan({
+      end: "The fare is listed",
+      steps: [{ id: "s1", text: "Open the fare page", site: "https://example.com", doneWhen: "fare" }],
+    })
+    const log: StepRow[] = []
+    const ran = await runWorker({
+      plan,
+      browser: port("The fare is listed"),
+      log,
+      stop: () => false,
+      allowDanger: false,
+    })
+    expect(ran.stop).toBe("done")
+    expect(log.some((row) => row.tool === "extract")).toBe(true)
+  })
+
+  it("stops contradict when extract text misses doneWhen", async () => {
+    const plan = freezePlan({
+      end: "The fare is listed",
+      steps: [{ id: "s1", text: "Open the fare page", site: "https://example.com", doneWhen: "fare" }],
+    })
+    const browser: BrowserPort = {
+      async goto(url) { return { url, text: "page opened" } },
+      async act() { return { url: "https://example.com/fare", text: "page opened" } },
+      async extract() { return { url: "https://example.com/fare", text: "no match here", quote: "no match here" } },
+    }
+    const ran = await runWorker({ plan, browser, log: [], stop: () => false, allowDanger: false })
+    expect(ran.stop).toBe("contradict")
   })
 })
