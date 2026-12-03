@@ -1,0 +1,38 @@
+:root {
+  --navy: #293754;
+  --navy-hover: #1A2440;
+  --mint: #09C8B8;
+  --mint-light: #5CE1D4;
+  --good-text: #0B6B63;
+  --good-tint: #E6F7F5;
+  --bg: #F5F7FA;
+  --surface: #FFFFFF;
+  --border-strong: #D5DBE4;
+  --text-2: #4A5672;
+  --text-3: #5E6A82;
+  --on-navy-2: #B9C3D6;
+  --stage: #0B111D;
+  --stage-2: #121A2A;
+  --stage-text-2: #AAB4C8;
+  --tint-navy-7: rgba(41, 55, 84, 0.07);
+  --tint-navy-8: rgba(41, 55, 84, 0.08);
+  --gutter: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --z-fade: 5;
+  --z-float: 10;
+  --z-dock: 20;
+  --z-computer: 100;
+  --z-computer-controls: 110;
+  --z-plan: 120;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--navy);
+  background: var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
