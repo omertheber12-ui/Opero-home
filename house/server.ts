@@ -1,6 +1,6 @@
 import { createServer } from "node:http"
 import { readFile } from "node:fs/promises"
-import { join, sep } from "node:path"
+import { extname, join, sep } from "node:path"
 import { WebSocketServer } from "ws"
 import { browserbase, Stagehand } from "@browserbasehq/stagehand"
 import { HOST, PLAN_EFFORT, PORT, PROJECT_DIR, SCREEN_INTERVAL_MS, SIGNING_BODY, TALK_EFFORT } from "./config.js"
@@ -8,6 +8,8 @@ import { directoryFiles } from "./files.js"
 import { complete } from "./model.js"
 import { parsePlan, planPrompt, revisePrompt } from "./planner.js"
 import { portFromSession, type LivePort, type SessionLike } from "./browser.js"
+import { createCachedOpener } from "./browser-session.js"
+import { logCloud } from "./cloud-log.js"
 import { createRuntime } from "./runtime.js"
 import { browserbaseSessionLogs, saveSessionLogs } from "./session-log.js"
 import { replyText, talkPrompt } from "./talk.js"
@@ -19,10 +21,10 @@ let sessionId = ""
 function sessionPort(): LivePort {
   const apiKey = process.env.BROWSERBASE_API_KEY?.trim() ?? ""
   const projectId = process.env.BROWSERBASE_PROJECT_ID?.trim() ?? ""
-  let opening: Promise<SessionLike> | null = null
   let currentUrl = ""
-  const open = async (): Promise<SessionLike> => {
-    opening ??= browserbase.launch({ apiKey, projectId }).then(async (browser) => {
+  const open = createCachedOpener<SessionLike>({
+    launch: async () => {
+      const browser = await browserbase.launch({ apiKey, projectId })
       sessionId = browser.sessionId ?? ""
       const stagehand = await Stagehand.create({ browser })
       const context = stagehand.browser.context
@@ -44,9 +46,8 @@ function sessionPort(): LivePort {
         },
         async shot() { return Buffer.from(await page.screenshot({ type: "jpeg", quality: 60 })) },
       }
-    })
-    return opening
-  }
+    },
+  })
   return portFromSession({
     goto: async (url) => (await open()).goto(url),
     url: () => currentUrl,
@@ -86,7 +87,13 @@ const server = createServer(async (request, response) => {
   }
   try {
     const body = await readFile(path)
-    response.writeHead(200)
+    const types: Record<string, string> = {
+      ".html": "text/html; charset=utf-8",
+      ".js": "text/javascript; charset=utf-8",
+      ".css": "text/css; charset=utf-8",
+    }
+    const type = types[extname(path)]
+    response.writeHead(200, type ? { "Content-Type": type } : undefined)
     response.end(body)
   } catch {
     response.writeHead(404)
@@ -111,9 +118,14 @@ wss.on("connection", (socket) => {
         void runtime.settled().then(() => {
           for (const client of sockets) client.send(JSON.stringify(runtime.state))
           return fileSessionLog()
+        }).catch((err) => {
+          logCloud({ level: "error", where: "house.settled", message: "settled work failed", err })
         })
       }
+    }).catch((err) => {
+      logCloud({ level: "error", where: "house.handle", message: "handle failed", err })
     })
+
   })
   socket.on("close", () => sockets.delete(socket))
 })

@@ -39,4 +39,16 @@ describe("server wire", () => {
     expect(serve).toMatch(/startsWith\(/)
     expect(serve).toMatch(/404/)
   })
+
+  it("sets Content-Type from extension for static files", () => {
+    const src = readFileSync(new URL("../house/server.ts", import.meta.url), "utf8")
+    const pathAt = src.indexOf("url.replace(/^\\/+/, \"\")")
+    expect(pathAt).toBeGreaterThan(-1)
+    const serve = src.slice(pathAt, pathAt + 520)
+    expect(serve).toContain("Content-Type")
+    expect(serve).toContain("text/html")
+    expect(serve).toContain("text/javascript")
+    expect(serve).toContain("text/css")
+    expect(serve).toMatch(/extname/)
+  })
 })
