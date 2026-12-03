@@ -1,32 +1,26 @@
 ---
 name: verify-opero
-description: Drive the Opero page at http://127.0.0.1:8788 the way a person does, and capture evidence. Use when verifying Opero chat, plan, Computer, or a spec claim. Opero is one shared in-memory house plus a page process.
+description: Drive the Opero page at http://127.0.0.1:8787 the way a person does, and capture evidence. Use when verifying Opero Home, Chat, Computer, Vault/Account, or a Stage 5 spec claim. Opero is one shared in-memory house that also serves the page.
 ---
 
 # Verify Opero
 
-Opero is a local web house. A person opens one page with a mission thread, a plan, and a Computer picture. The house on port 8787 is shared (WebSocket + health). The page on port 8788 is the UI. Two drivers on the same house corrupt the same mission.
+Opero on `main-v2` is one local house process. It serves the phone page and the WebSocket on `127.0.0.1:8787`. A person opens Home, Chat, and Computer from the dock. Vault and Account are local not-built screens. Two drivers on the same house corrupt the same mission.
 
 ## Launch
 
-Reuse the house already listening on `127.0.0.1:8787` when `curl -fsS http://127.0.0.1:8787` returns health JSON (`{"service":"opero-home","ok":true}` or equivalent). Do not start a second house. Do not kill a process by name. The page process on 8788 is fine to restart.
+Reuse the house already listening on `127.0.0.1:8787` when `curl -fsS http://127.0.0.1:8787/` returns the Opero HTML (`<title>Opero</title>` / `#app`) and `/page/client.js` is 200. Do not start a second house. Do not kill a process by name.
 
-If nothing is listening, from the repo root start both:
+If nothing is listening, from the repo root (with `.env.local` exported when a live model is needed):
 
 ```bash
+set -a && source .env.local && set +a
 npm run dev
-# or: npm run dev:fake
 ```
 
-In a second terminal:
+Ready means the house serves the page at `http://127.0.0.1:8787/` and a WebSocket on the same origin delivers one `ViewState` so Home paints a greeting. Doctor and drives use **8787** (not 8788). Without `XAI_API_KEY`, talk still replies with the on-it fallback; plan stays null.
 
-```bash
-npm run dev:page
-```
-
-Ready means **both** processes are up: `curl -fsS http://127.0.0.1:8787` returns health JSON, and `curl -fsS http://127.0.0.1:8788` (or opening that URL) returns the Opero page. Doctor and drives use `http://127.0.0.1:8788`. A house that only accepts a socket without a page, or a page without a live house, is not ready. `npm run dev:fake` is the stand-in when a claim can be checked without Grok. Do not switch a live house to fake. If the ready badge is not Ready or מוכן, stop (live mode needs `XAI_API_KEY`).
-
-Teardown of a house this run started is `kill` on that process id only, after evidence is copied. A reused house stays up. A page process started for this run may be stopped or restarted freely.
+Teardown of a house this run started is `kill` on that process id only, after evidence is copied. A reused house stays up.
 
 ## Doctor
 
@@ -36,26 +30,27 @@ Run this before every drive. It is read-only.
 node .cursor/skills/verify-opero/bin/drive.mjs doctor
 ```
 
-It passes only when the page at `http://127.0.0.1:8788` shows the Opero heading, the connection pill is `Live` or `מחובר`, and the key card is hidden (`aria-hidden="true"`). It writes `.cursor/skills/verify-opero/evidence/doctor/`. A failing doctor means do not drive.
+It passes only when the page at `http://127.0.0.1:8787/` paints after `ViewState` (greeting text or home wordmark Opero), the Live pill is visible, and the Home dock control exists. It writes `.cursor/skills/verify-opero/evidence/doctor/`. A failing doctor means do not drive.
 
 ## Drive
 
-The harness is Playwright, already installed in this repo. It uses roles and accessible names. The house language is a setting. English controls are `Send`, `Pause agent`, `Resume agent`, `Vault`, `End`, placeholder `Give a mission…`. Hebrew controls are `שליחה`, `השהיית הסוכן`, `המשך הסוכן`, `כספת`, `סיום`, placeholder `תנו משימה…`. Read the visible name and use that exact string.
+The harness is Playwright. Prefer roles, dock `aria-label`s, and stable ids. Phone viewport is 390×844.
 
 ```bash
-node .cursor/skills/verify-opero/bin/drive.mjs house-shell
-node .cursor/skills/verify-opero/bin/drive.mjs handoff
+node .cursor/skills/verify-opero/bin/drive.mjs doctor
+node .cursor/skills/verify-opero/bin/drive.mjs home-greeting
 node .cursor/skills/verify-opero/bin/drive.mjs snapshot <name>
 node .cursor/skills/verify-opero/bin/drive.mjs send <name> --text "<line>" --wait-ms 20000
+node .cursor/skills/verify-opero/bin/drive.mjs stage5
 ```
 
-`house-shell` opens the page and records the thread, plan, and Computer without sending. `handoff` presses Pause agent, records the hint, presses Resume agent, and records the hint again. `send` types the composer by its placeholder and presses the Send button. `snapshot` records the page and the WebSocket frames the page itself sent.
+`home-greeting` opens `#home` and records greeting + Live. `send` goes to `#chat`, types the composer, presses Send, waits for an agent bubble. `stage5` drives the Stage 5 claim set from `docs/verification-claims.md`. `snapshot` records the page and WebSocket frames.
 
-The composer is the textbox whose placeholder is the mission prompt. The End field is the textbox named End or סיום. The Computer picture is the image named Computer or מחשב, present only after a screen frame. Clicks go to that image, not to coordinates chosen ahead of time.
+Composer placeholder is `Type a mission…` / `Reply to Opero…` / `Change the plan…`. Send is the button named Send (`#composer-send`).
 
 ## Evidence
 
-Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt` (accessibility snapshot), `page.png`, and `state.json` (badge, mission pill, hint, end, steps, thread, whether the picture is visible, and WebSocket frames). A proof is the action plus the resulting state. A screenshot alone is not a pass. Side effects the spec names (thread text, plan end, hint, trace file, picture visibility) are part of the proof. Do not call a test-only setter. Fake mode is a production `MODEL=fake` boundary, not a shortcut for a live claim.
+Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt`, `page.png`, and `state.json` (route, greeting, homeLine, thread, needs visible, computer jpeg, signing cover, outgoing frames). A proof is the action plus the resulting state. A screenshot alone is not a pass.
 
 ## Cleanup
 
@@ -67,4 +62,4 @@ Cleanup deletes `.cursor/skills/verify-opero/tmp/` only. It does not delete `evi
 
 ## Helpers
 
-`node .cursor/skills/verify-opero/bin/drive.mjs <command>` is the only helper. Commands: `doctor`, `house-shell`, `handoff`, `snapshot <name>`, `send <name> --text <line> --wait-ms <ms>`, `cleanup`.
+`node .cursor/skills/verify-opero/bin/drive.mjs <command>` is the only helper. Commands: `doctor`, `home-greeting`, `snapshot <name>`, `send <name> --text <line> --wait-ms <ms>`, `stage5`, `cleanup`.

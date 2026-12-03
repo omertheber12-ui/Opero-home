@@ -1,26 +1,8 @@
 {
-  "pageErrors": [
-    "Cannot access 'LIVE_BADGE' before initialization"
-  ],
-  "hash": "",
   "title": "Opero",
-  "conn": "Offline",
-  "badge": "Not ready",
-  "shellMaxWidth": "430px",
-  "shellWidth": 390,
-  "tabBarHidden": true,
-  "tabBarText": "Home Vault Account",
-  "homeHidden": true,
-  "vaultHidden": true,
-  "accountHidden": true,
-  "introHidden": true,
-  "dockHidden": true,
-  "fullHidden": true,
-  "foundTab": true,
-  "chatTab": true,
-  "agentMonitor": true,
-  "signInCopy": false,
-  "welcomeSignIn": false,
-  "docScrollHeight": 844,
-  "viewportHeight": 844
+  "appHtml": "",
+  "errors": [
+    "Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"\". Strict MIME type checking is enforced for module scripts per HTML spec."
+  ],
+  "clientJsContentType": null
 }

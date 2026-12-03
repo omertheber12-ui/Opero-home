@@ -26,6 +26,60 @@ Use [verification-before-completion](../.cursor/skills/verification-before-compl
 ❌ green unit tests alone → "done"
 ```
 
+## This build — Stage 5 home / chat / computer (main-v2)
+
+Branch `main-v2`. One house process serves the page and the socket on `http://127.0.0.1:8787` (`npm run dev`). There is no separate `dev:page` on 8788 on this branch. Doctor and drives use **8787**. Load `XAI_API_KEY` from `.env.local` when checking reply-before-plan with a live model; without a key the house still replies with the on-it fallback.
+
+Sources: `docs/superpowers/plans/2026-12-03-page-home-chat.md`, `docs/superpowers/plans/2026-12-03-joint-socket-certificate.md`, `docs/superpowers/plans/2026-12-03-home-chat-from-zero.md`.
+
+### Home shows greeting from ViewState
+
+**Behavior.** After the socket delivers one `ViewState`, Home shows `greeting` and home content from that state (not a blank shell waiting forever).
+
+**How to reach it.** Open `http://127.0.0.1:8787/#home` with the house running.
+
+**Proof.** Visible greeting text matching house `GREETING` / `ViewState.greeting`. Evidence under `evidence/stage5-home-greeting/`.
+
+### Chat mission gets a reply before plan work continues
+
+**Behavior.** Sending mission text from Chat appends the person line and an agent reply in the thread before plan / worker UI continues (reply-before-plan).
+
+**How to reach it.** Open `#chat`, type a short mission, press Send.
+
+**Proof.** Thread shows user text then agent text. If a plan card appears, it appears only after that reply is already visible. Evidence under `evidence/stage5-reply-before-plan/`.
+
+### Needs card actions map to answer frames; Not now dismisses on Home
+
+**Behavior.** Needs card Approve / Not now / Review send `answer` frames (`approve` / `not-now` / `review`). On Home, Not now can hide the card locally without waiting for the next house push.
+
+**How to reach it.** With a `ViewState` that includes `needs` (live waiting phase, or a harness-injected state for the page map), open Home and Chat and use the card buttons.
+
+**Proof.** Outgoing socket frames include the matching `answer` actions. After Not now on Home the needs card is gone locally. Evidence under `evidence/stage5-needs-actions/`.
+
+### Computer shows jpeg, driver frames, signing-in cover
+
+**Behavior.** Computer route paints jpeg when `screen.image` is present. Take over / Give back send `driver` frames (`user` / `agent`). When `screen.hidden` is true, jpeg is not painted, signing-in cover shows, and Take over stays disabled.
+
+**How to reach it.** Open `#computer` with a `ViewState` that has `screen.image`, then with `screen.hidden: true`.
+
+**Proof.** Image visible for jpeg state; Take over / Give back produce `driver` frames; signing cover visible and Take over disabled when hidden. Evidence under `evidence/stage5-computer-screen/`.
+
+### Dock Vault and Account are local not-built screens
+
+**Behavior.** Dock Vault and Account change only the local route. The screen text is exactly `This screen is not built yet`. No vault or account socket frames are sent.
+
+**How to reach it.** From Home, press Vault, then Account.
+
+**Proof.** Copy matches exactly. Captured outgoing frames contain no vault/account types. Evidence under `evidence/stage5-vault-account/`.
+
+### Bad or unknown socket frames leave the socket open
+
+**Behavior.** Non-JSON and unknown-type frames are ignored. The socket stays open and later valid traffic still works.
+
+**How to reach it.** With the page connected, deliver a non-JSON frame and a JSON frame whose `type` is not `state` into the page handler; send a bad `ClientFrame` to the house; then send a valid mission from Chat.
+
+**Proof.** WebSocket `readyState` stays open. A later mission still produces a thread reply. Evidence under `evidence/stage5-socket-ignore/`.
+
 ## This build — Remove Connect Grok key overlay
 
 Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with empty `OPERO_DATA_DIR` and unset `XAI_API_KEY` for claim 2. Doctor and drives use 8788.
