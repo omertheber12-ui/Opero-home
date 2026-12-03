@@ -12,4 +12,31 @@ describe("server wire", () => {
     const worker = readFileSync(new URL("../house/worker.ts", import.meta.url), "utf8")
     expect(worker).not.toContain("saveSessionLogs")
   })
+
+  it("pushes ViewState to sockets after work settles", () => {
+    const src = readFileSync(new URL("../house/server.ts", import.meta.url), "utf8")
+    const settleAt = src.indexOf("runtime.settled()")
+    expect(settleAt).toBeGreaterThan(-1)
+    const afterSettle = src.slice(settleAt, settleAt + 280)
+    expect(afterSettle).toContain("JSON.stringify(runtime.state)")
+    expect(afterSettle).toContain("fileSessionLog")
+  })
+
+  it("clears signing-in when a screen image is present", () => {
+    const src = readFileSync(new URL("../house/server.ts", import.meta.url), "utf8")
+    const pollAt = src.indexOf("browser.shot()")
+    expect(pollAt).toBeGreaterThan(-1)
+    const poll = src.slice(pollAt, pollAt + 520)
+    expect(poll).toMatch(/phase\s*===\s*"signing-in"/)
+    expect(poll).toMatch(/phase\s*=\s*"running"/)
+  })
+
+  it("rejects static paths outside cwd", () => {
+    const src = readFileSync(new URL("../house/server.ts", import.meta.url), "utf8")
+    const pathAt = src.indexOf("url.replace(/^\\/+/, \"\")")
+    expect(pathAt).toBeGreaterThan(-1)
+    const serve = src.slice(pathAt, pathAt + 280)
+    expect(serve).toMatch(/startsWith\(/)
+    expect(serve).toMatch(/404/)
+  })
 })

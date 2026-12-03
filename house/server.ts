@@ -1,6 +1,6 @@
 import { createServer } from "node:http"
 import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { join, sep } from "node:path"
 import { WebSocketServer } from "ws"
 import { browserbase, Stagehand } from "@browserbasehq/stagehand"
 import { HOST, PLAN_EFFORT, PORT, PROJECT_DIR, SCREEN_INTERVAL_MS, SIGNING_BODY, TALK_EFFORT } from "./config.js"
@@ -77,7 +77,13 @@ const runtime = createRuntime({
 
 const server = createServer(async (request, response) => {
   const url = request.url === "/" ? "/page/index.html" : request.url ?? "/"
-  const path = join(process.cwd(), url.replace(/^\/+/, ""))
+  const root = process.cwd()
+  const path = join(root, url.replace(/^\/+/, ""))
+  if (path !== root && !path.startsWith(root + sep)) {
+    response.writeHead(404)
+    response.end("Not found")
+    return
+  }
   try {
     const body = await readFile(path)
     response.writeHead(200)
@@ -101,7 +107,12 @@ wss.on("connection", (socket) => {
     }
     void runtime.handle(frame, send).then((state) => {
       send(state)
-      if (frame.type === "mission" || frame.type === "steer") void runtime.settled().then(() => fileSessionLog())
+      if (frame.type === "mission" || frame.type === "steer") {
+        void runtime.settled().then(() => {
+          for (const client of sockets) client.send(JSON.stringify(runtime.state))
+          return fileSessionLog()
+        })
+      }
     })
   })
   socket.on("close", () => sockets.delete(socket))
@@ -116,6 +127,9 @@ setInterval(() => {
     if (!image) {
       runtime.state.phase = "signing-in"
       runtime.state.homeLine = SIGNING_BODY
+    } else if (runtime.state.phase === "signing-in") {
+      runtime.state.phase = "running"
+      if (runtime.state.homeLine === SIGNING_BODY) runtime.state.homeLine = ""
     }
     for (const client of sockets) client.send(JSON.stringify(runtime.state))
   }).catch(() => undefined)
