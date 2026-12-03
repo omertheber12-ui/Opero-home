@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
+import type { ViewState } from "../../shared/types.js"
 import { shouldClearDismissNeeds } from "../view-state.js"
 
-const needsA = {
+const needsA: NonNullable<ViewState["needs"]> = {
   title: "One thing needs you.",
   body: "Cancel the duplicate",
-  actions: ["review", "not-now"] as const,
+  actions: ["review", "not-now"],
 }
 
 describe("shouldClearDismissNeeds", () => {
