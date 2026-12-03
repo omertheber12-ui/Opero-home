@@ -1,0 +1,17 @@
+export const HOST = "127.0.0.1"
+export const PORT = 8787
+export const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions"
+export const MODEL = "grok-4.7"
+export const TALK_EFFORT = "low"
+export const PLAN_EFFORT = "high"
+export const BROWSERBASE_API_ORIGIN = "https://api.browserbase.com"
+export const SCREEN_INTERVAL_MS = 1000
+export const PROJECT_DIR = "data/project"
+export const ON_IT_FALLBACK = "I'm on it."
+export const ASK_FALLBACK = "What should I handle?"
+export const MISMATCH_TEXT = "I stopped because the log did not match the plan."
+export const NEEDS_PERSON_TEXT = "This step spends, sends, deletes, or books. Should I continue?"
+export const GREETING = "Good evening, Omer"
+export const HOME_NEEDS_LINE = "One thing needs you."
+export const SIGNING_TITLE = "Signing in…"
+export const SIGNING_BODY = "I hide the screen while a password is on it."
