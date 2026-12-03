@@ -2,7 +2,7 @@ import type { ClientFrame, ViewState } from "../shared/types.js"
 import { render } from "./render.js"
 import { parseRoute, routeHash, type Route } from "./route.js"
 import { mapClick, mapComposerSubmit } from "./actions.js"
-import { acceptViewState } from "./view-state.js"
+import { acceptViewState, shouldClearDismissNeeds } from "./view-state.js"
 
 let route: Route = parseRoute(location.hash)
 let latest: ViewState | null = null
@@ -42,6 +42,9 @@ socket.addEventListener("message", (event) => {
   }
   const state = acceptViewState(parsed)
   if (!state) return
+  if (shouldClearDismissNeeds(latest?.needs ?? null, state.needs)) {
+    dismissNeedsOnHome = false
+  }
   latest = state
   draw()
 })

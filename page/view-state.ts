@@ -73,6 +73,18 @@ function asScreen(value: unknown): ViewState["screen"] {
   }
 }
 
+/** Reset home needs dismiss when needs clear or meaningfully change. */
+export function shouldClearDismissNeeds(
+  prev: ViewState["needs"],
+  next: ViewState["needs"],
+): boolean {
+  if (!next) return true
+  if (!prev) return true
+  if (prev.title !== next.title || prev.body !== next.body) return true
+  if (JSON.stringify(prev.actions) !== JSON.stringify(next.actions)) return true
+  return false
+}
+
 /** Joint certificate: ignore non-state; coerce missing fields; never close the socket. */
 export function acceptViewState(raw: unknown): ViewState | null {
   if (!raw || typeof raw !== "object") return null

@@ -342,6 +342,13 @@ function asScreen(value) {
     image: typeof o.image === "string" ? o.image : null
   };
 }
+function shouldClearDismissNeeds(prev, next) {
+  if (!next) return true;
+  if (!prev) return true;
+  if (prev.title !== next.title || prev.body !== next.body) return true;
+  if (JSON.stringify(prev.actions) !== JSON.stringify(next.actions)) return true;
+  return false;
+}
 function acceptViewState(raw) {
   if (!raw || typeof raw !== "object") return null;
   const o = raw;
@@ -394,6 +401,9 @@ socket.addEventListener("message", (event) => {
   }
   const state = acceptViewState(parsed);
   if (!state) return;
+  if (shouldClearDismissNeeds(latest?.needs ?? null, state.needs)) {
+    dismissNeedsOnHome = false;
+  }
   latest = state;
   draw();
 });
