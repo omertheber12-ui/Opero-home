@@ -22,4 +22,31 @@ describe("render", () => {
     expect(computerHtml).toContain(COPY.takeOver)
     expect(computerHtml).not.toContain('id="dock-home"')
   })
+
+  it("hides home needs card after not now but keeps orb pending on chat", () => {
+    const homeHtml = render(working, "home", { dismissNeedsOnHome: true })
+    expect(homeHtml).not.toContain('id="needs-card"')
+    expect(homeHtml).toContain('id="opero-dot"')
+    const chatHtml = render(working, "chat", { dismissNeedsOnHome: true })
+    expect(chatHtml).toContain('id="opero-dot"')
+    expect(chatHtml).toContain('id="needs-card"')
+  })
+
+  it("home shows a needs card only when the house has one", () => {
+    const html = render(
+      {
+        ...idle,
+        homeLine: "One thing needs you.",
+        needs: {
+          title: "Cancel the duplicate health policy",
+          body: "You're covered twice for private health.",
+          actions: ["review", "not-now"],
+        },
+      },
+      "home",
+    )
+    expect(html).toContain("One thing needs you.")
+    expect(html).toContain("Review with Opero")
+    expect(html).toContain("Not now")
+  })
 })
