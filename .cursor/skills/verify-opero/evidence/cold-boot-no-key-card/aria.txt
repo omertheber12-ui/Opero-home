@@ -1,0 +1,34 @@
+- banner:
+  - link "Back to Home":
+    - /url: "#home"
+  - strong: House agent
+  - text: Working in the background
+  - button "Watch the agent’s computer"
+- tablist "Agent views":
+  - tab "What Opero found" [selected]
+  - tab "Chat"
+- heading "Mission" [level=2]
+- text: Ready
+- tabpanel "What Opero found":
+  - region "House agent":
+    - text: Waiting
+    - region "The short version":
+      - heading "The short version" [level=2]
+      - text: End
+      - textbox "End":
+        - /placeholder: Send a mission and Opero writes where it ends
+      - text: Steps done — Now Waiting
+    - region "Needs your OK":
+      - heading "Needs your OK" [level=2]
+      - paragraph: Nothing needs your OK right now. When Opero needs a decision, it waits here.
+    - region "Plan":
+      - heading "Plan" [level=2]
+      - paragraph: Steps appear after you send a mission
+    - region "What Opero did":
+      - heading "What Opero did" [level=2]
+      - list:
+        - listitem: Actions appear here while Opero works.
+- text: Mission
+- textbox "Mission":
+  - /placeholder: Give a mission…
+- button "Send"

@@ -1,0 +1,32 @@
+- banner:
+  - link "Back to Home":
+    - /url: "#home"
+  - strong: House agent
+  - text: Working in the background
+  - button "Watch the agent’s computer"
+- tablist "Agent views":
+  - tab "What Opero found"
+  - tab "Chat" [selected]
+- heading "Mission" [level=2]
+- text: Ready
+- tabpanel "Chat":
+  - button "Agent’s computer LIVE I need a detail that is not in the vault. Watch":
+    - strong: Agent’s computer LIVE
+    - text: I need a detail that is not in the vault. Watch
+  - button "Watch full screen"
+  - text: open example.com and tell me the page title I'm on it. Opening https://example.com I could not open https://example.com (browser stayed on about:blank after several failed visits), so the page title is not in PAGE_DATA. Should I retry opening that address? That mission was stopped after a long quiet stretch. open example.com and tell me the page title I'm on it. Opening https://example.com This domain is for use in documentation examples without needing permission. This is not a service; avoid relying on it for testing and monitoring purposes. תפתח בבקשה את הר הביטוחים ותראה לי מה המצב שלי שם To open Har Habituach and show your insurance status, I need to sign in to your account. I will only read your status and will not pay, sign, or change anything without your OK. I need a detail that is not in the vault. תפתח בבקשה את הר הביטוחים ותראה לי מה הולך שם To open Har Habituach and show your insurance status, I need to sign in to your account. I will only read what is on the page and will not pay, sign, or change anything without your OK. I need a detail that is not in the vault.
+- text: Mission
+- textbox "Mission":
+  - /placeholder: Give a mission…
+- button "Send"
+- dialog "Agent’s computer":
+  - button "Close"
+  - text: Agent’s computer LIVE
+  - button "Pause"
+  - img "Computer"
+  - paragraph: I need a detail that is not in the vault.
+  - paragraph: Pinch to zoom. Turn your phone sideways for a bigger view.
+  - paragraph: Opero is driving
+  - heading "Steps" [level=2]
+  - list
+  - paragraph: The agent never pays, signs or cancels anything without your OK.

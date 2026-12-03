@@ -1,0 +1,12 @@
+{
+  "targetUrl": "https://opero-home-git-phone-ui-design-omertheber12-5991.vercel.app",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "action": "insurance then #agent-monitor; Close by role",
+  "fullOpen": true,
+  "closeByRole": 1,
+  "pauseByRole": 1,
+  "dialogAriaHasClose": true
+}

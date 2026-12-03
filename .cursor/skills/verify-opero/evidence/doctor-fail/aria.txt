@@ -1,0 +1,46 @@
+- banner:
+  - heading "Opero" [level=1]:
+    - link "Opero":
+      - /url: "#intro"
+  - paragraph:
+    - link "Home":
+      - /url: "#home"
+    - strong: House
+  - status: Offline
+  - link "Vault":
+    - /url: "#vault"
+  - button "Switch language": עברית
+  - link "Account":
+    - /url: "#account"
+- banner:
+  - link "Back to Home":
+    - /url: "#home"
+  - strong: House agent
+  - text: Waiting for a mission
+  - button "Watch the agent’s computer"
+- tablist "Agent views":
+  - tab "What Opero found" [selected]
+  - tab "Chat"
+- heading "Mission" [level=2]
+- text: Not ready
+- tabpanel "What Opero found":
+  - region "House agent":
+    - text: —
+    - region "The short version":
+      - heading "The short version" [level=2]
+      - text: End
+      - textbox "End":
+        - /placeholder: Send a mission and Opero writes where it ends
+      - text: Steps done — Now Nothing yet
+    - region "Needs your OK":
+      - heading "Needs your OK" [level=2]
+    - region "Plan":
+      - heading "Plan" [level=2]
+      - paragraph: Steps appear after you send a mission
+    - region "What Opero did":
+      - heading "What Opero did" [level=2]
+      - list
+- text: Mission
+- textbox "Mission":
+  - /placeholder: Give a mission…
+- button "Send"

@@ -1,0 +1,76 @@
+<h2>Which shell feels like one agent?</h2>
+<p class="subtitle">Home becomes the control center. Chat is where you talk. No agent-picker landing screen.</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-status-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="background:#1a1f1c;color:#e8efe8;padding:12px;border-radius:8px;font:12px/1.35 system-ui;max-width:220px;margin:0 auto">
+        <div style="opacity:.7;margin-bottom:8px">Opero</div>
+        <div style="font-size:15px;font-weight:600;margin-bottom:10px">Needs your OK · 1</div>
+        <div style="background:#243028;border-radius:6px;padding:8px;margin-bottom:6px">
+          <div style="font-weight:600">Insurance check</div>
+          <div style="opacity:.75;font-size:11px">Waiting for SMS code</div>
+        </div>
+        <div style="background:#243028;border-radius:6px;padding:8px;margin-bottom:10px">
+          <div style="font-weight:600">Today</div>
+          <div style="opacity:.75;font-size:11px">House finished a mission ▾</div>
+        </div>
+        <div style="display:flex;gap:4px;justify-content:space-around;border-top:1px solid #33403a;padding-top:8px;font-size:10px;opacity:.85">
+          <span style="color:#8fd4a8">Home</span><span>Chat</span><span>Vault</span><span>Account</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A · Status first</h3>
+      <p>Open on a quiet control center: only what needs you, plus a short “today” strip. Chat is its own tab.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b-chat-first" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="background:#1a1f1c;color:#e8efe8;padding:12px;border-radius:8px;font:12px/1.35 system-ui;max-width:220px;margin:0 auto">
+        <div style="opacity:.7;margin-bottom:8px">Opero</div>
+        <div style="background:#243028;border-radius:8px;padding:10px;min-height:110px;margin-bottom:8px">
+          <div style="opacity:.8;margin-bottom:8px">Good afternoon. What should I handle?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            <span style="background:#33403a;border-radius:999px;padding:4px 8px;font-size:10px">Check my insurance</span>
+            <span style="background:#33403a;border-radius:999px;padding:4px 8px;font-size:10px">Pay this bill</span>
+          </div>
+        </div>
+        <div style="background:#2a3530;border-radius:6px;padding:6px;margin-bottom:10px;font-size:10px;opacity:.8">Type a mission…</div>
+        <div style="display:flex;gap:4px;justify-content:space-around;border-top:1px solid #33403a;padding-top:8px;font-size:10px;opacity:.85">
+          <span>Home</span><span style="color:#8fd4a8">Chat</span><span>Vault</span><span>Account</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B · Chat first</h3>
+      <p>Open straight into conversation with ready prompts. Home is still the control center, but Chat is the default tab.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c-split-desk" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div style="background:#1a1f1c;color:#e8efe8;padding:10px;border-radius:8px;font:11px/1.3 system-ui;max-width:240px;margin:0 auto">
+        <div style="opacity:.7;margin-bottom:6px">Opero · desk</div>
+        <div style="display:flex;gap:6px;min-height:120px">
+          <div style="flex:1;background:#243028;border-radius:6px;padding:6px">
+            <div style="font-weight:600;margin-bottom:6px">Control</div>
+            <div style="opacity:.75;font-size:10px;margin-bottom:4px">Needs OK · 1</div>
+            <div style="opacity:.75;font-size:10px">Today ▾</div>
+          </div>
+          <div style="flex:1.2;background:#243028;border-radius:6px;padding:6px">
+            <div style="font-weight:600;margin-bottom:6px">Chat</div>
+            <div style="opacity:.8;font-size:10px;margin-bottom:6px">What should I handle?</div>
+            <div style="background:#33403a;border-radius:999px;padding:3px 6px;display:inline-block;font-size:9px">Check my insurance</div>
+          </div>
+        </div>
+        <div style="margin-top:8px;text-align:center;font-size:9px;opacity:.7">On phone: tabs. On wide: side by side.</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C · Split desk</h3>
+      <p>Phone keeps tabs. Wider screens put control center and chat side by side — one desk, one agent.</p>
+    </div>
+  </div>
+</div>

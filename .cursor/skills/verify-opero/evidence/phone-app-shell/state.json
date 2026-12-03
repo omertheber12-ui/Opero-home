@@ -1,0 +1,264 @@
+{
+  "title": "Opero",
+  "conn": "Live",
+  "badge": "Ready",
+  "hash": "#account",
+  "keyOverlayPresent": false,
+  "connectGrokVisible": false,
+  "shellMaxWidth": "430px",
+  "shellWidth": 390,
+  "tabBarHidden": false,
+  "tabBarText": "Home Vault Account",
+  "tabBarRect": {
+    "top": 786.5,
+    "bottom": 844,
+    "height": 57.5
+  },
+  "homeHidden": true,
+  "vaultHidden": true,
+  "accountHidden": false,
+  "introHidden": true,
+  "dockHidden": true,
+  "agentNavVisible": false,
+  "fullOpen": false,
+  "foundTab": true,
+  "chatTab": true,
+  "foundChatLabels": {
+    "found": [
+      "What Opero found"
+    ],
+    "chat": [
+      "Chat"
+    ]
+  },
+  "agentMonitor": true,
+  "backVisible": false,
+  "docScrollHeight": 844,
+  "viewportHeight": 844,
+  "pageScrollable": false,
+  "threadScroll": {
+    "scrollHeight": 0,
+    "clientHeight": 0,
+    "overflowY": "auto"
+  },
+  "homeScroll": {
+    "scrollHeight": 0,
+    "clientHeight": 0,
+    "overflowY": "auto"
+  },
+  "vaultScroll": {
+    "scrollHeight": 0,
+    "clientHeight": 0,
+    "overflowY": "auto"
+  },
+  "tabPaddingBottom": "0px",
+  "composerPaddingBottom": "16px",
+  "cssSafeAreaMentions": 12,
+  "idleText": "The house computer stays ready",
+  "fullControls": [
+    "Pause",
+    "Resume"
+  ],
+  "closeVisible": false,
+  "pauseVisible": true,
+  "views": {
+    "home": {
+      "title": "Opero",
+      "conn": "Live",
+      "badge": "Ready",
+      "hash": "#home",
+      "keyOverlayPresent": false,
+      "connectGrokVisible": false,
+      "shellMaxWidth": "430px",
+      "shellWidth": 390,
+      "tabBarHidden": false,
+      "tabBarText": "Home Vault Account",
+      "tabBarRect": {
+        "top": 786.5,
+        "bottom": 844,
+        "height": 57.5
+      },
+      "homeHidden": false,
+      "vaultHidden": true,
+      "accountHidden": true,
+      "introHidden": true,
+      "dockHidden": true,
+      "agentNavVisible": false,
+      "fullOpen": false,
+      "foundTab": true,
+      "chatTab": true,
+      "foundChatLabels": {
+        "found": [
+          "What Opero found"
+        ],
+        "chat": [
+          "Chat"
+        ]
+      },
+      "agentMonitor": true,
+      "backVisible": false,
+      "docScrollHeight": 844,
+      "viewportHeight": 844,
+      "pageScrollable": false,
+      "threadScroll": {
+        "scrollHeight": 0,
+        "clientHeight": 0,
+        "overflowY": "auto"
+      },
+      "homeScroll": {
+        "scrollHeight": 776,
+        "clientHeight": 776,
+        "overflowY": "auto"
+      },
+      "vaultScroll": {
+        "scrollHeight": 0,
+        "clientHeight": 0,
+        "overflowY": "auto"
+      },
+      "tabPaddingBottom": "0px",
+      "composerPaddingBottom": "16px",
+      "cssSafeAreaMentions": 12,
+      "idleText": "The house computer stays ready",
+      "fullControls": [
+        "Pause",
+        "Resume"
+      ],
+      "closeVisible": false,
+      "pauseVisible": true
+    },
+    "vault": {
+      "title": "Opero",
+      "conn": "Live",
+      "badge": "Ready",
+      "hash": "#vault",
+      "keyOverlayPresent": false,
+      "connectGrokVisible": false,
+      "shellMaxWidth": "430px",
+      "shellWidth": 390,
+      "tabBarHidden": false,
+      "tabBarText": "Home Vault Account",
+      "tabBarRect": {
+        "top": 786.5,
+        "bottom": 844,
+        "height": 57.5
+      },
+      "homeHidden": true,
+      "vaultHidden": false,
+      "accountHidden": true,
+      "introHidden": true,
+      "dockHidden": true,
+      "agentNavVisible": false,
+      "fullOpen": false,
+      "foundTab": true,
+      "chatTab": true,
+      "foundChatLabels": {
+        "found": [
+          "What Opero found"
+        ],
+        "chat": [
+          "Chat"
+        ]
+      },
+      "agentMonitor": true,
+      "backVisible": false,
+      "docScrollHeight": 844,
+      "viewportHeight": 844,
+      "pageScrollable": false,
+      "threadScroll": {
+        "scrollHeight": 0,
+        "clientHeight": 0,
+        "overflowY": "auto"
+      },
+      "homeScroll": {
+        "scrollHeight": 0,
+        "clientHeight": 0,
+        "overflowY": "auto"
+      },
+      "vaultScroll": {
+        "scrollHeight": 775,
+        "clientHeight": 775,
+        "overflowY": "auto"
+      },
+      "tabPaddingBottom": "0px",
+      "composerPaddingBottom": "16px",
+      "cssSafeAreaMentions": 12,
+      "idleText": "The house computer stays ready",
+      "fullControls": [
+        "Pause",
+        "Resume"
+      ],
+      "closeVisible": false,
+      "pauseVisible": true
+    },
+    "account": {
+      "title": "Opero",
+      "conn": "Live",
+      "badge": "Ready",
+      "hash": "#account",
+      "keyOverlayPresent": false,
+      "connectGrokVisible": false,
+      "shellMaxWidth": "430px",
+      "shellWidth": 390,
+      "tabBarHidden": false,
+      "tabBarText": "Home Vault Account",
+      "tabBarRect": {
+        "top": 786.5,
+        "bottom": 844,
+        "height": 57.5
+      },
+      "homeHidden": true,
+      "vaultHidden": true,
+      "accountHidden": false,
+      "introHidden": true,
+      "dockHidden": true,
+      "agentNavVisible": false,
+      "fullOpen": false,
+      "foundTab": true,
+      "chatTab": true,
+      "foundChatLabels": {
+        "found": [
+          "What Opero found"
+        ],
+        "chat": [
+          "Chat"
+        ]
+      },
+      "agentMonitor": true,
+      "backVisible": false,
+      "docScrollHeight": 844,
+      "viewportHeight": 844,
+      "pageScrollable": false,
+      "threadScroll": {
+        "scrollHeight": 0,
+        "clientHeight": 0,
+        "overflowY": "auto"
+      },
+      "homeScroll": {
+        "scrollHeight": 0,
+        "clientHeight": 0,
+        "overflowY": "auto"
+      },
+      "vaultScroll": {
+        "scrollHeight": 0,
+        "clientHeight": 0,
+        "overflowY": "auto"
+      },
+      "tabPaddingBottom": "0px",
+      "composerPaddingBottom": "16px",
+      "cssSafeAreaMentions": 12,
+      "idleText": "The house computer stays ready",
+      "fullControls": [
+        "Pause",
+        "Resume"
+      ],
+      "closeVisible": false,
+      "pauseVisible": true
+    }
+  },
+  "action": "visited #home #vault #account",
+  "targetUrl": "https://opero-home-git-phone-ui-design-omertheber12-5991.vercel.app",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  }
+}

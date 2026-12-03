@@ -1,0 +1,71 @@
+{
+  "url": "http://127.0.0.1:8788/",
+  "hash": "",
+  "title": "Opero Home",
+  "introHidden": true,
+  "appHidden": false,
+  "homeHidden": true,
+  "headings": [
+    {
+      "id": "",
+      "text": "OperoPERO",
+      "hidden": false,
+      "display": "block",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "offsetParent": false
+    },
+    {
+      "id": "greeting",
+      "text": "Good afternoon.",
+      "hidden": false,
+      "display": "block",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "offsetParent": false
+    },
+    {
+      "id": "vault-title",
+      "text": "Vault",
+      "hidden": false,
+      "display": "block",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "offsetParent": false
+    },
+    {
+      "id": "",
+      "text": "Account",
+      "hidden": false,
+      "display": "block",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "offsetParent": false
+    },
+    {
+      "id": "ins-title",
+      "text": "Insurance",
+      "hidden": false,
+      "display": "none",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "offsetParent": false
+    },
+    {
+      "id": "agent-title",
+      "text": "House agent",
+      "hidden": false,
+      "display": "none",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "offsetParent": false
+    }
+  ],
+  "wordmark": {
+    "text": "OperoPERO",
+    "display": "block",
+    "visibility": "visible",
+    "offsetParent": false
+  },
+  "bodyText": "House agent\nAborted\nWhat Opero found\nChat\nMission\nReady\nAborted\nTHE SHORT VERSION\nEnd\nSteps done\n1 / 1\nNow\nNothing yet\nNeeds your OK\n\nNothing needs your OK right now. When Opero needs a decision, it waits here.\n\nPlan\nCheck my insurance. Sign in to Har HaBituach (https://harb.cma.gov.il), the government registry of insurance policies, and list every active policy I hold: what it covers, the company, what I pay and how often, and when it renews. Ask me for my ID number and the SMS code when the si"
+}

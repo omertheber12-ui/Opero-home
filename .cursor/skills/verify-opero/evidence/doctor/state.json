@@ -1,0 +1,31 @@
+{
+  "title": "Opero",
+  "conn": "Live",
+  "badge": "Ready",
+  "mission": "Aborted",
+  "hint": "Opero is driving",
+  "end": "plan ready",
+  "steps": "Check my insurance. Sign in to Har HaBituach (https://harb.cma.gov.il), the government registry of insurance policies, and list every active policy I hold: what it covers, the company, what I pay and how often, and when it renews. Ask me for my ID number and the SMS code when the site needs them. Do not change, cancel or buy anything.the site named in the mission · plan readyDone",
+  "idle": "The house computer stays ready",
+  "idleHidden": false,
+  "screenHidden": true,
+  "screenAlt": "Computer",
+  "keyOverlayPresent": false,
+  "keyHidden": "absent",
+  "connectGrokVisible": false,
+  "thread": "Check my insurance. Sign in to Har HaBituach (https://harb.cma.gov.il), the government registry of insurance policies, and list every active policy I hold: what it covers, the company, what I pay and how often, and when it renews. Ask me for my ID number and the SMS code when the site needs them. Do not change, cancel or buy anything.I'm on it.I cannot verify the end on this page. Tell me how to continue, or paste the facts.That mission was stopped after a long quiet stretch.",
+  "thinking": null,
+  "placeholder": "Give a mission…",
+  "send": "Send",
+  "take": "Pause",
+  "hand": "Resume",
+  "fullOpen": false,
+  "sent": [],
+  "receivedTypes": [
+    "settings",
+    "ready",
+    "vault",
+    "thread",
+    "plan"
+  ]
+}

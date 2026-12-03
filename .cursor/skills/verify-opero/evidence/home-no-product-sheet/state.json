@@ -1,0 +1,52 @@
+{
+  "claim": "Product switcher sheet impossible — no sheet with Opero Business / Opero Health / Switch product",
+  "before": {
+    "topbarControls": [
+      {
+        "id": "brand-link",
+        "text": "OperoPERO",
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Home",
+        "aria": null
+      },
+      {
+        "id": "vault-open",
+        "text": "Vault",
+        "aria": "Vault"
+      },
+      {
+        "id": "lang-toggle",
+        "text": "עברית",
+        "aria": "Switch language"
+      },
+      {
+        "id": "account-open",
+        "text": "O",
+        "aria": "Account"
+      }
+    ],
+    "productSheet": false,
+    "productScrim": false,
+    "dialogs": [
+      {
+        "id": "full",
+        "hidden": true,
+        "text": "\n      \n        \n          \n        \n        \n          Agent’s computer\n          LIVE\n        \n        \n          \n            Pause\n            Resume\n          \n        \n      \n      \n        \n   "
+      },
+      {
+        "id": "",
+        "hidden": false,
+        "text": "\n        \n        No house yet\n        This Opero isn't connected to a house yet. You can still try the demo.\n        Try the demo\n      "
+      }
+    ]
+  },
+  "afterClick": {
+    "productSheetPresent": false,
+    "bodyHasSwitcherCopy": false
+  },
+  "productBtnCount": 0,
+  "pass": true
+}

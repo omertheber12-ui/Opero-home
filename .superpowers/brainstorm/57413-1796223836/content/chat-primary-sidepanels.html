@@ -1,0 +1,120 @@
+<h2>Chat primary + swappable left panel</h2>
+<p class="subtitle">Chat stays the main surface. The left rail is optional — open a panel, switch what it shows, or collapse it.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Wide desk — panel open</div>
+  <div class="mockup-body">
+    <div style="background:#141916;color:#e8efe8;border-radius:10px;padding:14px;font:13px/1.35 system-ui">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font-weight:600">Opero</div>
+        <div style="display:flex;gap:6px;font-size:11px">
+          <span style="background:#2a4034;color:#9fe0b4;border-radius:999px;padding:4px 10px">Needs OK · 1</span>
+          <span style="opacity:.65">Live</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;min-height:280px">
+        <!-- Left panel -->
+        <div style="width:38%;background:#1c2420;border:1px solid #2d3a33;border-radius:10px;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;gap:4px;padding:8px;border-bottom:1px solid #2d3a33;font-size:11px">
+            <span style="background:#31453a;border-radius:6px;padding:4px 8px;color:#9fe0b4">Control</span>
+            <span style="opacity:.55;padding:4px 8px">Computer</span>
+            <span style="opacity:.55;padding:4px 8px">Today</span>
+            <span style="margin-left:auto;opacity:.7;padding:2px 6px" title="Minimize">▾</span>
+          </div>
+          <div style="padding:12px;flex:1">
+            <div style="font-size:12px;opacity:.7;margin-bottom:8px">Waiting for you</div>
+            <div style="background:#243028;border-radius:8px;padding:10px;margin-bottom:8px">
+              <div style="font-weight:600">Insurance check</div>
+              <div style="font-size:11px;opacity:.75;margin-top:4px">SMS code needed</div>
+              <div style="margin-top:8px;display:inline-block;background:#3a4f44;border-radius:6px;padding:5px 8px;font-size:11px">Open in chat</div>
+            </div>
+            <div style="font-size:12px;opacity:.7;margin:12px 0 6px">Gathered</div>
+            <div style="background:#243028;border-radius:8px;padding:10px;font-size:12px">
+              Policies found · details collapsed
+              <div style="opacity:.65;font-size:11px;margin-top:4px">Expand ▾</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat -->
+        <div style="flex:1;background:#1c2420;border:1px solid #2d3a33;border-radius:10px;display:flex;flex-direction:column">
+          <div style="padding:10px 12px;border-bottom:1px solid #2d3a33;font-size:12px;opacity:.75">Talking to Opero</div>
+          <div style="padding:14px;flex:1">
+            <div style="opacity:.85;margin-bottom:12px">Good afternoon. What should I handle?</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">
+              <span style="background:#31453a;border-radius:999px;padding:6px 10px;font-size:11px">Check my insurance</span>
+              <span style="background:#31453a;border-radius:999px;padding:6px 10px;font-size:11px">Review what needs OK</span>
+              <span style="background:#31453a;border-radius:999px;padding:6px 10px;font-size:11px">Show what you did today</span>
+            </div>
+            <div style="opacity:.55;font-size:12px">Ready prompts live here — not as big page buttons.</div>
+          </div>
+          <div style="padding:10px;border-top:1px solid #2d3a33">
+            <div style="background:#243028;border-radius:8px;padding:10px;font-size:12px;opacity:.7">Type a mission…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="split" style="margin-top:18px">
+  <div class="mockup">
+    <div class="mockup-header">Panel minimized — chat full width</div>
+    <div class="mockup-body">
+      <div style="background:#141916;color:#e8efe8;border-radius:10px;padding:12px;font:12px/1.35 system-ui">
+        <div style="display:flex;gap:8px;min-height:160px">
+          <div style="width:36px;background:#1c2420;border:1px solid #2d3a33;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0;font-size:10px">
+            <span title="Control">◎</span>
+            <span title="Computer" style="opacity:.55">▣</span>
+            <span title="Today" style="opacity:.55">≡</span>
+            <span style="margin-top:auto;opacity:.7">▸</span>
+          </div>
+          <div style="flex:1;background:#1c2420;border:1px solid #2d3a33;border-radius:8px;padding:12px">
+            <div style="opacity:.8;margin-bottom:8px">Chat stays. Side panels tuck into a thin rail.</div>
+            <div style="display:inline-block;background:#31453a;border-radius:999px;padding:5px 9px;font-size:11px">Check my insurance</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">Same idea on phone</div>
+    <div class="mockup-body">
+      <div style="background:#141916;color:#e8efe8;border-radius:10px;padding:12px;font:11px/1.35 system-ui;max-width:200px;margin:0 auto">
+        <div style="opacity:.75;margin-bottom:8px">Chat (default)</div>
+        <div style="background:#1c2420;border-radius:8px;padding:10px;min-height:90px;margin-bottom:8px">
+          Ready prompts…
+        </div>
+        <div style="display:flex;justify-content:space-around;border-top:1px solid #2d3a33;padding-top:8px;font-size:10px">
+          <span>Control</span>
+          <span style="color:#9fe0b4">Chat</span>
+          <span>Vault</span>
+          <span>Account</span>
+        </div>
+        <div style="margin-top:8px;opacity:.65;font-size:10px">Control / Computer / Today are tabs or a sheet — not a permanent left column.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:20px">
+  <p class="subtitle">Does this match what you meant?</p>
+  <div class="options">
+    <div class="option" data-choice="yes-this" onclick="toggleSelect(this)">
+      <div class="letter">Y</div>
+      <div class="content">
+        <h3>Yes — chat primary</h3>
+        <p>Left panel is optional, swappable (Control / Computer / Today), and can collapse to a rail.</p>
+      </div>
+    </div>
+    <div class="option" data-choice="tweak" onclick="toggleSelect(this)">
+      <div class="letter">T</div>
+      <div class="content">
+        <h3>Close — needs a tweak</h3>
+        <p>Tell me in chat what to change (which panels, default open/closed, phone behavior).</p>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,42 @@
+{
+  "claim": "On Home, topbar shows full Opero wordmark (icon + PERO)",
+  "hash": "#home",
+  "homeHidden": false,
+  "topbarShell": "home",
+  "topbarVisible": true,
+  "wordmarkVisible": true,
+  "wordmarkText": "OperoPERO",
+  "titleText": "Opero",
+  "peroText": "PERO",
+  "peroVisible": true,
+  "peroDisplay": "block",
+  "brandVisible": true,
+  "brandHasSvg": true,
+  "homeProductOpenPresent": false,
+  "homeProductOpenVisible": false,
+  "accountOpenPresent": true,
+  "accountOpenVisible": false,
+  "accountOpenDisplay": "none",
+  "productSheetPresent": false,
+  "switcherPresent": false,
+  "hasSwitchProduct": false,
+  "hasOperoBusiness": false,
+  "hasOperoHealth": false,
+  "tabBarHidden": false,
+  "tabBarVisible": true,
+  "tabAccountHref": [
+    {
+      "href": "#home",
+      "text": "Home"
+    },
+    {
+      "href": "#vault",
+      "text": "Vault"
+    },
+    {
+      "href": "#account",
+      "text": "Account"
+    }
+  ],
+  "pass": true
+}

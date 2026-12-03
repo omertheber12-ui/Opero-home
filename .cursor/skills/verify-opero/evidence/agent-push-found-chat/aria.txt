@@ -1,0 +1,45 @@
+- banner:
+  - link "Back to Home":
+    - /url: "#home"
+  - strong: Insurance agent
+  - text: Done
+  - button "Watch the agent’s computer"
+- tablist "Agent views":
+  - tab "What Opero found" [selected]
+  - tab "Chat"
+- heading "Mission" [level=2]
+- text: Ready
+- tabpanel "What Opero found":
+  - region "Insurance":
+    - text: Not checked yet
+    - button "Check my insurance"
+    - region "The short version":
+      - heading "The short version" [level=2]
+      - paragraph: "Opero hasn’t checked your insurance yet. Press Check my insurance: it signs in to Har HaBituach, the government registry of your policies, and asks you for the SMS code."
+      - text: You pay now — After changes —
+    - region "Needs your OK":
+      - heading "Needs your OK" [level=2]
+      - paragraph: Nothing needs your OK. After a check, changes that could save you money wait here.
+    - region "Your policies":
+      - heading "Your policies" [level=2]
+      - table:
+        - rowgroup:
+          - row "Policy You pay Status":
+            - columnheader "Policy"
+            - columnheader "You pay"
+            - columnheader "Status"
+        - rowgroup:
+          - row "Your policies appear here after the first check.":
+            - cell "Your policies appear here after the first check."
+    - region "What Opero did":
+      - heading "What Opero did" [level=2]
+      - list:
+        - listitem: Actions appear here while Opero works.
+    - region "Upcoming":
+      - heading "Upcoming" [level=2]
+      - list:
+        - listitem: No upcoming checks yet.
+- text: Mission
+- textbox "Mission":
+  - /placeholder: Ask about your insurance…
+- button "Send"

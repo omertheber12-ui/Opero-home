@@ -1,0 +1,35 @@
+- banner:
+  - heading "Opero" [level=1]:
+    - link "Opero":
+      - /url: "#intro"
+  - status: Live
+  - link "Vault":
+    - /url: "#vault"
+  - link "Account":
+    - /url: "#account"
+- main:
+  - heading "Account" [level=1]
+  - text: Your name
+  - textbox "Your name"
+  - button "Edit"
+  - region "Preferences":
+    - heading "Preferences" [level=2]
+    - text: Language
+    - combobox "Language":
+      - option "English" [selected]
+      - option "עברית"
+    - text: How much Opero explains
+    - combobox "How much Opero explains":
+      - option "Short"
+      - option "Balanced" [selected]
+  - region "Security":
+    - heading "Security" [level=2]
+    - link "Vault":
+      - /url: "#vault"
+- navigation "Main navigation":
+  - link "Home":
+    - /url: "#home"
+  - link "Vault":
+    - /url: "#vault"
+  - link "Account":
+    - /url: "#account"

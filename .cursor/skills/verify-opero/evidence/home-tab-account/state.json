@@ -1,0 +1,9 @@
+{
+  "claim": "Account still reachable from bottom tab bar",
+  "hash": "#account",
+  "accountHidden": false,
+  "accountVisible": true,
+  "accountHeading": "Account",
+  "tabCurrent": "page",
+  "pass": true
+}

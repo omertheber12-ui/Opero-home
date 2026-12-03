@@ -1,0 +1,45 @@
+- banner:
+  - link "Back to Home":
+    - /url: "#home"
+  - strong: House agent
+  - text: Paused
+  - button "Watch the agent’s computer"
+- tablist "Agent views":
+  - tab "What Opero found" [selected]
+  - tab "Chat"
+- heading "Mission" [level=2]
+- text: Ready
+- tabpanel "What Opero found":
+  - region "House agent":
+    - text: Waiting
+    - region "The short version":
+      - heading "The short version" [level=2]
+      - text: End
+      - textbox "End":
+        - /placeholder: Send a mission and Opero writes where it ends
+      - text: Steps done — Now Waiting
+    - region "Needs your OK":
+      - heading "Needs your OK" [level=2]
+      - paragraph: Nothing needs your OK right now. When Opero needs a decision, it waits here.
+    - region "Plan":
+      - heading "Plan" [level=2]
+      - paragraph: Steps appear after you send a mission
+    - region "What Opero did":
+      - heading "What Opero did" [level=2]
+      - list:
+        - listitem: Actions appear here while Opero works.
+- text: Mission
+- textbox "Mission":
+  - /placeholder: Give a mission…
+- button "Send"
+- dialog "Agent’s computer":
+  - button "Close"
+  - text: Agent’s computer PAUSED
+  - button "Resume"
+  - img "Computer"
+  - paragraph: Paused by you
+  - paragraph: Pinch to zoom. Turn your phone sideways for a bigger view.
+  - paragraph: The agent is paused. Click and type on the picture to help, then press Resume agent.
+  - heading "Steps" [level=2]
+  - list
+  - paragraph: The agent never pays, signs or cancels anything without your OK.

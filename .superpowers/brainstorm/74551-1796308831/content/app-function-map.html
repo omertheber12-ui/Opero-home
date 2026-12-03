@@ -1,0 +1,121 @@
+<h2>Opero today → what each part does</h2>
+<p class="subtitle">House logic still works. The page shell is half-old. Click a screen if you want to start reconnecting there first.</p>
+
+<div class="section">
+  <p class="label">Big picture</p>
+  <div class="mockup">
+    <div class="mockup-header">Person ↔ Page ↔ House</div>
+    <div class="mockup-body" style="font-family:ui-monospace,monospace;font-size:13px;line-height:1.6;white-space:pre-wrap">
+You type / tap
+    ↓
+Page (8788)  — screens + dock
+    ↓  JSON messages (mission, vault_*, driver, …)
+House (8787) — planner, actor, vault, browser
+    ↓  events (thread, plan, question, screen, …)
+Page updates
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <p class="label">Screens — pick where to reconnect first</p>
+  <div class="options" data-multiselect>
+    <div class="option" data-choice="chat" onclick="toggleSelect(this)">
+      <div class="letter">1</div>
+      <div class="content">
+        <h3>Chat</h3>
+        <p><strong>Job:</strong> talk to Opero; start work</p>
+        <p>Sends: <code>mission</code></p>
+        <p>Shows: thread, thinking, questions, sign-in card</p>
+        <p><em>Gap:</em> still tied to old agent push (#house / #insurance), not #chat + ready prompts</p>
+      </div>
+    </div>
+    <div class="option" data-choice="control" onclick="toggleSelect(this)">
+      <div class="letter">2</div>
+      <div class="content">
+        <h3>Control (Home)</h3>
+        <p><strong>Job:</strong> what needs you; what Opero did</p>
+        <p>Reads: <code>question</code>, <code>status</code>, <code>plan</code>, <code>work_status</code></p>
+        <p><em>Gap:</em> home is still Insurance/House cards, not sparse “Needs OK” + Today</p>
+      </div>
+    </div>
+    <div class="option" data-choice="computer" onclick="toggleSelect(this)">
+      <div class="letter">3</div>
+      <div class="content">
+        <h3>Computer</h3>
+        <p><strong>Job:</strong> watch / drive the browser</p>
+        <p>Sends: <code>driver</code>, <code>click</code>, <code>scroll</code>, <code>type</code>, <code>press</code></p>
+        <p>Shows: <code>screen</code> JPEG (hide when signing in)</p>
+        <p><em>Gap:</em> behavior exists; shell wiring unclear from Control/Chat</p>
+      </div>
+    </div>
+    <div class="option" data-choice="vault" onclick="toggleSelect(this)">
+      <div class="letter">4</div>
+      <div class="content">
+        <h3>Vault</h3>
+        <p><strong>Job:</strong> saved logins</p>
+        <p>Sends: <code>vault_list</code>, <code>vault_upsert</code>, <code>vault_delete</code>, <code>vault_reveal</code></p>
+        <p>Also: sign-in card → <code>credential_save</code> / <code>credential_skip</code></p>
+        <p><em>Gap:</em> works; not redesigned; must stay reachable from dock</p>
+      </div>
+    </div>
+    <div class="option" data-choice="account" onclick="toggleSelect(this)">
+      <div class="letter">5</div>
+      <div class="content">
+        <h3>Account + Settings</h3>
+        <p><strong>Job:</strong> name, language, explanation level</p>
+        <p>Sends: <code>language</code>, <code>level</code></p>
+        <p><em>Gap:</em> Settings dock slot is stub; Account still holds language/level</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <p class="label">House functions (always the same, UI must call them)</p>
+  <div class="cards">
+    <div class="card">
+      <div class="card-body">
+        <h3>Mission door</h3>
+        <p>One door: <code>mission</code>. Planner clarifies, plans, steers, or aborts+starts new work.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>Plan + act</h3>
+        <p>Planner writes end + steps. Actor does one browser action per turn. Policy/evidence gates.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>Ask the person</h3>
+        <p><code>question</code> + waiting. Answers go back through <code>mission</code> (or credential card).</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h3>Take control</h3>
+        <p>Driver <code>user</code> freezes agent. Pointer messages only then. Hand back → <code>agent</code>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <p class="label">Already agreed shell (not built yet)</p>
+  <div class="mockup">
+    <div class="mockup-header">Dock: Home · Vault · Opero · Account · Settings</div>
+    <div class="mockup-body">
+      <div class="mock-nav" style="display:flex;justify-content:space-around;align-items:center;padding:12px 8px;border-radius:16px;background:#EEF1F5">
+        <span>Home</span>
+        <span>Vault</span>
+        <span style="width:44px;height:44px;border-radius:14px;background:#293754;color:#09C8B8;display:flex;align-items:center;justify-content:center;font-weight:700">O</span>
+        <span>Account</span>
+        <span>Settings</span>
+      </div>
+      <p style="margin-top:12px;font-size:14px;color:#5E6A82">Opero mark → Chat. Home → Control. Ready prompts start insurance / jump to Needs / Today.</p>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle">Click one or more screens above, then reply here with what you want to reconnect first.</p>

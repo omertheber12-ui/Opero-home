@@ -1,0 +1,23 @@
+{
+  "targetUrl": "https://opero-home-git-phone-ui-design-omertheber12-5991.vercel.app",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "before": {
+    "hash": "#intro",
+    "skipHref": "#home",
+    "enterHref": "#home",
+    "introHidden": false
+  },
+  "after": {
+    "hash": "#home",
+    "homeHidden": false,
+    "tabBarText": "Home Vault Account",
+    "tabBarHidden": false,
+    "hasWelcomeAuth": false,
+    "hasTel": false,
+    "hasSms": false
+  },
+  "action": "fresh #intro then Skip/Enter"
+}

@@ -1,0 +1,37 @@
+---
+description: Talk simple, build simple, and show ideas with a small visual
+alwaysApply: true
+---
+
+# Simple as possible
+
+Talk, build, and explain in the simplest way. Plain words plus a small picture beat long structure.
+
+## Talk
+
+- Use plain words and short sentences.
+- No chat headings, topic labels, or outline sections when speaking to the user.
+- Do not pad answers. Say what matters and stop.
+- Keep required structure for plans, PR bodies, and other repo rules that need it. The no-headings part is for chat with the user.
+
+## Build
+
+- Prefer the smallest working design and code.
+- Do not add layers, helpers, abstractions, or patterns the user did not ask for.
+- Reuse what already exists before inventing something new.
+
+## Show
+
+When explaining an idea, a flow, or how code fits together, pair the short words with one small visual (usually a mermaid flowchart). The words say it. The diagram shows it.
+
+- Use a diagram when parts connect, things happen in order, or a change needs a picture.
+- Keep diagrams small. Few nodes. Everyday words on labels.
+- Leave out file paths, signatures, and flag lists in the picture.
+- One diagram is enough unless a second flow truly cannot fit.
+- Do not decorate. The visual exists to make the idea clear.
+
+```mermaid
+flowchart LR
+  words[Plain words] --> you[You]
+  picture[Small diagram] --> you
+```

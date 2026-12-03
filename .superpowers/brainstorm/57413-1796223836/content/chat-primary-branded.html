@@ -1,0 +1,398 @@
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&family=Inter:wght@400;600;700&display=swap");
+  .brand-desk {
+    --navy: #293754;
+    --navy-hover: #1A2440;
+    --mint: #09C8B8;
+    --mint-light: #5CE1D4;
+    --mint-tint: #EAF9F7;
+    --bg: #F5F7FA;
+    --surface: #FFFFFF;
+    --surface-2: #EEF1F5;
+    --border: #E3E7EE;
+    --border-strong: #D5DBE4;
+    --text-2: #4A5672;
+    --text-3: #5E6A82;
+    --stage: #0B111D;
+    font-family: Inter, system-ui, sans-serif;
+    color: var(--navy);
+    background: var(--bg);
+    border-radius: 20px;
+    padding: 16px;
+  }
+  .brand-desk * { box-sizing: border-box; }
+  .bd-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .bd-mark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: "Inter Tight", Inter, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-size: 18px;
+  }
+  .bd-o {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--navy);
+    display: grid;
+    place-items: center;
+  }
+  .bd-face {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #000;
+    position: relative;
+  }
+  .bd-face::before,
+  .bd-face::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--mint);
+  }
+  .bd-face::before { left: 2px; }
+  .bd-face::after { right: 2px; }
+  .bd-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--mint-tint);
+    color: #0B6B63;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .bd-chip .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mint);
+  }
+  .bd-live {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mint);
+  }
+  .bd-row { display: flex; gap: 12px; min-height: 300px; }
+  .bd-panel,
+  .bd-chat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .bd-panel { width: 38%; }
+  .bd-chat { flex: 1; }
+  .bd-seg {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .bd-seg button {
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    padding: 8px 12px;
+    font: 600 12px Inter, system-ui, sans-serif;
+    color: var(--text-3);
+    cursor: default;
+  }
+  .bd-seg button.on {
+    background: var(--surface-2);
+    color: var(--navy);
+  }
+  .bd-seg .collapse {
+    margin-inline-start: auto;
+    color: var(--text-3);
+    font-size: 14px;
+    padding: 4px 8px;
+  }
+  .bd-body { padding: 16px; flex: 1; }
+  .bd-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin: 0 0 8px;
+  }
+  .bd-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .bd-card.hero {
+    background: var(--navy);
+    color: #fff;
+    border: 0;
+    border-radius: 24px;
+  }
+  .bd-card.hero .meta { color: #C9D2E3; font-size: 12px; margin-top: 4px; }
+  .bd-card h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .bd-card p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.4;
+  }
+  .bd-card.hero p { color: #C9D2E3; }
+  .bd-linkish {
+    display: inline-block;
+    margin-top: 10px;
+    background: #fff;
+    color: var(--navy);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .bd-quiet {
+    background: var(--surface-2);
+    border: 0;
+  }
+  .bd-chat-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-3);
+    font-weight: 600;
+  }
+  .bd-greeting {
+    font-family: "Inter Tight", Inter, sans-serif;
+    font-weight: 800;
+    font-size: 28px;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 8px;
+  }
+  .bd-sub {
+    margin: 0 0 16px;
+    color: var(--text-2);
+    font-size: 15px;
+  }
+  .bd-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .bd-prompt {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .bd-composer {
+    margin: 0 12px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 14px 18px;
+    color: var(--text-3);
+    font-size: 16px;
+  }
+  .mini-row {
+    display: flex;
+    gap: 10px;
+    min-height: 150px;
+  }
+  .rail {
+    width: 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  .rail .active {
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+    background: var(--mint-tint);
+    color: var(--navy);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+  }
+  .phone {
+    max-width: 210px;
+    margin: 0 auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 14px 12px 10px;
+  }
+  .phone-tab {
+    display: flex;
+    justify-content: space-around;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-3);
+  }
+  .phone-tab .on { color: var(--navy); font-weight: 700; }
+</style>
+
+<h2>Same decision, Opero brand colors</h2>
+<p class="subtitle">Chat primary + optional left panels. Restyled to the brand book: navy does the work, mint is the spark, quiet light surfaces.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Wide desk — Control panel open</div>
+  <div class="mockup-body">
+    <div class="brand-desk">
+      <div class="bd-top">
+        <div class="bd-mark">
+          <div class="bd-o"><div class="bd-face"></div></div>
+          PERO
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="bd-chip"><span class="dot"></span>Needs your OK · 1</span>
+          <span class="bd-live">Live</span>
+        </div>
+      </div>
+
+      <div class="bd-row">
+        <div class="bd-panel">
+          <div class="bd-seg">
+            <button class="on" type="button">Control</button>
+            <button type="button">Computer</button>
+            <button type="button">Today</button>
+            <span class="collapse">▾</span>
+          </div>
+          <div class="bd-body">
+            <p class="bd-label">Waiting for you</p>
+            <div class="bd-card hero">
+              <h4>Insurance check</h4>
+              <p class="meta">I need the SMS code to finish signing in.</p>
+              <span class="bd-linkish">Open in chat</span>
+            </div>
+
+            <p class="bd-label" style="margin-top:14px">Gathered</p>
+            <div class="bd-card quiet">
+              <h4>Policies found</h4>
+              <p>Details stay collapsed until you ask.</p>
+              <p style="margin-top:8px;font-size:12px;color:var(--text-3)">Expand ▾</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bd-chat">
+          <div class="bd-chat-head">Talking to Opero</div>
+          <div class="bd-body">
+            <h3 class="bd-greeting">Good afternoon.</h3>
+            <p class="bd-sub">What should I handle?</p>
+            <div class="bd-prompts">
+              <span class="bd-prompt">Check my insurance</span>
+              <span class="bd-prompt">Review what needs OK</span>
+              <span class="bd-prompt">Show what you did today</span>
+            </div>
+            <p style="margin:0;font-size:13px;color:var(--text-3)">Ready prompts live in chat — not as big page buttons.</p>
+          </div>
+          <div class="bd-composer">Type a mission…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="split" style="margin-top:18px">
+  <div class="mockup">
+    <div class="mockup-header">Panel minimized</div>
+    <div class="mockup-body">
+      <div class="brand-desk">
+        <div class="mini-row">
+          <div class="rail">
+            <div class="active">◎</div>
+            <span>▣</span>
+            <span>≡</span>
+            <span style="margin-top:auto">▸</span>
+          </div>
+          <div class="bd-chat" style="flex:1">
+            <div class="bd-body">
+              <p class="bd-sub" style="margin-bottom:12px">Chat stays. Side panels tuck into a thin rail.</p>
+              <span class="bd-prompt">Check my insurance</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mockup">
+    <div class="mockup-header">Phone</div>
+    <div class="mockup-body">
+      <div class="phone brand-desk" style="padding:14px 12px 10px">
+        <div class="bd-mark" style="margin-bottom:12px;font-size:15px">
+          <div class="bd-o" style="width:24px;height:24px"><div class="bd-face" style="width:12px;height:12px"></div></div>
+          PERO
+        </div>
+        <div class="bd-chat" style="min-height:110px">
+          <div class="bd-body" style="padding:12px">
+            <p style="margin:0 0 8px;font-weight:700">Chat</p>
+            <span class="bd-prompt" style="font-size:11px;padding:8px 10px">Check my insurance</span>
+          </div>
+        </div>
+        <div class="phone-tab">
+          <span>Control</span>
+          <span class="on">Chat</span>
+          <span>Vault</span>
+          <span>Account</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:20px">
+  <p class="subtitle">Brand tokens used: navy #293754, mint #09C8B8, bg #F5F7FA, white surfaces, Inter Tight / Inter. One navy hero card. Mint only for LIVE / status.</p>
+  <div class="options">
+    <div class="option" data-choice="brand-ok" onclick="toggleSelect(this)">
+      <div class="letter">Y</div>
+      <div class="content">
+        <h3>Looks on-brand</h3>
+        <p>Keep this shell and move on to the next design detail.</p>
+      </div>
+    </div>
+    <div class="option" data-choice="brand-tweak" onclick="toggleSelect(this)">
+      <div class="letter">T</div>
+      <div class="content">
+        <h3>Needs a color or layout tweak</h3>
+        <p>Tell me in chat what still feels off.</p>
+      </div>
+    </div>
+  </div>
+</div>

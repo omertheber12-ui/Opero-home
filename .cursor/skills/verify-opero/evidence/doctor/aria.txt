@@ -1,0 +1,33 @@
+- banner:
+  - heading "Opero" [level=1]:
+    - link "Opero":
+      - /url: "#intro"
+  - status: Live
+- main:
+  - heading "Good afternoon." [level=1]
+  - paragraph: You only see what changed and what needs your OK.
+  - region "Your agents":
+    - heading "Your agents" [level=2]
+    - link "Insurance Not checked yet":
+      - /url: "#insurance"
+      - strong: Insurance
+      - text: Not checked yet
+    - link "House agent Done · give it a new mission":
+      - /url: "#house"
+      - strong: House agent
+      - text: Done · give it a new mission
+  - region "Coming soon":
+    - heading "Coming soon" [level=2]
+    - strong: Bills
+    - text: Pays bills and fines
+    - strong: Groceries
+    - text: Orders your basket
+    - strong: Food planning
+    - text: Plans the week
+- navigation "Main navigation":
+  - link "Home":
+    - /url: "#home"
+  - link "Vault":
+    - /url: "#vault"
+  - link "Account":
+    - /url: "#account"
