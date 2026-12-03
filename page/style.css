@@ -176,3 +176,93 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
   font-size: 13px; line-height: 1.4; color: var(--text-2);
 }
 .status-strip span { float: inline-end; font-weight: 600; color: var(--navy); }
+
+.computer-overlay {
+  position: fixed; inset: 0; z-index: var(--z-computer);
+  background: var(--stage); display: flex; flex-direction: column;
+}
+.computer-stream, .computer-fallback, .signing-cover {
+  position: absolute; inset: 0;
+}
+.computer-fallback {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--stage-text-2); font-size: 15px;
+}
+.signing-cover {
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(11, 17, 29, 0.88); backdrop-filter: blur(12px);
+}
+.signing-card {
+  max-width: 320px; margin: 0 24px; padding: 32px 28px; border-radius: 28px; text-align: center;
+}
+.signing-card .lock { margin: 0 auto 16px; color: var(--navy); }
+.signing-card h1 { margin: 0 0 10px; font-size: 22px; font-weight: 700; color: var(--navy); }
+.signing-card p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.computer-close {
+  position: fixed; top: calc(var(--safe-top) + 12px); inset-inline-end: 16px;
+  z-index: var(--z-computer-controls); width: 44px; height: 44px; border: 0; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; color: var(--navy);
+}
+.control-island {
+  position: fixed; top: calc(var(--safe-top) + 12px); inset-inline-start: 16px;
+  z-index: var(--z-computer-controls); max-width: calc(100% - 88px);
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 18px;
+  font-size: 13px;
+}
+.control-island strong { display: block; font-size: 14px; }
+.control-island p { margin: 2px 0 0; font-size: 12px; color: var(--text-2); word-break: break-all; }
+.drive-dot {
+  flex-shrink: 0; width: 10px; height: 10px; margin-top: 4px; border-radius: 999px; background: var(--mint);
+}
+.drive-dot.user { background: #f5a623; }
+.computer-bottom {
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 16px);
+  z-index: var(--z-computer-controls); display: flex; flex-direction: column; gap: 10px;
+}
+.computer-bottom .step-row {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; border: 0; border-radius: 18px; font-size: 15px; font-weight: 600; text-align: start;
+  color: var(--navy);
+}
+.computer-bottom .step-row span:last-child { font-weight: 700; color: var(--text-3); }
+.computer-bottom .take-over, .computer-bottom .give-back {
+  width: 100%; height: 52px; border: 0; border-radius: 999px; font-size: 16px; font-weight: 600;
+}
+.computer-bottom .take-over {
+  background: var(--navy); color: #fff;
+  box-shadow: 0 8px 24px rgba(41, 55, 84, 0.35);
+}
+.computer-bottom .take-over[disabled], .computer-bottom .take-over:disabled {
+  opacity: 0.45; cursor: not-allowed;
+}
+.computer-bottom .give-back {
+  background: rgba(255, 255, 255, 0.14); color: #fff; backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.plan-sheet {
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 16px);
+  z-index: var(--z-plan); max-height: min(70dvh, 520px); overflow-y: auto;
+  padding: 20px 18px 16px; border-radius: 24px 24px 20px 20px;
+}
+.plan-sheet .sheet-handle {
+  display: block; width: 40px; height: 4px; margin: 0 auto 14px; border: 0; border-radius: 999px;
+  background: var(--border-strong);
+}
+.plan-sheet .eyebrow {
+  margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--good-text);
+}
+.plan-sheet h2 { margin: 0 0 14px; font-size: 20px; line-height: 1.25; }
+.plan-sheet ul {
+  margin: 0 0 16px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px;
+}
+.plan-sheet li { font-size: 14px; line-height: 1.4; color: var(--text-2); padding-inline-start: 18px; position: relative; }
+.plan-sheet li[data-status="done"] { text-decoration: line-through; opacity: 0.55; }
+.plan-sheet li[data-status="current"] { color: var(--navy); font-weight: 600; }
+.plan-sheet .steer-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.plan-sheet .steer-row button {
+  flex: 1; min-width: 120px; height: 42px; border: 0; border-radius: 999px;
+  font-size: 13px; font-weight: 600; background: var(--tint-navy-7); color: var(--navy);
+}
+.plan-sheet .composer {
+  position: relative; left: auto; right: auto; bottom: auto; z-index: auto; margin-top: 4px;
+}
