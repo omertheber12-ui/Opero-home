@@ -57,8 +57,6 @@ export const SPARSE_PAGE_TEXT = 80
 export const SCREENSHOT_MASK_VALUE = "••••••••"
 export const SCREENSHOT_MASK_ATTR = "data-opero-mask"
 export const SCREENSHOT_MASK_ID_PREFIX = "opero-mask-"
-export const FAKE_LIVE_VIEW_URL = "https://live.example/view"
-
 export const ON_IT_MESSAGE = "I'm on it."
 export const MISSION_ABORTED_QUIET = "That mission was stopped after a long quiet stretch."
 export const MISSION_ABORTED_FOR_NEW = "Stopping the previous mission to start this one."
@@ -70,6 +68,8 @@ export const MISSING_GROK_KEY = "Set XAI_API_KEY in the environment to run live 
 export const MISSING_GROK_KEY_SHORT = "Set XAI_API_KEY in the environment first."
 export const MISSING_GROK_KEY_ASK = "Set XAI_API_KEY in the environment first."
 export const MISSING_BROWSERBASE_KEY = "Add BROWSERBASE_API_KEY to .env.local. Live mode uses Browserbase Chrome."
+export const MODEL_FAKE_REMOVED =
+  "MODEL=fake is no longer supported. Unset MODEL and start the house in live mode."
 
 export const COMMIT_QUESTION = "This step submits, deletes, sends, or changes an account. Should I continue?"
 export const PAUSE_QUESTION = "This step is paused. Tell me when to continue."

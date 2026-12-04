@@ -16,7 +16,7 @@ describe("house socket stays open", () => {
       cwd: fileURLToPath(new URL("..", import.meta.url)),
       env: {
         ...process.env,
-        MODEL: "fake",
+        MODEL: "live",
         PORT: String(port),
         OPERO_DATA_DIR: dir,
         OPERO_VAULT_KEY: Buffer.alloc(32, 7).toString("base64"),

@@ -1,9 +1,8 @@
-import { mkdtemp, rm, stat } from "node:fs/promises"
+import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 import type { Browser, BrowserContext, Page } from "playwright-core"
-import { AgentFrozen, FakeComputer } from "../src/computer/computer.js"
 import { openChrome } from "../src/computer/playwright-computer.js"
 
 const dirs: string[] = []
@@ -13,29 +12,6 @@ afterEach(async () => {
 })
 
 describe("computer", () => {
-  it("refuses agent actions while the user has the screen and keeps the profile", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "opero-profile-"))
-    dirs.push(dir)
-    const computer = new FakeComputer(dir)
-    computer.setDriver("user")
-    await expect(computer.click(1, 1)).rejects.toBeInstanceOf(AgentFrozen)
-    computer.setDriver("agent")
-    await computer.close()
-    const info = await stat(dir)
-    expect(info.isDirectory()).toBe(true)
-  })
-
-  it("clicks and types by control number one character at a time", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "opero-profile-"))
-    dirs.push(dir)
-    const computer = new FakeComputer(dir)
-    computer.controls = [{ ref: 4, role: "textbox", name: "Search" }]
-    await computer.typeRef(4, "hi")
-    expect(computer.calls).toContain("typeRef:4")
-    expect(computer.typedChars).toEqual(["h", "i"])
-    await expect(computer.clickRef(99)).rejects.toThrow(/not on this page/)
-  })
-
   it("opens a new session when the stored page is already closed", async () => {
     const dir = await mkdtemp(join(tmpdir(), "opero-cloud-"))
     dirs.push(dir)

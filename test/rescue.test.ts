@@ -37,7 +37,7 @@ describe("rescue", () => {
     const packet = buildRescuePacket({
       mission,
       url: "https://example.com",
-      recent: [{ action: { type: "click", ref: 1, commit: false }, result: "ok" }],
+      recent: [{ action: { type: "stagehand_act", instruction: "Click Go", commit: false }, result: "ok" }],
       failure: "stuck",
       nowMs: 6_000,
     })

@@ -63,7 +63,7 @@ There is one in-memory `HouseLoop`, one `Computer`, one `Vault`, and one house r
 
 A new mission that is still vague gets a clarifying question before any plan or browser. When a plan is clear, the one action agent starts. While that agent works, a status line reaches the planner without clearing the plan. A different mission aborts the current one (status saved as `aborted`) and starts immediately. The conversation thread in `data/conversation.json` is the source of truth: lines are replayed on connect, and a mission quiet for 30 minutes becomes `aborted` so it cannot block the next request.
 
-`MODEL=fake` swaps in a fake planner, a fake actor that immediately returns `done`, and a `FakeComputer`. Live mode needs `XAI_API_KEY` (or an existing `data/xai.key` on this machine) and `BROWSERBASE_API_KEY`.
+Live mode needs `XAI_API_KEY` (or an existing `data/xai.key` on this machine) and `BROWSERBASE_API_KEY`. `MODEL=fake` is rejected at boot.
 
 Models default to `grok-4.7`. `OPERO_PLANNER_MODEL` and `OPERO_ACTOR_MODEL` can differ. The planner model also owns the chat (`plan` and `converse`) and uses high reasoning. A review uses the same planner model at low reasoning, because a verdict is not a new plan. Both call `https://api.x.ai/v1/chat/completions` with `response_format: { type: "json_object" }` (`src/model/chat-client.ts`). The client parses raw JSON, a fenced block, or the first `{...}` object.
 
@@ -330,7 +330,7 @@ Interface: `src/computer/computer.ts`. Live implementation: `src/computer/playwr
 
 `wake` creates a Browserbase session if none is open, connects Playwright over CDP, and uses the first context and page. Viewport is 1280×800. Later `wake` calls do nothing while that page exists.
 
-Session settings: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. The context id is stored in `data/browserbase-context.id` and reused, so cookies in that cloud context can survive a new session. The house field `profileDir` (`data/profile`) is not used by the live browser. It is only passed into `FakeComputer`.
+Session settings: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. The context id is stored in `data/browserbase-context.id` and reused, so cookies in that cloud context can survive a new session. The house field `profileDir` (`data/profile`) is not used by the live browser.
 
 `liveView()` is the Browserbase debugger URL, sent to the chat when a bot check fires.
 

@@ -28,13 +28,13 @@ Use [verification-before-completion](../.cursor/skills/verification-before-compl
 
 ## This build — Remove Connect Grok key overlay
 
-Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with empty `OPERO_DATA_DIR` and unset `XAI_API_KEY` for claim 2. Doctor and drives use 8788.
+Branch `page/remove-grok-key-overlay`. Live house (`npm run dev`) for claim 1; live house with empty `OPERO_DATA_DIR` and unset `XAI_API_KEY` for claim 2. `MODEL=fake` is rejected at boot. Doctor and drives use 8788.
 
 ### Cold boot never shows the Grok key screen
 
 **Behavior.** A cold load of the Opero page never shows Connect Grok, paste API key, or `#key-overlay`.
 
-**How to reach it.** `npm run dev:fake` and `npm run dev:page`; open `http://127.0.0.1:8788` in a fresh browser context.
+**How to reach it.** `npm run dev` and `npm run dev:page`; open `http://127.0.0.1:8788` in a fresh browser context.
 
 **Proof.** `document.querySelector("#key-overlay")` is null; no visible dialog titled Connect Grok. Evidence under `evidence/cold-boot-no-key-card/`.
 
@@ -48,7 +48,7 @@ Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with e
 
 ## This build — Split the house page into `frontend/` package
 
-Drive these five first on branch `feat/challenge-takeover-status` (or whatever is checked out). Fake house (`npm run dev:fake`) is OK. Reuse house on 8787 and page on 8788 when already healthy. Doctor and drives use 8788.
+Drive these five first on branch `feat/challenge-takeover-status` (or whatever is checked out). Start the live house with `npm run dev` (`MODEL=fake` is rejected at boot). Reuse house on 8787 and page on 8788 when already healthy. Doctor and drives use 8788.
 
 ### Two processes ready
 
@@ -60,19 +60,19 @@ Drive these five first on branch `feat/challenge-takeover-status` (or whatever i
 
 ### House shell on 8788
 
-**Behavior.** Open `http://127.0.0.1:8788`. Heading Opero is visible. Connection pill is Live or מחובר. Key card is hidden (`aria-hidden` true) in fake mode. Composer placeholder Give a mission…; Send, Take control, I'm done, and Vault are present.
+**Behavior.** Open `http://127.0.0.1:8788`. Heading Opero is visible. Connection pill is Live or מחובר. Key card is hidden (`aria-hidden` true) when the house is ready. Composer placeholder Give a mission…; Send, Take control, I'm done, and Vault are present.
 
-**How to reach it.** Open the page on 8788 with a ready fake (or live) house.
+**How to reach it.** Open the page on 8788 with a ready live house.
 
 **Proof.** Doctor / `house-shell` evidence: title Opero, conn Live/מחובר, keyHidden true, placeholder Give a mission… (or Hebrew), buttons Send / Take control / I'm done / Vault (or Hebrew names).
 
 ### Socket across origins
 
-**Behavior.** The page on 8788 talks to the house WebSocket on 8787. Sending a mission in fake mode produces thread activity and a plan end (fake planner returns plan ready).
+**Behavior.** The page on 8788 talks to the house WebSocket on 8787. Sending a mission on a live house produces thread activity.
 
-**How to reach it.** On 8788, Send a clear mission while house is fake on 8787.
+**How to reach it.** On 8788, Send a clear mission while the live house is on 8787.
 
-**Proof.** WebSocket connects to 8787 from the 8788 page. Thread shows the mission and agent activity. End field is filled (plan ready).
+**Proof.** WebSocket connects to 8787 from the 8788 page. Thread shows the mission and agent activity.
 
 ### Local labels
 
@@ -92,7 +92,7 @@ Drive these five first on branch `feat/challenge-takeover-status` (or whatever i
 
 ## Prior build — Plan block has room in the Mission column
 
-Follow-up CSS in `frontend/index.html` (`.plan-block` / `#thread` flex). Drive these two first. Needs a live plan (End filled, at least one step) and enough Mission history that the old flex shrink would collapse Plan. Fake or live house is fine. Reuse the house on 8787 and open the page at `http://127.0.0.1:8788` when Opero is already running.
+Follow-up CSS in `frontend/index.html` (`.plan-block` / `#thread` flex). Drive these two first. Needs a live plan (End filled, at least one step) and enough Mission history that the old flex shrink would collapse Plan. Reuse the live house on 8787 and open the page at `http://127.0.0.1:8788` when Opero is already running.
 
 ### Plan section shows its content
 
@@ -112,7 +112,7 @@ Follow-up CSS in `frontend/index.html` (`.plan-block` / `#thread` flex). Drive t
 
 ## This build — fixed conversation window
 
-Prior CSS layout claims (`frontend/index.html`). Drive when verifying the full fixed-window set. Fake or live house is fine: the claims are viewport and scroll behavior, not planner replies. Reuse the house on 8787 and open the page at `http://127.0.0.1:8788` when Opero is already running.
+Prior CSS layout claims (`frontend/index.html`). Drive when verifying the full fixed-window set. The claims are viewport and scroll behavior, not planner replies. Reuse the live house on 8787 and open the page at `http://127.0.0.1:8788` when Opero is already running.
 
 ### Page stays one screen tall
 
@@ -148,7 +148,7 @@ Prior CSS layout claims (`frontend/index.html`). Drive when verifying the full f
 
 ## This build — clarifying questions in the conversation file
 
-Prior build claims. Needs a **live planner** (not `npm run dev:fake`): the bug is that the model was not receiving prior turns.
+Prior build claims. Needs a **live planner** (`npm run dev`). `MODEL=fake` is rejected at boot: the bug is that the model was not receiving prior turns.
 
 ### Clarifying questions land in the conversation file
 

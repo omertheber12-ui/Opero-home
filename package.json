@@ -11,7 +11,6 @@
     "lanes": "node scripts/check-lanes.mjs",
     "start": "tsx src/chat/server.ts",
     "dev": "tsx src/chat/server.ts",
-    "dev:fake": "MODEL=fake tsx src/chat/server.ts",
     "dev:page": "node frontend/server.mjs"
   },
   "dependencies": {

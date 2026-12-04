@@ -8,7 +8,6 @@ import { createExecutor, type Executor } from "../agent/executor.js"
 import { createPlanner, type Planner } from "../agent/planner.js"
 import { loadEnvFile } from "../boot/env.js"
 import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
-import { FakeComputer } from "../computer/computer.js"
 import { openChrome } from "../computer/playwright-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import type { Computer } from "../computer/computer.js"
@@ -26,6 +25,7 @@ import {
   MISSING_GROK_KEY,
   MISSING_GROK_KEY_ASK,
   MISSING_GROK_KEY_SHORT,
+  MODEL_FAKE_REMOVED,
   RESTART_QUESTION,
   SCREEN_INTERVAL_MS,
   SUPERVISE_POLL_MS,
@@ -42,6 +42,10 @@ import { loadKey, Vault } from "../vault/vault.js"
 
 await loadEnvFile()
 
+if (process.env.MODEL === "fake") {
+  throw new Error(MODEL_FAKE_REMOVED)
+}
+
 const port = Number(process.env.PORT ?? DEFAULT_PORT)
 const bindHost = process.env.HOST?.trim() || BIND_HOST
 const dataDir = process.env.OPERO_DATA_DIR ?? join(process.cwd(), "data")
@@ -49,48 +53,15 @@ const mode = process.env.MODEL ?? "live"
 const plannerModel = process.env.OPERO_PLANNER_MODEL ?? DEFAULT_MODEL
 const actorModel = process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL
 await ensureVaultKey(dataDir)
-let xaiKey = mode === "fake" ? "fake" : await loadXaiKey(dataDir)
+const xaiKey = await loadXaiKey(dataDir)
 
 const saved = await openHouse(dataDir)
 let house = saved.house
 const vault = new Vault(house.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
 await vault.load().catch(() => undefined)
 
-const browserbaseKey = mode === "fake" ? null : await loadBrowserbaseKey(dataDir)
-const computer: Computer = mode === "fake" ? new FakeComputer(house.profileDir) : await openChrome(dataDir)
-if (computer instanceof FakeComputer) computer.text = "plan ready"
-
-function fakePlanner(): Planner {
-  return {
-    async plan({ request }) {
-      return {
-        type: "plan",
-        end: "plan ready",
-        outcome: "read",
-        steps: [{
-          id: "s1",
-          text: request,
-          site: "the site named in the mission",
-          doneWhen: "plan ready",
-          commit: false,
-          status: "pending",
-          pause: false,
-          userPause: false,
-        }],
-      }
-    },
-    async review() {
-      return { type: "approve" }
-    },
-    async converse() {
-      return { type: "reply", text: "Still on the current mission." }
-    },
-  }
-}
-
-function fakeExecutor(): Executor {
-  return { async next() { return { type: "done", evidence: "plan ready" } } }
-}
+const browserbaseKey = await loadBrowserbaseKey(dataDir)
+const computer: Computer = await openChrome(dataDir)
 
 function missingKeyPlanner(): Planner {
   return {
@@ -122,7 +93,6 @@ function liveBrain(): { planner: Planner; executor: Executor } {
 }
 
 function currentBrain(): { planner: Planner; executor: Executor } {
-  if (mode === "fake") return { planner: fakePlanner(), executor: fakeExecutor() }
   if (!xaiKey) return { planner: missingKeyPlanner(), executor: missingKeyExecutor() }
   return liveBrain()
 }
@@ -139,7 +109,7 @@ function broadcast(event: unknown): void {
 }
 
 function readyState(): { type: "ready"; ready: boolean; mode: string } {
-  return { type: "ready", ready: mode === "fake" || Boolean(xaiKey), mode }
+  return { type: "ready", ready: Boolean(xaiKey), mode }
 }
 
 const workStatus = createStatusBoard()
@@ -271,7 +241,7 @@ function inboundCtx(socket: WebSocket): InboundCtx {
     setHouse(next) {
       house = withSettings(house, next.level, next.language)
     },
-    canThink: mode === "fake" || Boolean(xaiKey),
+    canThink: Boolean(xaiKey),
     workStatus,
     reply: (event) => send(socket, event),
     broadcast,
@@ -330,8 +300,8 @@ process.on("SIGTERM", () => {
 
 server.listen(port, bindHost, () => {
   const waiting = [
-    xaiKey || mode === "fake" ? "" : "missing XAI_API_KEY",
-    browserbaseKey || mode === "fake" ? "" : "waiting for Browserbase key",
+    xaiKey ? "" : "missing XAI_API_KEY",
+    browserbaseKey ? "" : "waiting for Browserbase key",
   ].filter(Boolean)
   console.log(`Opero Home → http://${bindHost}:${port} (${mode}${waiting.length ? `, ${waiting.join(", ")}` : ""})`)
 })
