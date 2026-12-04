@@ -1,4 +1,4 @@
-import { icon } from "./icons.js"
+import { icon, operoMark } from "./icons.js"
 
 export type DockSlot = "home" | "computer" | "chat" | "vault" | "profile"
 
@@ -9,7 +9,7 @@ export function dock(opts: { active: DockSlot; pending: boolean }): string {
   return `<nav class="dock lg" aria-label="Main">
     ${slot("dock-home", "home", opts.active === "home", "Home")}
     ${slot("dock-computer", "computer", opts.active === "computer", "Agent's computer")}
-    <button id="dock-opero" type="button" class="dock-orb${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}</button>
+    <button id="dock-opero" type="button" class="dock-orb${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}<span class="dock-orb-mark" aria-hidden="true">${operoMark(34)}</span></button>
     ${slot("dock-vault", "vault", opts.active === "vault", "Vault")}
     ${slot("dock-account", "profile", opts.active === "profile", "Account")}
   </nav>

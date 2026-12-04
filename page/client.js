@@ -1,4 +1,13 @@
 // page/icons.ts
+function operoMark(size = 28) {
+  return `<svg class="opero-mark" width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true">
+    <rect width="28" height="28" rx="8" fill="var(--navy)"/>
+    <rect x="5" y="5" width="18" height="18" rx="5" fill="#fff"/>
+    <circle cx="14" cy="14" r="6.5" fill="var(--stage)"/>
+    <circle cx="11.6" cy="13.4" r="1.5" fill="var(--mint)"/>
+    <circle cx="16.4" cy="13.4" r="1.5" fill="var(--mint)"/>
+  </svg>`;
+}
 function icon(name) {
   const paths = {
     home: `<path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/>`,
@@ -12,9 +21,12 @@ function icon(name) {
     check: `<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
     chevron: `<path d="M6 9l6 6 6-6"/>`,
     hand: `<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/>`,
-    lock: `<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`
+    lock: `<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
+    "list-check": `<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l.8.8L6.5 5M4 12l.8.8 1.7-1.8M4 18l.8.8 1.7-1.8"/>`,
+    calendar: `<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>`
   };
-  return `<svg class="icon icon-${name}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+  const size = name === "list-check" || name === "calendar" ? 18 : 24;
+  return `<svg class="icon icon-${name}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 }
 
 // page/dock.ts
@@ -24,7 +36,7 @@ function dock(opts) {
   return `<nav class="dock lg" aria-label="Main">
     ${slot("dock-home", "home", opts.active === "home", "Home")}
     ${slot("dock-computer", "computer", opts.active === "computer", "Agent's computer")}
-    <button id="dock-opero" type="button" class="dock-orb${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}</button>
+    <button id="dock-opero" type="button" class="dock-orb${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}<span class="dock-orb-mark" aria-hidden="true">${operoMark(34)}</span></button>
     ${slot("dock-vault", "vault", opts.active === "vault", "Vault")}
     ${slot("dock-account", "profile", opts.active === "profile", "Account")}
   </nav>
@@ -65,9 +77,16 @@ var COPY = {
 function escapeHtml(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
+function nowProgress(step, total) {
+  const segments = Array.from({ length: total }, (_, index) => {
+    const done = index < step;
+    return `<i class="now-seg${done ? " is-done" : ""}" aria-hidden="true"></i>`;
+  }).join("");
+  return `<div class="now-progress" role="progressbar" aria-valuenow="${step}" aria-valuemin="1" aria-valuemax="${total}">${segments}</div>`;
+}
 function home(state) {
-  const needs = state.needs ? `<section id="needs-card" class="needs-card lg">
-        <p class="eyebrow"><span class="dot"></span>${COPY.needsEyebrow}</p>
+  const needs = state.needs ? `<section id="needs-card" class="needs-card needs-glow lg">
+        <p class="eyebrow"><span class="dot pulse"></span>${COPY.needsEyebrow}</p>
         <h2>${escapeHtml(state.needs.title)}</h2>
         <p>${escapeHtml(state.needs.body)}</p>
         <div class="row">
@@ -76,23 +95,38 @@ function home(state) {
         </div>
       </section>` : "";
   const now = state.now ? `<section id="now-card" class="now-card">
-        <p class="eyebrow"><span class="dot"></span>${COPY.nowEyebrow}<span>Step ${state.now.step} of ${state.now.total}</span></p>
+        <p class="eyebrow"><span class="dot pulse mint-light"></span>${COPY.nowEyebrow}<span>Step ${state.now.step} of ${state.now.total}</span></p>
         <h2>${escapeHtml(state.now.line)}</h2>
         <p><bdi>${escapeHtml(state.now.site)}</bdi></p>
+        ${nowProgress(state.now.step, state.now.total)}
         <button id="now-watch" type="button" class="thumb" aria-label="${COPY.watch}">
           ${state.screen.hidden || !state.screen.image ? `<div class="thumb-stage"></div>` : `<img class="screen-jpeg" alt="" src="data:image/jpeg;base64,${state.screen.image}" />`}
-          <span class="live-badge">${COPY.live}</span>
+          <span class="live-badge"><i class="dot pulse"></i>${COPY.live}</span>
           <span class="watch-pill">${COPY.watch}</span>
         </button>
       </section>` : "";
   const today = `<section id="today" class="activity lg">
-    <button id="today-toggle" type="button" aria-expanded="false">${COPY.activityToday} ${state.today.length}</button>
+    <button id="today-toggle" type="button" class="activity-row" aria-expanded="false">
+      <span class="activity-tile" aria-hidden="true">${icon("list-check")}</span>
+      <span class="activity-label">${COPY.activityToday}</span>
+      <span class="activity-count">${state.today.length}</span>
+      <span class="activity-chevron" aria-hidden="true">${icon("chevron")}</span>
+    </button>
     <ul id="today-list" hidden>${state.today.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
-    ${state.next ? `<p id="next-up">${COPY.nextUp} ${escapeHtml(state.next)}</p>` : ""}
+    ${state.next ? `<div class="activity-row activity-next" aria-labelledby="next-up-label">
+      <span class="activity-tile" aria-hidden="true">${icon("calendar")}</span>
+      <span class="activity-next-copy">
+        <span id="next-up-label" class="activity-next-eyebrow">${COPY.nextUp}</span>
+        <span id="next-up">${escapeHtml(state.next)}</span>
+      </span>
+    </div>` : ""}
   </section>`;
   return `<div class="ambient" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
   <main class="screen-home">
-    <header class="home-header"><div class="wordmark" aria-label="Opero">PERO</div><span class="live-pill lg"><i class="dot"></i>${COPY.live}</span></header>
+    <header class="home-header">
+      <div class="wordmark" dir="ltr" aria-label="Opero">${operoMark(28)}<span class="pero">PERO</span></div>
+      <span class="live-pill lg"><i class="dot pulse"></i>${COPY.live}</span>
+    </header>
     <p class="greet">${escapeHtml(state.greeting)}</p>
     <h1 class="home-line">${escapeHtml(state.homeLine)}</h1>
     ${needs}${now}${today}

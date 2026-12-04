@@ -22,6 +22,7 @@ describe("tokens", () => {
     expect(style).toContain("max-width: var(--content-max)")
     expect(style).toContain("calc(var(--safe-bottom) + var(--shell-bottom))")
     expect(style).toMatch(/\.dock-fade[\s\S]*pointer-events:\s*none/)
+    expect(style).toMatch(/\.dock-fade[\s\S]*var\(--bg\)/)
     expect(style).not.toContain("max-width: 480px")
   })
 })
