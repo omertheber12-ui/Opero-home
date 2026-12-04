@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { Executor, Planner } from "../src/agents.js"
 import { HouseLoop } from "../src/agent/loop.js"
 import { createStatusBoard } from "../src/agent/work-status.js"
-import type { Computer, PageSnapshot } from "../src/computer/computer.js"
+import type { Computer, PageSnapshot } from "../src/computer.js"
 import { BLANK_URL } from "../src/config.js"
 import { applyInbound, type InboundCtx } from "../src/house/inbound.js"
 import type { Step } from "../src/mission-rules.js"
@@ -55,18 +55,10 @@ function closedComputer(): Computer {
       return ""
     },
     async fillSecret() {},
-    async goto() {},
-    async click() {},
-    async clickRef() {},
-    async pointer() {},
-    async type() {},
-    async typeRef() {},
-    async press() {},
-    async scroll() {},
+    async clickAt() {},
     async userType() {},
     async userPress() {},
     async userScroll() {},
-    async fill() {},
     async cookies() {
       return []
     },
@@ -244,12 +236,12 @@ describe("applyInbound", () => {
 
   it("user input reaches the computer only while the user drives", async () => {
     const { ctx, computer } = setup()
-    const pointer = vi.spyOn(computer, "pointer")
+    const clickAt = vi.spyOn(computer, "clickAt")
     await applyInbound(ctx, { type: "click", x: 1, y: 2 })
-    expect(pointer).not.toHaveBeenCalled()
+    expect(clickAt).not.toHaveBeenCalled()
     await applyInbound(ctx, { type: "driver", text: "user" })
     await applyInbound(ctx, { type: "click", x: 1, y: 2 })
-    expect(pointer).toHaveBeenCalledWith(1, 2)
+    expect(clickAt).toHaveBeenCalledWith(1, 2)
   })
 
   it("ignores a frame that is not an object with a string type", async () => {
@@ -278,11 +270,11 @@ describe("applyInbound", () => {
   it("with a schedule dep, a mission returns without running rounds inline and schedules once", async () => {
     const schedule = vi.fn()
     const { ctx, loop, computer } = setup({}, { schedule })
-    const goto = vi.spyOn(computer, "goto")
+    const act = vi.spyOn(computer, "act")
     await applyInbound(ctx, { type: "mission", text: "x" })
     expect(loop.mission).not.toBeNull()
     expect(loop.mission?.status).not.toBe("done")
-    expect(goto).not.toHaveBeenCalled()
+    expect(act).not.toHaveBeenCalled()
     expect(schedule).toHaveBeenCalledTimes(1)
   })
 

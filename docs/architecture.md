@@ -205,7 +205,7 @@ If none of those stop the turn, `apply` performs the action. Stale refs missing 
 
 Successful non-terminal actions update `previousAction`, `previousUrl`, and `recent` (last two).
 
-Agent browser calls throw `AgentFrozen` if the driver flipped to `user` during the call. User-driven `pointer`, `userType`, `userPress`, and `userScroll` are not frozen.
+Agent browser calls throw `AgentFrozen` if the driver flipped to `user` during the call. User-driven clicks, `userType`, `userPress`, and `userScroll` are not frozen.
 
 ### Planner review inside the loop
 
@@ -319,21 +319,19 @@ When the mission budget is exhausted, Rescue runs first. If Rescue cannot finish
 
 ## Computer
 
-Interface: `src/computer/computer.ts`. Live implementation: `src/computer/playwright-computer.ts` and `src/computer/browserbase.ts`.
+Interface and live browser: `src/computer.ts` (`Computer`, `StagehandComputer`, `CloudSession`).
 
-`wake` creates a Browserbase session if none is open, connects Playwright over CDP, and uses the first context and page. Viewport is 1280×800. Later `wake` calls do nothing while that page exists.
+`wake` opens a Browserbase session through Stagehand (`browserbase.launch`, or `browserbase.connect({ sessionId })` when a cloud session id is already stored) and then `Stagehand.create`. Viewport is 1280×800. A later `wake` does nothing while that page still answers.
 
-Session settings: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. The context id is stored in `data/browserbase-context.id` and reused, so cookies in that cloud context can survive a new session. The house field `profileDir` (`data/profile`) is not used by the live browser.
+Session settings: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. Locally the context id is stored in `data/browserbase-context.id`. In the cloud, `CloudSession` stores the session id, context id, and live-view url in Redis and reconnects with the session id. The connect url is not stored. The house field `profileDir` (`data/profile`) is not used by the live browser.
 
 `liveView()` is the Browserbase debugger URL, sent to the chat when a bot check fires.
 
-Controls (`src/computer/snapshot.ts`): visible links, buttons, inputs, textareas, selects, and a few ARIA roles, currently inside the viewport, not covered by another element, with a non-empty name. Name comes from aria-label, placeholder, name, title, input value, or inner text, cut at 80 characters. At most 80 controls. The ref is written onto the element as `data-opero-ref`.
+The actor uses `act`, `extract`, and `observe`. Snapshots carry url, title, headings, and text. `controls` is empty. `fillSecret` focuses the described field and types the vault value on the page. That value is not placed in the Stagehand instruction.
 
-Clicks move the pointer in steps, then click the center of the box. Typing is one character at a time. The agent never uses `fill()` for secrets; `fill` exists on the interface and types the same human way.
+`detach` drops the Stagehand connection and leaves the Browserbase session alive. `close` requests session release. The server closes the session after 10 quiet minutes and on process shutdown. The next mission or message wakes it again.
 
-`close()` disconnects Playwright and requests Browserbase session release. The server closes the session after 10 quiet minutes and on process shutdown. The next mission or message wakes it again.
-
-Screenshots are JPEG quality 60. A failed screenshot is an empty buffer.
+Screenshots are JPEG quality 60. A failed screenshot is an empty buffer. Agent calls throw `AgentFrozen` when the driver is `user`. Clicks on the computer picture, `userType`, `userPress`, and `userScroll` are not frozen.
 
 ## Vault
 
@@ -397,9 +395,8 @@ The vision is still the product target. These are the gaps a consultant should n
 | `src/domain/grace.ts` | 10-minute quiet window before browser close |
 | `docs/eval/browser-tasks.md` | Manual browser regression checklist |
 | `src/ai-chat.ts` | xAI JSON completion and the shared system prompt |
-| `src/computer/playwright-computer.ts` | Playwright actions on the cloud page |
-| `src/computer/browserbase.ts` | Session and persisted context |
-| `src/computer/snapshot.ts` | Numbered controls |
+| `src/computer.ts` | Stagehand computer, Browserbase session, cloud session ids |
+| `src/computer/snapshot.ts` | Page title and heading outline |
 | `src/computer/challenge.ts` | Bot-check detection |
 | `src/vault/vault.ts` | Encrypted details |
 | `src/store/house-store.ts` | `data/house.json` |

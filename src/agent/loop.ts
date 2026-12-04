@@ -1,4 +1,4 @@
-import type { Computer } from "../computer/computer.js"
+import type { Computer } from "../computer.js"
 import { isBotChallenge } from "../computer/challenge.js"
 import { pageReading } from "../computer/snapshot.js"
 import type { StatusBoard, WorkPhase, WorkStatus } from "./work-status.js"

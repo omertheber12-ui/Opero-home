@@ -7,9 +7,8 @@ import { createStatusBoard } from "../agent/work-status.js"
 import { ActorAgent, PlannerAgent, type Executor, type Planner } from "../agents.js"
 import { loadEnvFile } from "../boot/env.js"
 import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
-import { openChrome } from "../computer/playwright-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
-import type { Computer } from "../computer/computer.js"
+import { StagehandComputer } from "../computer.js"
 import { graceOpen } from "../mission-rules.js"
 import { isLiveMission } from "../mission-rules.js"
 import { markCommitUnknown } from "../mission-rules.js"
@@ -60,7 +59,7 @@ const vault = new Vault(house.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
 await vault.load().catch(() => undefined)
 
 const browserbaseKey = await loadBrowserbaseKey(dataDir)
-const computer: Computer = await openChrome(dataDir)
+const computer = new StagehandComputer({ dataDir })
 
 function missingKeyPlanner(): Planner {
   return {

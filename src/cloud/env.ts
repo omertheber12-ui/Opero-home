@@ -1,6 +1,6 @@
 import { ActorAgent, PlannerAgent } from "../agents.js"
 import { DEFAULT_MODEL } from "../config.js"
-import { cloudComputer } from "./computer.js"
+import { cloudComputer } from "../computer.js"
 import type { HttpEnv } from "./http.js"
 import { vercelScheduler } from "./queue.js"
 import { redisStore } from "./store.js"

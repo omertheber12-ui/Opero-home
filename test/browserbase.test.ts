@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { sessionBody } from "../src/computer/browserbase.js"
+import { sessionBody } from "../src/computer.js"
 import { isGoogleChallenge } from "../src/computer/challenge.js"
 
 describe("browserbase session body", () => {

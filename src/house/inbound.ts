@@ -1,6 +1,6 @@
 import type { HouseLoop } from "../agent/loop.js"
 import type { StatusBoard } from "../agent/work-status.js"
-import type { Computer } from "../computer/computer.js"
+import { StagehandComputer, type Computer } from "../computer.js"
 import { MISSING_GROK_KEY_SHORT } from "../config.js"
 import type { Language, Level } from "../mission-rules.js"
 import type { Vault, VaultEntryView, VaultFieldInput } from "../vault/vault.js"
@@ -22,7 +22,7 @@ export type InboundCtx = {
     | "skipCredentials"
   >
   /** Must be the loop's own computer: user input goes to the page the loop is driving. */
-  computer: Pick<Computer, "pointer" | "userScroll" | "userType" | "userPress">
+  computer: Pick<Computer, "userScroll" | "userType" | "userPress">
   /** Must be the loop's own vault: credential saves go through the loop and are listed from here. */
   vault: Pick<Vault, "list" | "save" | "remove" | "upsert" | "delete" | "reveal">
   /** The current settings. Read again after `setHouse`. */
@@ -67,6 +67,16 @@ export type InboundEvent = {
 export const CLOUD_VAULT_MESSAGE = "The vault is not available in the cloud yet."
 
 const VAULT_WRITES = new Set(["vault_save", "vault_remove", "vault_upsert", "vault_delete"])
+
+/** Clicks on the computer picture. StagehandComputer handles them; tests can supply clickAt. */
+async function clickAt(computer: Pick<Computer, "userType">, x: number, y: number): Promise<void> {
+  if (computer instanceof StagehandComputer) {
+    await computer.clickAt(x, y)
+    return
+  }
+  const fallback = computer as { clickAt?: (px: number, py: number) => Promise<void> }
+  if (typeof fallback.clickAt === "function") await fallback.clickAt(x, y)
+}
 
 export function vaultState(vault: Pick<Vault, "list">): { type: "vault"; items: VaultEntryView[] } {
   return { type: "vault", items: vault.list() }
@@ -189,7 +199,7 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
   }
   try {
     if (event.type === "click" && typeof event.x === "number" && typeof event.y === "number") {
-      await computer.pointer(event.x, event.y)
+      await clickAt(computer, event.x, event.y)
     }
     if (event.type === "scroll" && (event.direction === "up" || event.direction === "down")) {
       await computer.userScroll(event.direction)
