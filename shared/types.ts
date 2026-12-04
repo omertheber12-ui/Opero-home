@@ -30,6 +30,8 @@ export type ViewState = {
   phase: Phase
   driver: "user" | "agent"
   screen: { hidden: boolean; image: string | null }
+  /** Live tool/thinking crumbs under the agent bubble. Omit or [] when idle. */
+  activity?: string[]
 }
 
 /** Joint certificate: ignore bad frames; keep the socket open. */
