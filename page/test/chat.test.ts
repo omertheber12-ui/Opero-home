@@ -37,4 +37,14 @@ describe("chat", () => {
     expect(html).toContain('id="status-strip"')
     expect(html).toContain(COPY.composerReply)
   })
+
+  it("shows activity crumbs under the agent row when present", () => {
+    const html = chat({
+      ...working,
+      activity: ["browser: open portal", "browser: read calendar"],
+    })
+    expect(html).toContain('id="agent-activity"')
+    expect(html).toContain("browser: open portal")
+    expect(html).toContain("browser: read calendar")
+  })
 })

@@ -141,6 +141,7 @@ function chat(state) {
   const thread = state.thread.map(
     (line) => line.role === "user" ? `<p class="bubble-user">${escapeHtml2(line.text)}</p>` : `<div class="agent-row"><div class="agent-avatar opero-face sm" aria-hidden="true"></div><p class="agent-text">${escapeHtml2(line.text)}</p></div>`
   ).join("");
+  const activity = state.activity && state.activity.length > 0 ? `<div id="agent-activity" class="agent-activity">${state.activity.map((line) => `<div class="agent-activity-line">${escapeHtml2(line)}</div>`).join("")}</div>` : "";
   const mission = state.plan ? `<section id="working-card" class="mission-card lg">
         <p>${COPY.working} ${state.plan.current + 1} of ${state.plan.steps.length}</p>
         <ul>${state.plan.steps.map((step, index) => {
@@ -162,7 +163,7 @@ function chat(state) {
   const strip = state.now ? `<button id="status-strip" type="button" class="status-strip lg">${escapeHtml2(state.now.line)} \xB7 step ${state.now.step} of ${state.now.total} <span>${COPY.watch}</span></button>` : "";
   return `${ambient}<main class="screen-chat is-running">
     ${header}
-    <div class="thread">${thread}${mission}${needs}</div>
+    <div class="thread">${thread}${activity}${mission}${needs}</div>
     ${strip}
     ${composer({ placeholder: COPY.composerReply, tone: "light" })}
   </main>`;
@@ -331,6 +332,10 @@ function asPlan(value) {
   if (!end && steps.length === 0) return null;
   return { end, steps, current };
 }
+function asActivity(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((line) => typeof line === "string" && line.trim() !== "");
+}
 function asThread(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((line) => Boolean(line) && typeof line === "object").map((line) => ({
@@ -369,7 +374,8 @@ function acceptViewState(raw) {
     plan: asPlan(o.plan),
     phase: asPhase(o.phase),
     driver: asDriver(o.driver),
-    screen: asScreen(o.screen)
+    screen: asScreen(o.screen),
+    activity: asActivity(o.activity)
   };
 }
 

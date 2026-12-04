@@ -43,6 +43,13 @@ export function chat(state: ViewState): string {
     )
     .join("")
 
+  const activity =
+    state.activity && state.activity.length > 0
+      ? `<div id="agent-activity" class="agent-activity">${state.activity
+          .map((line) => `<div class="agent-activity-line">${escapeHtml(line)}</div>`)
+          .join("")}</div>`
+      : ""
+
   const mission = state.plan
     ? `<section id="working-card" class="mission-card lg">
         <p>${COPY.working} ${state.plan.current + 1} of ${state.plan.steps.length}</p>
@@ -75,7 +82,7 @@ export function chat(state: ViewState): string {
 
   return `${ambient}<main class="screen-chat is-running">
     ${header}
-    <div class="thread">${thread}${mission}${needs}</div>
+    <div class="thread">${thread}${activity}${mission}${needs}</div>
     ${strip}
     ${composer({ placeholder: COPY.composerReply, tone: "light" })}
   </main>`

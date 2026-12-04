@@ -54,6 +54,11 @@ function asPlan(value: unknown): ViewState["plan"] {
   return { end, steps, current }
 }
 
+function asActivity(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((line): line is string => typeof line === "string" && line.trim() !== "")
+}
+
 function asThread(value: unknown): ViewState["thread"] {
   if (!Array.isArray(value)) return []
   return value
@@ -103,5 +108,6 @@ export function acceptViewState(raw: unknown): ViewState | null {
     phase: asPhase(o.phase),
     driver: asDriver(o.driver),
     screen: asScreen(o.screen),
+    activity: asActivity(o.activity),
   }
 }
