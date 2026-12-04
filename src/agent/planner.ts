@@ -1,5 +1,4 @@
 import {
-  ACTION_WAIT_DEFAULT_MS,
   DEFAULT_ASK_QUESTION,
   DEFAULT_STOP_QUESTION,
   PAGE_TITLE_IS_HEADING,
@@ -9,8 +8,17 @@ import {
   UNREAD_PLAN,
 } from "../config.js"
 import { formatOutline } from "../computer/snapshot.js"
-import { parseOutcome } from "../domain/completion.js"
-import type { RescuePacket } from "../domain/rescue.js"
+import {
+  parseAgentAction,
+  parseOutcome,
+  type AgentAction,
+  type Language,
+  type Mission,
+  type Outcome,
+  type RescuePacket,
+  type Step,
+  type Verdict,
+} from "../mission-rules.js"
 import {
   complete,
   SYSTEM_TEXT,
@@ -18,7 +26,6 @@ import {
   type ChatMessage,
   type ThreadLine,
 } from "../model/chat-client.js"
-import type { AgentAction, Language, Mission, Outcome, Step, Verdict } from "../domain/types.js"
 import { parseCredentialDraft, type CredentialDraft } from "../vault/credential-request.js"
 
 export type SteerInput = {
@@ -295,48 +302,13 @@ function parseStep(value: unknown, index: number): Step {
 }
 
 export function parseAction(value: unknown): AgentAction {
-  const record = asRecord(value)
-  if (record.type === "goto" && typeof record.url === "string") return { type: "goto", url: record.url }
-  if (record.type === "click" && typeof record.ref === "number") {
-    return { type: "click", ref: record.ref, commit: record.commit === true }
+  try {
+    return parseAgentAction(value)
+  } catch {
+    return { type: "ask", question: UNREAD_ACTION, reason: "verify" }
   }
-  if (record.type === "type" && typeof record.ref === "number" && typeof record.text === "string") {
-    return { type: "type", ref: record.ref, text: record.text, commit: record.commit === true }
-  }
-  if (record.type === "press" && typeof record.key === "string") return { type: "press", key: record.key }
-  if (record.type === "scroll" && (record.direction === "up" || record.direction === "down")) {
-    return { type: "scroll", direction: record.direction }
-  }
-  if (record.type === "wait") return { type: "wait", ms: typeof record.ms === "number" ? record.ms : ACTION_WAIT_DEFAULT_MS }
-  if (record.type === "pointer_click") {
-    return { type: "pointer_click", x: numberOr(record.x), y: numberOr(record.y), commit: record.commit === true }
-  }
-  if (record.type === "fill_detail" && typeof record.description === "string") {
-    return {
-      type: "fill_detail",
-      description: record.description,
-      ref: typeof record.ref === "number" ? record.ref : undefined,
-    }
-  }
-  if (record.type === "read_cookies") return { type: "read_cookies" }
-  if (record.type === "request_review" && typeof record.reason === "string") {
-    return { type: "request_review", reason: record.reason }
-  }
-  if (record.type === "done" && typeof record.evidence === "string") return { type: "done", evidence: record.evidence }
-  if (record.type === "ask") {
-    return {
-      type: "ask",
-      question: typeof record.question === "string" ? record.question : DEFAULT_ASK_QUESTION,
-      reason: "fact",
-    }
-  }
-  return { type: "ask", question: UNREAD_ACTION, reason: "verify" }
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {}
-}
-
-function numberOr(value: unknown): number {
-  return typeof value === "number" ? value : 0
 }

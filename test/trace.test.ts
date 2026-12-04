@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { mkdtemp, readFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createTraceWriter, failureClass, redactDetail, summarizeTrace } from "../src/domain/trace.js"
+import { createTraceWriter, failureClass, redactDetail, summarizeTrace } from "../src/mission-rules.js"
 
 describe("trace", () => {
   it("redacts secret values from detail text", () => {

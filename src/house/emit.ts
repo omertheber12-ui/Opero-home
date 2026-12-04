@@ -1,5 +1,5 @@
 import type { LoopEvent } from "../agent/loop.js"
-import type { Mission } from "../domain/types.js"
+import type { Mission } from "../mission-rules.js"
 import type { ConversationStore } from "../store/conversation-store.js"
 
 export type HouseEmitDeps = {

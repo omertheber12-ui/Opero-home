@@ -16,9 +16,9 @@ import {
   type CloudState,
 } from "../src/cloud/house.js"
 import { openChrome } from "../src/computer/playwright-computer.js"
-import { GRACE_MS } from "../src/domain/grace.js"
+import { GRACE_MS } from "../src/mission-rules.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP } from "../src/config.js"
-import type { AgentAction } from "../src/domain/types.js"
+import type { AgentAction } from "../src/mission-rules.js"
 import { CloudFakeComputer, fakeSessionPort } from "./helpers/cloud-fakes.js"
 import { fakeBrain } from "./helpers/loop-fakes.js"
 

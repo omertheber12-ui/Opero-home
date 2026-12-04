@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { blankMission } from "../src/domain/mission.js"
+import { blankMission } from "../src/mission-rules.js"
 import { openConversation } from "../src/store/conversation-store.js"
 
 describe("conversation store", () => {

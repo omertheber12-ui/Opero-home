@@ -2,7 +2,7 @@ import type { HouseLoop } from "../agent/loop.js"
 import type { StatusBoard } from "../agent/work-status.js"
 import type { Computer } from "../computer/computer.js"
 import { MISSING_GROK_KEY_SHORT } from "../config.js"
-import type { Language, Level } from "../domain/types.js"
+import type { Language, Level } from "../mission-rules.js"
 import type { Vault, VaultEntryView, VaultFieldInput } from "../vault/vault.js"
 
 export type HouseSettings = { level: Level; language: Language }

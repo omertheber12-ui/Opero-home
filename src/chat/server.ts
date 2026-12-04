@@ -12,11 +12,11 @@ import { FakeComputer } from "../computer/computer.js"
 import { openChrome } from "../computer/playwright-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import type { Computer } from "../computer/computer.js"
-import { graceOpen } from "../domain/grace.js"
-import { isLiveMission } from "../domain/mission.js"
-import { markCommitUnknown } from "../domain/policy.js"
-import { createTraceWriter } from "../domain/trace.js"
-import type { Mission } from "../domain/types.js"
+import { graceOpen } from "../mission-rules.js"
+import { isLiveMission } from "../mission-rules.js"
+import { markCommitUnknown } from "../mission-rules.js"
+import { createTraceWriter } from "../mission-rules.js"
+import type { Mission } from "../mission-rules.js"
 import {
   BIND_HOST,
   DEFAULT_MODEL,

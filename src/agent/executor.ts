@@ -1,7 +1,7 @@
 import { formatControls, formatOutline } from "../computer/snapshot.js"
 import { ACTOR_REASONING_EFFORT, PAGE_TITLE_IS_HEADING } from "../config.js"
 import { complete, SYSTEM_TEXT } from "../model/chat-client.js"
-import type { AgentAction, Mission, PageControl } from "../domain/types.js"
+import type { AgentAction, Mission, PageControl } from "../mission-rules.js"
 import { parseAction } from "./planner.js"
 
 export type Executor = {

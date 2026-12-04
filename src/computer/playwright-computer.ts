@@ -216,6 +216,18 @@ export async function openChrome(dataDir: string, deps: CloudDeps = {}): Promise
     async url() {
       return page?.url() ?? BLANK_URL
     },
+    async act(_instruction: string): Promise<void> {
+      throw new Error("not implemented")
+    },
+    async extract(_instruction: string): Promise<string> {
+      throw new Error("not implemented")
+    },
+    async observe(_instruction?: string): Promise<string> {
+      throw new Error("not implemented")
+    },
+    async fillSecret(_description: string, _value: string): Promise<void> {
+      throw new Error("not implemented")
+    },
     async snapshot(): Promise<PageSnapshot> {
       snapSeq += 1
       const id = `snap${snapSeq}`

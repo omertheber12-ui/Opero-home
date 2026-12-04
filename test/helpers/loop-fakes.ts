@@ -7,7 +7,7 @@ import type { Executor } from "../../src/agent/executor.js"
 import type { Planner } from "../../src/agent/planner.js"
 import type { StatusBoard } from "../../src/agent/work-status.js"
 import { FakeComputer } from "../../src/computer/computer.js"
-import type { AgentAction, Step, Verdict } from "../../src/domain/types.js"
+import type { AgentAction, Step, Verdict } from "../../src/mission-rules.js"
 import { Vault, loadKey } from "../../src/vault/vault.js"
 
 /** A clock that never moves, for snapshot tests. */

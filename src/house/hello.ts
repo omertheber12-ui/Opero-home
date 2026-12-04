@@ -1,4 +1,4 @@
-import type { Language, Level, Mission } from "../domain/types.js"
+import type { Language, Level, Mission } from "../mission-rules.js"
 import type { CredentialRequest } from "../vault/credential-request.js"
 import type { VaultEntryView } from "../vault/vault.js"
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { forceAsk } from "../src/domain/guard.js"
+import { forceAsk } from "../src/mission-rules.js"
 
 describe("guards", () => {
   it("stops a typed secret and a rejected detail", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { needsPlannerReview, pageContradictsPlan } from "../src/domain/review.js"
+import { needsPlannerReview, pageContradictsPlan } from "../src/mission-rules.js"
 
 describe("planner review", () => {
   it("calls the planner when the same action repeats on the same page", () => {

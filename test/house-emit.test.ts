@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { blankMission } from "../src/domain/mission.js"
+import { blankMission } from "../src/mission-rules.js"
 import { createHouseEmit } from "../src/house/emit.js"
 import { createConversationStore } from "../src/store/conversation-store.js"
 

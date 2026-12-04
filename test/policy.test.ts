@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { blankMission, withPlan } from "../src/domain/mission.js"
+import { blankMission, withPlan } from "../src/mission-rules.js"
 import {
   actionFingerprint,
   consequential,
@@ -8,8 +8,8 @@ import {
   parseApprovalReply,
   pauseBlocks,
   wrongAccount,
-} from "../src/domain/policy.js"
-import type { Step } from "../src/domain/types.js"
+} from "../src/mission-rules.js"
+import type { Step } from "../src/mission-rules.js"
 
 function step(overrides: Partial<Step> = {}): Step {
   return {

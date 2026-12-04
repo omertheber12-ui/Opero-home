@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core"
 import { CONTROL_NAME_LIMIT, MAX_CONTROLS } from "../config.js"
-import type { PageControl } from "../domain/types.js"
+import type { PageControl } from "../mission-rules.js"
 
 type RawControl = { ref: number; role: string; name: string }
 

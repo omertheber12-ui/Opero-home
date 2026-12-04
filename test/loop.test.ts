@@ -15,9 +15,9 @@ import {
   THINKING_READING,
   THINKING_REVIEWING,
 } from "../src/config.js"
-import { createTraceWriter } from "../src/domain/trace.js"
-import { blankMission } from "../src/domain/mission.js"
-import type { AgentAction, Mission, Step, Verdict } from "../src/domain/types.js"
+import { createTraceWriter } from "../src/mission-rules.js"
+import { blankMission } from "../src/mission-rules.js"
+import type { AgentAction, Mission, Step, Verdict } from "../src/mission-rules.js"
 import { Vault, loadKey, type VaultEntryInput } from "../src/vault/vault.js"
 import { randomBytes } from "node:crypto"
 import { mkdtemp, readFile } from "node:fs/promises"

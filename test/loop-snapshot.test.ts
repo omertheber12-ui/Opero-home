@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { HouseLoop } from "../src/agent/loop.js"
 import { emptyLoopSnapshot, type LoopSnapshot } from "../src/agent/loop-state.js"
 import { SAVED_LIST_CAP } from "../src/config.js"
-import type { AgentAction } from "../src/domain/types.js"
+import type { AgentAction } from "../src/mission-rules.js"
 import { FIXED_NOW, fakeDeps, fixedClock } from "./helpers/loop-fakes.js"
 
 const cleanups: Array<() => void> = []

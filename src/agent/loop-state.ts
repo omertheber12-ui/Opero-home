@@ -1,6 +1,6 @@
 import type { CredentialRequest } from "../vault/credential-request.js"
-import type { RecentResult } from "../domain/rescue.js"
-import type { AgentAction, Language, Level, Mission } from "../domain/types.js"
+import type { RecentResult } from "../mission-rules.js"
+import type { AgentAction, Language, Level, Mission } from "../mission-rules.js"
 
 /**
  * Everything a HouseLoop needs to continue in a fresh process (one Vercel round per call).

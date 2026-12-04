@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { MISSION_ABORT_MS, THREAD_RECENT } from "../config.js"
-import { isLiveMission, withAborted } from "../domain/mission.js"
-import type { Mission } from "../domain/types.js"
+import { isLiveMission, withAborted } from "../mission-rules.js"
+import type { Mission } from "../mission-rules.js"
 
 export type ConversationMessage = {
   id: string

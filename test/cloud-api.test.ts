@@ -6,7 +6,7 @@ import { memoryScheduler } from "../src/cloud/queue.js"
 import { memoryStore } from "../src/cloud/store.js"
 import { CloudFakeComputer } from "./helpers/cloud-fakes.js"
 import { fakeBrain } from "./helpers/loop-fakes.js"
-import type { AgentAction } from "../src/domain/types.js"
+import type { AgentAction } from "../src/mission-rules.js"
 
 function env(): HttpEnv & { scheduler: ReturnType<typeof memoryScheduler> } {
   const computer = new CloudFakeComputer("/tmp/x")

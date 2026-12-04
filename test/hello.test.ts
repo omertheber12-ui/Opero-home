@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { blankMission } from "../src/domain/mission.js"
+import { blankMission } from "../src/mission-rules.js"
 import { helloEvents } from "../src/house/hello.js"
 
 const base = {

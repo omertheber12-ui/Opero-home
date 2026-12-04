@@ -1,4 +1,4 @@
-import type { PageControl } from "../domain/types.js"
+import type { PageControl } from "../mission-rules.js"
 import { BLANK_URL, FAKE_LIVE_VIEW_URL } from "../config.js"
 
 export class AgentFrozen extends Error {
@@ -27,6 +27,10 @@ export type Computer = {
   pageText(): Promise<string>
   url(): Promise<string>
   snapshot(): Promise<PageSnapshot>
+  act(instruction: string): Promise<void>
+  extract(instruction: string): Promise<string>
+  observe(instruction?: string): Promise<string>
+  fillSecret(description: string, value: string): Promise<void>
   goto(url: string): Promise<void>
   click(x: number, y: number): Promise<void>
   clickRef(ref: number): Promise<void>
@@ -89,6 +93,22 @@ export class FakeComputer implements Computer {
 
   async url(): Promise<string> {
     return this.currentUrl
+  }
+
+  async act(_instruction: string): Promise<void> {
+    throw new Error("not implemented")
+  }
+
+  async extract(_instruction: string): Promise<string> {
+    throw new Error("not implemented")
+  }
+
+  async observe(_instruction?: string): Promise<string> {
+    throw new Error("not implemented")
+  }
+
+  async fillSecret(_description: string, _value: string): Promise<void> {
+    throw new Error("not implemented")
   }
 
   async snapshot(): Promise<PageSnapshot> {

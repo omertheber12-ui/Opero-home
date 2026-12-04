@@ -4,7 +4,7 @@ import {
   quotedEvidence,
   requestKeywords,
   topicLinesFromPage,
-} from "../src/domain/evidence.js"
+} from "../src/mission-rules.js"
 
 describe("evidence", () => {
   it("accepts a quote when whitespace differs", () => {
