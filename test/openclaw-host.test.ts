@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createOpenClawHost } from "../house/openclaw-host.js"
+import { createOpenClawHost, toolCrumbFromGatewayPayload } from "../house/openclaw-host.js"
 
 describe("openclaw-host", () => {
   it("starts disconnected", () => {
@@ -10,5 +10,14 @@ describe("openclaw-host", () => {
       },
     })
     expect(host.ready()).toBe(false)
+  })
+
+  it("maps gateway tool events to activity crumbs", () => {
+    expect(
+      toolCrumbFromGatewayPayload("session.tool", {
+        data: { name: "read", phase: "start" },
+      }),
+    ).toBe("read: start")
+    expect(toolCrumbFromGatewayPayload("chat", { text: "hello" })).toBeNull()
   })
 })

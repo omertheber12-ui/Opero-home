@@ -9,6 +9,8 @@
   "dependencies": {
     "@browserbasehq/sdk": "^2.29.0",
     "@browserbasehq/stagehand": "^4.5.0",
+    "@openclaw/gateway-client": "2026.8.1",
+    "@openclaw/gateway-protocol": "2026.8.1",
     "openclaw": "2026.12.2",
     "tsx": "^4.20.6",
     "ws": "^8.18.3"
