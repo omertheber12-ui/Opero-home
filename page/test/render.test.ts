@@ -32,6 +32,15 @@ describe("render", () => {
     expect(chatHtml).toContain('id="needs-card"')
   })
 
+  it("turns orb dot off only while needs card shows on home", () => {
+    expect(render(working, "home")).not.toContain('id="opero-dot"')
+    expect(render(working, "home", { dismissNeedsOnHome: true })).toContain('id="opero-dot"')
+    expect(render(working, "chat")).toContain('id="opero-dot"')
+    for (const route of ["vault", "account"] as const) {
+      expect(render(working, route, { dismissNeedsOnHome: true })).toContain('id="opero-dot"')
+    }
+  })
+
   it("home shows a needs card only when the house has one", () => {
     const html = render(
       {

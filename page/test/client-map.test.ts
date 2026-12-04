@@ -15,6 +15,12 @@ describe("mapClick", () => {
     expect(mapClick("computer-close", working, "computer")).toEqual({ route: "chat" })
   })
 
+  it("routes watch controls to the computer", () => {
+    expect(mapClick("now-watch", working, "home")).toEqual({ route: "computer" })
+    expect(mapClick("now-watch", working, "chat")).toEqual({ route: "computer" })
+    expect(mapClick("status-strip", working, "chat")).toEqual({ route: "computer" })
+  })
+
   it("maps only joint-certificate ClientFrame variants: mission steer answer driver", () => {
     expect(mapClick("prompt-insurance", working, "chat")).toEqual({
       frame: { type: "mission", text: "Check my insurance" } satisfies ClientFrame,

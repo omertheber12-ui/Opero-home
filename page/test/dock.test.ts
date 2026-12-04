@@ -19,8 +19,8 @@ describe("dock and not-built", () => {
   })
 
   it("marks active home slot and chat orb", () => {
-    expect(dock({ active: "home", pending: false })).toContain('id="dock-home"')
-    expect(dock({ active: "home", pending: false })).toContain("dock-slot is-active")
+    const homeDock = dock({ active: "home", pending: false })
+    expect(homeDock).toMatch(/id="dock-home"[^>]*class="dock-slot is-active"/)
     expect(dock({ active: "chat", pending: false })).toContain('class="dock-orb is-active"')
   })
 

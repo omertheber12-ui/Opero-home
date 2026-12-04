@@ -14,6 +14,24 @@ describe("home", () => {
     expect(html).not.toContain('id="needs-card"')
   })
 
+  it("omits now card when house has no active mission", () => {
+    const html = home({ ...working, now: null })
+    expect(html).not.toContain('id="now-card"')
+    expect(html).not.toContain('id="now-watch"')
+  })
+
+  it("keeps home line from state when there is no needs card", () => {
+    const html = home({ ...idle, homeLine: "Still your headline." })
+    expect(html).toContain("Still your headline.")
+    expect(html).not.toContain('id="needs-card"')
+  })
+
+  it("starts activity today collapsed", () => {
+    const html = home(working)
+    expect(html).toMatch(/id="today-toggle"[^>]*aria-expanded="false"/)
+    expect(html).toContain('<ul id="today-list" hidden>')
+  })
+
   it("shows needs card review not now and now watch", () => {
     const html = home(working)
     expect(html).toContain("One thing needs you.")
