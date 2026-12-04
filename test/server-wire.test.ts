@@ -18,7 +18,7 @@ describe("server wire", () => {
     const settleAt = src.indexOf("runtime.settled()")
     expect(settleAt).toBeGreaterThan(-1)
     const afterSettle = src.slice(settleAt, settleAt + 280)
-    expect(afterSettle).toContain("JSON.stringify(runtime.state)")
+    expect(afterSettle).toContain("broadcastState(sockets, runtime.state)")
     expect(afterSettle).toContain("fileSessionLog")
   })
 
