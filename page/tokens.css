@@ -17,8 +17,13 @@
   --tint-navy-7: rgba(41, 55, 84, 0.07);
   --tint-navy-8: rgba(41, 55, 84, 0.08);
   --gutter: 16px;
+  --content-max: 430px;
+  --shell-bottom: 150px;
+  --fade-height: 132px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-inline-start: env(safe-area-inset-left, 0px);
+  --safe-inline-end: env(safe-area-inset-right, 0px);
   --z-fade: 5;
   --z-float: 10;
   --z-dock: 20;

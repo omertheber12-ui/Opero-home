@@ -1,6 +1,24 @@
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh; background: var(--bg); }
-#app { min-height: 100dvh; }
+html {
+  min-height: 100%;
+  background: var(--bg);
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  overflow-x: clip;
+}
+#app {
+  position: relative;
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  min-height: 100dvh;
+  padding-inline-start: max(var(--gutter), var(--safe-inline-start));
+  padding-inline-end: max(var(--gutter), var(--safe-inline-end));
+}
 .ambient { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
 .ambient .b1, .ambient .b2, .ambient .b3 {
   position: absolute; border-radius: 999px; filter: blur(70px);
@@ -11,9 +29,21 @@ body { margin: 0; min-height: 100dvh; background: var(--bg); }
 button { font: inherit; cursor: pointer; }
 img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; }
 .dock {
-  position: fixed; inset-inline: 16px; bottom: calc(var(--safe-bottom) - 12px);
-  z-index: var(--z-dock); height: 64px; border-radius: 999px;
-  display: grid; grid-template-columns: 1fr 1fr 2fr 1fr 1fr; align-items: center; padding-inline: 6px;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(
+    calc(var(--content-max) - 2 * var(--gutter)),
+    calc(100vw - 2 * var(--gutter) - var(--safe-inline-start) - var(--safe-inline-end))
+  );
+  bottom: calc(var(--safe-bottom) - 12px);
+  z-index: var(--z-dock);
+  height: 64px;
+  border-radius: 999px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr 1fr 1fr;
+  align-items: center;
+  padding-inline: 6px;
 }
 .dock-slot { width: 48px; height: 48px; border: 0; border-radius: 999px; background: transparent; color: var(--text-3); margin: 0 auto; }
 .dock-slot.is-active { color: var(--navy); background: var(--tint-navy-8); }
@@ -27,13 +57,30 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
   border-radius: 999px; background: var(--mint); border: 2.5px solid #fff;
 }
 .dock-fade {
-  position: fixed; left: 0; right: 0; bottom: 0; height: 120px; z-index: var(--z-fade); pointer-events: none;
-  background: linear-gradient(to bottom, rgba(245,247,250,0), rgba(245,247,250,.9) 60%);
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(var(--content-max), 100vw);
+  bottom: 0;
+  height: calc(var(--fade-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  z-index: var(--z-fade);
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(245 247 250 / 0), rgb(245 247 250 / 0.92) 58%);
 }
-#not-found { padding: calc(var(--safe-top) + 48px) 24px; text-align: center; }
+#not-found { padding: calc(var(--safe-top) + 48px) 0; text-align: center; }
 .composer {
-  position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 84px);
-  z-index: var(--z-float); height: 54px; border-radius: 999px;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(
+    calc(var(--content-max) - 2 * var(--gutter)),
+    calc(100vw - 2 * var(--gutter) - var(--safe-inline-start) - var(--safe-inline-end))
+  );
+  bottom: calc(var(--safe-bottom) + 84px);
+  z-index: var(--z-float);
+  height: 54px;
+  border-radius: 999px;
   display: flex; align-items: center; gap: 2px; padding: 0 7px 0 5px;
 }
 .composer input {
@@ -43,8 +90,11 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
 #composer-send { width: 36px; height: 36px; background: var(--navy); color: #fff; }
 
 .screen-home {
-  padding: calc(var(--safe-top) + 12px) var(--gutter) calc(var(--safe-bottom) + 140px);
-  display: flex; flex-direction: column; gap: 20px; max-width: 480px; margin: 0 auto;
+  padding: calc(var(--safe-top) + 12px) 0 calc(var(--safe-bottom) + var(--shell-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
 }
 .home-header { display: flex; align-items: center; justify-content: space-between; }
 .wordmark {
@@ -114,8 +164,11 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
 .activity #next-up { margin: 14px 0 0; font-size: 13px; color: var(--text-3); }
 
 .screen-chat {
-  padding: calc(var(--safe-top) + 12px) var(--gutter) calc(var(--safe-bottom) + 140px);
-  max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: calc(var(--safe-top) + 12px) 0 calc(var(--safe-bottom) + var(--shell-bottom));
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 .chat-header {
   display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
