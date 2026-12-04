@@ -65,7 +65,7 @@ A new mission that is still vague gets a clarifying question before any plan or 
 
 Live mode needs `XAI_API_KEY` (or an existing `data/xai.key` on this machine) and `BROWSERBASE_API_KEY`. `MODEL=fake` is rejected at boot.
 
-Models default to `grok-4.7`. `OPERO_PLANNER_MODEL` and `OPERO_ACTOR_MODEL` can differ. The planner model also owns the chat (`plan` and `converse`) and uses high reasoning. A review uses the same planner model at low reasoning, because a verdict is not a new plan. Both call `https://api.x.ai/v1/chat/completions` with `response_format: { type: "json_object" }` (`src/model/chat-client.ts`). The client parses raw JSON, a fenced block, or the first `{...}` object.
+Models default to `grok-4.7`. `OPERO_PLANNER_MODEL` and `OPERO_ACTOR_MODEL` can differ. The planner model also owns the chat (`plan` and `converse`) and uses high reasoning. A review uses the same planner model at low reasoning, because a verdict is not a new plan. Both call `https://api.x.ai/v1/chat/completions` with `response_format: { type: "json_object" }` (`src/ai-chat.ts`). The client parses raw JSON, a fenced block, or the first `{...}` object.
 
 The page talks to the server with JSON messages:
 
@@ -225,7 +225,7 @@ On review, the planner sees the fixed end, page text, the proposed action, recen
 
 ## Planning model
 
-`createPlanner` in `src/agent/planner.ts`.
+`PlannerAgent` in `src/agents.ts`.
 
 ### plan
 
@@ -279,28 +279,21 @@ Used when the person speaks while the one action agent is busy and not waiting o
 
 ## Acting model
 
-`createExecutor` in `src/agent/executor.ts`. One call returns one `AgentAction`.
+`ActorAgent` in `src/agents.ts`. One call returns one `AgentAction`.
 
-The prompt includes the fixed end, the first not-done step's site, instruction, and `doneWhen`, the URL, user notes, the numbered control list, and page text labeled `PAGE_DATA`. The allowed replies are listed as examples:
+The prompt includes the fixed end, the first not-done step's site, instruction, and `doneWhen`, the URL, the page outline, user notes, and page text labeled `PAGE_DATA`. It does not list control numbers. The allowed replies are Stagehand tools:
 
 ```json
-{"type":"goto","url":"..."}
-{"type":"click","ref":12,"commit":false}
-{"type":"type","ref":4,"text":"...","commit":false}
-{"type":"press","key":"Enter"}
-{"type":"scroll","direction":"down"}
-{"type":"wait","ms":1000}
-{"type":"pointer_click","x":0,"y":0,"commit":false}
-{"type":"fill_detail","description":"...","ref":4}
-{"type":"done","evidence":"lines copied from the page"}
+{"type":"stagehand_act","instruction":"...","commit":false}
+{"type":"stagehand_extract","instruction":"..."}
+{"type":"stagehand_observe","instruction":"..."}
+{"type":"fill_detail","description":"..."}
+{"type":"request_review","reason":"..."}
+{"type":"done","evidence":"..."}
 {"type":"ask","question":"...","reason":"fact"}
 ```
 
-`pointer_click` is described as fallback when no control fits. `read_cookies` is parseable but not offered in the prompt.
-
-`parseAction` (`src/agent/planner.ts`) accepts the shapes above. Anything else becomes `ask` with "I could not read the next action." Missing `ref` or `text` rejects that action. `commit` defaults to false. `wait` without `ms` uses 1000. `pointer_click` coordinates that are not numbers become 0. `ask` without a reason string is stored as `fact`.
-
-Control numbers are assigned in the page for that snapshot only (`data-opero-ref`). The next snapshot deletes them and renumbers. The actor is told the numbers die after the turn.
+Navigation and clicks go through `stagehand_act`. `done.evidence` must be copied from the page. `parseAction` (`src/agents.ts`) accepts those shapes. Anything else becomes `ask` with "I could not read the next action." An `ask` without a reason string is stored as `fact`.
 
 The acting prompt does not repeat the house language. Only the planning prompt includes `Language:`.
 
@@ -388,8 +381,7 @@ The vision is still the product target. These are the gaps a consultant should n
 |---|---|
 | `src/chat/server.ts` | HTTP, WebSocket, brain selection, screenshot broadcast |
 | `src/agent/loop.ts` | Mission lifecycle and the turn loop |
-| `src/agent/planner.ts` | Planning model, plan parser, action parser, verdict parser |
-| `src/agent/executor.ts` | Acting model |
+| `src/agents.ts` | PlannerAgent, ActorAgent, plan parser, action parser, verdict parser |
 | `src/agent/work-status.ts` | In-memory phase board |
 | `src/domain/types.ts` | Mission, step, action, verdict |
 | `src/domain/mission.ts` | Plan install, start rule, commit gate, clear-step rule |
@@ -404,7 +396,7 @@ The vision is still the product target. These are the gaps a consultant should n
 | `src/domain/evidence.ts` | Page-grounded finish text |
 | `src/domain/grace.ts` | 10-minute quiet window before browser close |
 | `docs/eval/browser-tasks.md` | Manual browser regression checklist |
-| `src/model/chat-client.ts` | xAI JSON completion and the shared system prompt |
+| `src/ai-chat.ts` | xAI JSON completion and the shared system prompt |
 | `src/computer/playwright-computer.ts` | Playwright actions on the cloud page |
 | `src/computer/browserbase.ts` | Session and persisted context |
 | `src/computer/snapshot.ts` | Numbered controls |

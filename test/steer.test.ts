@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { UNREAD_PLAN } from "../src/config.js"
-import { buildConverseMessages, buildPlanMessages, parsePlan, parseSteer } from "../src/agent/planner.js"
+import { buildConverseMessages, buildPlanMessages, parsePlan, parseSteer } from "../src/agents.js"
 
 describe("parsePlan", () => {
   it("keeps a clarifying ask before any steps", () => {

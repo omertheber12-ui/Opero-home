@@ -4,8 +4,7 @@ import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
 import { HouseLoop } from "../agent/loop.js"
 import { createStatusBoard } from "../agent/work-status.js"
-import { createExecutor, type Executor } from "../agent/executor.js"
-import { createPlanner, type Planner } from "../agent/planner.js"
+import { ActorAgent, PlannerAgent, type Executor, type Planner } from "../agents.js"
 import { loadEnvFile } from "../boot/env.js"
 import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
 import { openChrome } from "../computer/playwright-computer.js"
@@ -87,8 +86,8 @@ function missingKeyExecutor(): Executor {
 
 function liveBrain(): { planner: Planner; executor: Executor } {
   return {
-    planner: createPlanner(plannerModel),
-    executor: createExecutor(actorModel),
+    planner: new PlannerAgent(plannerModel),
+    executor: new ActorAgent(actorModel),
   }
 }
 
