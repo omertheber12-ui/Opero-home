@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { UNREAD_PLAN } from "../src/config.js"
-import { buildConverseMessages, buildPlanMessages, parsePlan, parseSteer } from "../src/agents.js"
+import { buildConverseMessages, buildPlanMessages, buildReviewMessages, parsePlan, parseSteer } from "../src/agents.js"
 
 describe("parsePlan", () => {
   it("keeps a clarifying ask before any steps", () => {
@@ -172,5 +172,58 @@ describe("credentials reply", () => {
   it("tells the planner to return credentials instead of asking in chat", () => {
     const system = String(buildPlanMessages({ request: "Check my insurance", language: "he", vaultItems: [] })[0]?.content)
     expect(system).toContain('"type":"credentials"')
+  })
+})
+
+describe("planner action vocabulary", () => {
+  function joined(messages: Array<{ content: string | Array<Record<string, unknown>> }>): string {
+    return messages
+      .map((message) => (typeof message.content === "string" ? message.content : JSON.stringify(message.content)))
+      .join("\n")
+  }
+
+  it("names Stagehand tools and omits legacy control actions", () => {
+    const texts = [
+      joined(buildPlanMessages({ request: "Read the headlines", language: "en", thread: [] })),
+      joined(
+        buildConverseMessages({
+          request: "Read the headlines",
+          end: "headlines copied",
+          status: "running",
+          question: null,
+          driver: "agent",
+          personCheck: false,
+          pageUrl: "https://example.com",
+          pageText: "Hello",
+          message: "status",
+          language: "en",
+          thread: [],
+        }),
+      ),
+      joined(
+        buildReviewMessages({
+          end: "headlines copied",
+          action: { type: "stagehand_act", instruction: "Open the front page", commit: false },
+          pageText: "Hello",
+          recent: [],
+          title: "Example",
+          headings: ["Hello"],
+          stepText: "Open the front page",
+        }),
+      ),
+    ]
+    for (const text of texts) {
+      expect(text).toContain("stagehand_act")
+      expect(text).toContain("stagehand_extract")
+      expect(text).toContain("stagehand_observe")
+      expect(text).toContain("fill_detail")
+      expect(text).toContain("request_review")
+      expect(text).not.toMatch(/CONTROLS/)
+      expect(text).not.toMatch(/goto/)
+      expect(text).not.toMatch(/"type":"click"/)
+      expect(text).not.toMatch(/"type":"type"/)
+      expect(text).not.toMatch(/pointer_click/)
+      expect(text).not.toMatch(/\bclick\b/)
+    }
   })
 })
