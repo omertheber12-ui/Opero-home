@@ -1,34 +1,29 @@
-# Plan block has room in the Mission column
+# Plan on Found (former Mission plan-block)
 
-With a live plan under a long Mission thread, Plan at the bottom of Mission keeps enough height to show End and steps. `.plan-block` uses `flex: 0 0 auto` with `max-height: 40%` and `overflow: auto`. `#thread` takes leftover space with `flex: 1 1 0`. CSS-only in `frontend/index.html`.
+**Prior desk layout.** The old `.plan-block` under Mission `#thread` (40% max-height) was removed with the phone agent push. Plan End and steps now live on the **What Opero found** tab (`#panel-found`). Chat holds `#thread` only.
 
 ## Sub-features
 
-- `plan-shows-content` — Plan title, End, and step texts are visible (not collapsed to a thin strip) when content is under ~40% of the Mission panel; height tracks content, not ~75px for ~260px of content.
-- `fixed-window-with-plan` — document still does not scroll; `#thread` still scrolls; composer stays on screen.
+- `plan-shows-content` — On Found, `#end` and `#steps` are readable (scroll `#panel-found` if needed). Do not assert `.plan-block` height.
+- `fixed-window-with-plan` — Document still does not scroll; on Chat, `#thread` scrolls; composer stays pinned. Overlaps [phone-ui-shell](./phone-ui-shell.md) scroll claim.
 
 ## How to get to it (user POV)
 
-- Open `http://127.0.0.1:8788`.
-- Have End filled and at least one step in Plan.
-- Have enough Mission history that `#thread` would compete with Plan for column height.
+- Open agent (`#house` / `#insurance` or Home → agent).
+- **Found:** End + steps. **Chat:** tall thread + composer.
 
 ## Driving it with control-ui
 
-Preconditions:
+Preconditions: doctor exit 0; live plan (End filled, ≥1 step) when proving plan content.
 
-- `node .cursor/skills/verify-opero/bin/drive.mjs doctor` exits 0.
-- Claims are layout-only once a plan exists; reuse the shared house on 8787 and the page on 8788.
+1. Viewport ~390×844. Open agent push screen.
+2. **Found:** Confirm `#end` and step text in `#steps` visible (scroll `#panel-found`).
+3. **Chat:** Confirm no document scroll; `#thread` can overflow; composer visible.
+4. Do **not** measure `.plan-block` — selector is gone.
 
-Drive each claim from [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Plan block has room in the Mission column":
-
-- **Plan section shows its content.** Open at ~1280×800. Confirm End and steps are present. Measure `.plan-block` client height vs content / scroll height and vs Mission panel height. Fail if height is a thin strip (~75px) while content needs ~260px and is under the 40% cap.
-- **Fixed window still holds.** Same setup: document scroll height equals viewport; `#thread` scrolls; composer stays in view.
-
-Proof artifacts go under `.cursor/skills/verify-opero/evidence/plan-block-room/` (aria, page.png, `layout.json`).
+Proof: `evidence/plan-block-room/` or reuse `phone-scroll-safe-area/` + agent Found snapshot.
 
 ## Gotchas
 
-- Without a live plan (empty End / no steps), this claim is Not checked — do not pass via an empty Plan.
-- Without a tall thread, flex competition never shows; pad history or use existing long conversation.
-- Do not start a second house on 8787. Do not kill by process name. The page on 8788 is fine to restart.
+- Without a live plan, `plan-shows-content` is Not checked.
+- Spec text in older claims that mentions `.plan-block` or “Plan under the composer” is stale.
