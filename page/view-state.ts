@@ -65,11 +65,14 @@ function asThread(value: unknown): ViewState["thread"] {
 }
 
 function asScreen(value: unknown): ViewState["screen"] {
-  if (!value || typeof value !== "object") return { hidden: false, image: null }
+  if (!value || typeof value !== "object") {
+    return { hidden: false, image: null, liveUrl: null }
+  }
   const o = value as Record<string, unknown>
   return {
     hidden: Boolean(o.hidden),
     image: typeof o.image === "string" ? o.image : null,
+    liveUrl: typeof o.liveUrl === "string" ? o.liveUrl : null,
   }
 }
 

@@ -22,14 +22,19 @@ describe("server wire", () => {
     expect(afterSettle).toContain("fileSessionLog")
   })
 
-  it("clears signing-in when a screen image is present", () => {
+  it("syncs liveUrl and clears signing-in without JPEG screenshots", () => {
     const src = readFileSync(new URL("../house/server.ts", import.meta.url), "utf8")
-    const pollAt = src.indexOf("browser.shot()")
+    expect(src).toContain("fetchLiveViewUrl")
+    expect(src).toContain("browser.liveUrl()")
+    expect(src).not.toContain("browser.shot()")
+    const pollAt = src.indexOf("browser.ensure()")
     expect(pollAt).toBeGreaterThan(-1)
-    const poll = src.slice(pollAt, pollAt + 520)
+    const poll = src.slice(pollAt, pollAt + 900)
     expect(poll).toMatch(/phase\s*===\s*"signing-in"/)
     expect(poll).toMatch(/phase\s*=\s*"running"/)
+    expect(poll).toContain("liveUrl")
   })
+
 
   it("rejects static paths outside cwd", () => {
     const src = readFileSync(new URL("../house/server.ts", import.meta.url), "utf8")

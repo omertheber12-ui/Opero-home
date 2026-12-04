@@ -36,7 +36,7 @@ function dock(opts) {
   return `<nav class="dock lg" aria-label="Main">
     ${slot("dock-home", "home", opts.active === "home", "Home")}
     ${slot("dock-computer", "computer", opts.active === "computer", "Agent's computer")}
-    <button id="dock-opero" type="button" class="dock-orb${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}<span class="dock-orb-mark" aria-hidden="true">${operoMark(34)}</span></button>
+    <button id="dock-opero" type="button" class="dock-orb${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}<span class="dock-orb-mark" aria-hidden="true">${operoMark(40)}</span></button>
     ${slot("dock-vault", "vault", opts.active === "vault", "Vault")}
     ${slot("dock-account", "profile", opts.active === "profile", "Account")}
   </nav>
@@ -64,6 +64,7 @@ var COPY = {
   activityToday: "What Opero did today",
   nextUp: "Next up",
   live: "LIVE",
+  offline: "Offline",
   takeOver: "Take over",
   giveBack: "Give back to Opero",
   signingIn: "Signing in\u2026",
@@ -72,6 +73,17 @@ var COPY = {
   skipC: "Skip Insurer C",
   alsoHome: "Also check home insurance"
 };
+
+// page/screen-live.ts
+function screenIsLive(screen) {
+  return Boolean(screen.liveUrl) && !screen.hidden;
+}
+function escapeAttr(text) {
+  return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+function liveStreamFrame(liveUrl, className) {
+  return `<iframe class="${className}" src="${escapeAttr(liveUrl)}" title="Opero's live screen" referrerpolicy="no-referrer" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>`;
+}
 
 // page/home.ts
 function escapeHtml(text) {
@@ -94,16 +106,20 @@ function home(state) {
           <button id="needs-not-now" type="button">${COPY.notNow}</button>
         </div>
       </section>` : "";
+  const live = screenIsLive(state.screen);
+  const thumbBody = live && state.screen.liveUrl ? liveStreamFrame(state.screen.liveUrl, "live-stream thumb-stream") : `<div class="thumb-stage"></div>`;
+  const thumbLive = live ? `<span class="live-badge"><i class="dot pulse"></i>${COPY.live}</span>` : `<span class="live-badge is-offline"><i class="dot"></i>${COPY.offline}</span>`;
   const now = state.now ? `<section id="now-card" class="now-card">
         <p class="eyebrow"><span class="dot pulse mint-light"></span>${COPY.nowEyebrow}<span>Step ${state.now.step} of ${state.now.total}</span></p>
         <h2>${escapeHtml(state.now.line)}</h2>
         <p><bdi>${escapeHtml(state.now.site)}</bdi></p>
         ${nowProgress(state.now.step, state.now.total)}
-        <button id="now-watch" type="button" class="thumb" aria-label="${COPY.watch}">
-          ${state.screen.hidden || !state.screen.image ? `<div class="thumb-stage"></div>` : `<img class="screen-jpeg" alt="" src="data:image/jpeg;base64,${state.screen.image}" />`}
-          <span class="live-badge"><i class="dot pulse"></i>${COPY.live}</span>
+        <div class="thumb">
+          ${thumbBody}
+          <button id="now-watch" type="button" class="thumb-hit" aria-label="${COPY.watch}"></button>
+          ${thumbLive}
           <span class="watch-pill">${COPY.watch}</span>
-        </button>
+        </div>
       </section>` : "";
   const today = `<section id="today" class="activity lg">
     <button id="today-toggle" type="button" class="activity-row" aria-expanded="false">
@@ -125,7 +141,7 @@ function home(state) {
   <main class="screen-home">
     <header class="home-header">
       <div class="wordmark" dir="ltr" aria-label="Opero">${operoMark(28)}<span class="pero">PERO</span></div>
-      <span class="live-pill lg"><i class="dot pulse"></i>${COPY.live}</span>
+      ${live ? `<span class="live-pill lg"><i class="dot pulse"></i>${COPY.live}</span>` : `<span class="live-pill lg is-offline"><i class="dot"></i>${COPY.offline}</span>`}
     </header>
     <p class="greet">${escapeHtml(state.greeting)}</p>
     <h1 class="home-line">${escapeHtml(state.homeLine)}</h1>
@@ -151,7 +167,8 @@ function escapeHtml2(text) {
 function chat(state) {
   const empty = state.thread.length === 0 && !state.plan;
   const ambient = `<div class="ambient" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>`;
-  const header = `<header class="chat-header"><strong>Opero</strong><span class="live-mini"><i class="dot"></i>Live</span></header>`;
+  const live = screenIsLive(state.screen);
+  const header = live ? `<header class="chat-header"><strong>Opero</strong><span class="live-mini"><i class="dot"></i>${COPY.live}</span></header>` : `<header class="chat-header"><strong>Opero</strong><span class="live-mini is-offline"><i class="dot"></i>${COPY.offline}</span></header>`;
   if (empty) {
     return `${ambient}<main class="screen-chat is-empty">
       ${header}
@@ -203,13 +220,14 @@ function escapeHtml3(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 function computer(state, ui = {}) {
+  const live = screenIsLive(state.screen);
   const stage = state.screen.hidden ? `<section id="signing-cover" class="signing-cover">
         <div class="signing-card lg">
           <div class="lock">${icon("lock")}</div>
           <h1>${COPY.signingIn}</h1>
           <p>${COPY.signingWhy}</p>
         </div>
-      </section>` : state.screen.image ? `<img class="screen-jpeg computer-stream" alt="" src="data:image/jpeg;base64,${state.screen.image}" />` : `<div class="computer-fallback">Connecting to Opero's screen\u2026</div>`;
+      </section>` : live && state.screen.liveUrl ? liveStreamFrame(state.screen.liveUrl, "live-stream computer-stream") : `<div class="computer-fallback">Connecting to Opero's screen\u2026</div>`;
   const islandTitle = state.screen.hidden ? "Signing in \xB7 screen hidden" : state.driver === "user" ? "You're in control" : "Opero is in control";
   const bottom = ui.planOpen && state.plan ? `<section id="goal-sheet" class="plan-sheet lg">
           <button id="plan-close" type="button" class="sheet-handle" aria-label="Hide the plan"></button>
@@ -369,11 +387,14 @@ function asThread(value) {
   }));
 }
 function asScreen(value) {
-  if (!value || typeof value !== "object") return { hidden: false, image: null };
+  if (!value || typeof value !== "object") {
+    return { hidden: false, image: null, liveUrl: null };
+  }
   const o = value;
   return {
     hidden: Boolean(o.hidden),
-    image: typeof o.image === "string" ? o.image : null
+    image: typeof o.image === "string" ? o.image : null,
+    liveUrl: typeof o.liveUrl === "string" ? o.liveUrl : null
   };
 }
 function shouldClearDismissNeeds(prev, next) {

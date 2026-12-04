@@ -29,7 +29,7 @@ export type ViewState = {
   plan: { end: string; steps: Array<{ id: string; text: string; done: boolean }>; current: number } | null
   phase: Phase
   driver: "user" | "agent"
-  screen: { hidden: boolean; image: string | null }
+  screen: { hidden: boolean; image: string | null; liveUrl: string | null }
 }
 
 /** Joint certificate: ignore bad frames; keep the socket open. */

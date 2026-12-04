@@ -56,17 +56,15 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
 .dock-orb {
   width: 66px; height: 66px; min-width: 44px; min-height: 44px;
   margin: -18px auto 0; border-radius: 999px; border: 3px solid #fff;
-  background: var(--navy); position: relative; padding: 0;
+  background: #fff; position: relative; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 5px rgba(9,200,184,.10), 0 8px 22px rgba(9,200,184,.30);
+  box-shadow: 0 0 0 5px rgba(9,200,184,.18), 0 8px 22px rgba(9,200,184,.30);
+  animation: orb-glow 2s ease-in-out infinite;
 }
 .dock-orb.is-active {
-  box-shadow: 0 0 0 6px rgba(9,200,184,.18), 0 10px 30px rgba(9,200,184,.50);
+  box-shadow: 0 0 0 6px rgba(9,200,184,.28), 0 10px 30px rgba(9,200,184,.50);
 }
 .dock-orb-mark { display: flex; pointer-events: none; }
-.dock-orb-mark .opero-mark rect:first-child { fill: #fff; }
-.dock-orb-mark .opero-mark rect:nth-child(2) { fill: rgba(255,255,255,.22); }
-.dock-orb-mark .opero-mark circle:first-of-type { fill: rgba(255,255,255,.08); }
 #opero-dot {
   position: absolute; top: -1px; inset-inline-end: -1px; width: 15px; height: 15px;
   border-radius: 999px; background: var(--mint); border: 2.5px solid #fff;
@@ -133,10 +131,19 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
   border-radius: 999px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em;
   color: var(--navy); border: 0;
 }
-.live-pill .dot, .eyebrow .dot, .live-badge .dot {
+.live-pill .dot, .eyebrow .dot, .live-badge .dot, .live-mini .dot {
   width: 7px; height: 7px; border-radius: 999px; background: var(--mint); display: inline-block; flex-shrink: 0;
   box-shadow: 0 0 0 3px rgba(9, 200, 184, 0.2);
 }
+.live-pill.is-offline .dot,
+.live-badge.is-offline .dot,
+.live-mini.is-offline .dot {
+  background: var(--text-3);
+  box-shadow: none;
+  animation: none;
+}
+.live-pill.is-offline,
+.live-mini.is-offline { color: var(--text-3); letter-spacing: 0.04em; }
 .dot.pulse { animation: pulse-dot 2s ease-in-out infinite; }
 .eyebrow .dot.mint-light { background: var(--mint-light); box-shadow: 0 0 0 3px rgba(92,225,212,.22); }
 .greet { margin: 8px 0 0; font-size: 15px; color: var(--text-2); }
@@ -182,9 +189,18 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
 .now-card .thumb {
   position: relative; display: block; width: 100%; height: 118px; border: 0; padding: 0;
   border-radius: 16px; overflow: hidden; background: var(--stage);
-  border: 1px solid rgba(255, 255, 255, 0.08); cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.thumb-hit {
+  position: absolute; inset: 0; z-index: 2; border: 0; padding: 0; margin: 0;
+  background: transparent; cursor: pointer;
 }
 .thumb-stage { width: 100%; height: 100%; background: linear-gradient(145deg, var(--stage), var(--stage-2)); }
+iframe.live-stream {
+  display: block; width: 100%; height: 100%; border: 0;
+  pointer-events: none; background: var(--stage);
+}
+.thumb-stream { position: absolute; inset: 0; }
 .now-card .live-badge {
   position: absolute; bottom: 10px; inset-inline-start: 10px;
   display: inline-flex; align-items: center; gap: 5px;
@@ -301,6 +317,7 @@ img.screen-jpeg { display: block; width: 100%; height: 100%; object-fit: cover; 
   position: fixed; inset: 0; z-index: var(--z-computer);
   background: var(--stage); display: flex; flex-direction: column;
 }
+.computer-stream.live-stream { position: absolute; inset: 0; z-index: 0; }
 .computer-stream, .computer-fallback, .signing-cover {
   position: absolute; inset: 0;
 }

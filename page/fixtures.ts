@@ -12,7 +12,7 @@ export const idle: ViewState = {
   plan: null,
   phase: "idle",
   driver: "agent",
-  screen: { hidden: false, image: null },
+  screen: { hidden: false, image: null, liveUrl: null },
 }
 
 export const working: ViewState = {
@@ -47,11 +47,15 @@ export const working: ViewState = {
     "10:12 Started comparing three quotes",
   ],
   next: "Electricity bill check · Thu 09:00",
-  screen: { hidden: false, image: "/9j/aabb" },
+  screen: {
+    hidden: false,
+    image: null,
+    liveUrl: "https://www.browserbase.com/devtools/inspector.html?live=test",
+  },
 }
 
 export const signing: ViewState = {
   ...working,
   phase: "signing-in",
-  screen: { hidden: true, image: null },
+  screen: { hidden: true, image: null, liveUrl: null },
 }

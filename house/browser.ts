@@ -7,12 +7,15 @@ export type SessionLike = {
   act(instruction: string): Promise<unknown>
   extract(instruction: string): Promise<string>
   passwordVisible(): Promise<boolean>
-  shot(): Promise<Buffer>
+  liveUrl(): string | null
+  /** Open the cloud session if needed (for live-view + password checks). */
+  ensure(): Promise<void>
 }
 
 export type LivePort = BrowserPort & {
   passwordVisible(): Promise<boolean>
-  shot(): Promise<Buffer | null>
+  liveUrl(): string | null
+  ensure(): Promise<void>
 }
 
 export function portFromSession(session: SessionLike): LivePort {
@@ -30,9 +33,7 @@ export function portFromSession(session: SessionLike): LivePort {
       return { url: session.url(), text: await session.text(), quote }
     },
     passwordVisible: () => session.passwordVisible(),
-    async shot() {
-      if (await session.passwordVisible()) return null
-      return session.shot()
-    },
+    liveUrl: () => session.liveUrl(),
+    ensure: () => session.ensure(),
   }
 }

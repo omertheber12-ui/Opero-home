@@ -27,7 +27,7 @@ function blank(): ViewState {
     plan: null,
     phase: "idle",
     driver: "agent",
-    screen: { hidden: false, image: null },
+    screen: { hidden: false, image: null, liveUrl: null },
   }
 }
 

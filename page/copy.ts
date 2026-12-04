@@ -18,6 +18,7 @@ export const COPY = {
   activityToday: "What Opero did today",
   nextUp: "Next up",
   live: "LIVE",
+  offline: "Offline",
   takeOver: "Take over",
   giveBack: "Give back to Opero",
   signingIn: "Signing in…",

@@ -2,6 +2,7 @@ import type { ViewState } from "../shared/types.js"
 import { COPY } from "./copy.js"
 import { composer } from "./composer.js"
 import { icon } from "./icons.js"
+import { liveStreamFrame, screenIsLive } from "./screen-live.js"
 
 function escapeHtml(text: string): string {
   return text
@@ -12,6 +13,7 @@ function escapeHtml(text: string): string {
 }
 
 export function computer(state: ViewState, ui: { planOpen?: boolean } = {}): string {
+  const live = screenIsLive(state.screen)
   const stage = state.screen.hidden
     ? `<section id="signing-cover" class="signing-cover">
         <div class="signing-card lg">
@@ -20,8 +22,8 @@ export function computer(state: ViewState, ui: { planOpen?: boolean } = {}): str
           <p>${COPY.signingWhy}</p>
         </div>
       </section>`
-    : state.screen.image
-      ? `<img class="screen-jpeg computer-stream" alt="" src="data:image/jpeg;base64,${state.screen.image}" />`
+    : live && state.screen.liveUrl
+      ? liveStreamFrame(state.screen.liveUrl, "live-stream computer-stream")
       : `<div class="computer-fallback">Connecting to Opero's screen…</div>`
 
   const islandTitle = state.screen.hidden

@@ -1,6 +1,7 @@
 import type { ViewState } from "../shared/types.js"
 import { COPY } from "./copy.js"
 import { icon, operoMark } from "./icons.js"
+import { liveStreamFrame, screenIsLive } from "./screen-live.js"
 
 function escapeHtml(text: string): string {
   return text
@@ -31,19 +32,26 @@ export function home(state: ViewState): string {
       </section>`
     : ""
 
+  const live = screenIsLive(state.screen)
+  const thumbBody = live && state.screen.liveUrl
+    ? liveStreamFrame(state.screen.liveUrl, "live-stream thumb-stream")
+    : `<div class="thumb-stage"></div>`
+  const thumbLive = live
+    ? `<span class="live-badge"><i class="dot pulse"></i>${COPY.live}</span>`
+    : `<span class="live-badge is-offline"><i class="dot"></i>${COPY.offline}</span>`
+
   const now = state.now
     ? `<section id="now-card" class="now-card">
         <p class="eyebrow"><span class="dot pulse mint-light"></span>${COPY.nowEyebrow}<span>Step ${state.now.step} of ${state.now.total}</span></p>
         <h2>${escapeHtml(state.now.line)}</h2>
         <p><bdi>${escapeHtml(state.now.site)}</bdi></p>
         ${nowProgress(state.now.step, state.now.total)}
-        <button id="now-watch" type="button" class="thumb" aria-label="${COPY.watch}">
-          ${state.screen.hidden || !state.screen.image
-            ? `<div class="thumb-stage"></div>`
-            : `<img class="screen-jpeg" alt="" src="data:image/jpeg;base64,${state.screen.image}" />`}
-          <span class="live-badge"><i class="dot pulse"></i>${COPY.live}</span>
+        <div class="thumb">
+          ${thumbBody}
+          <button id="now-watch" type="button" class="thumb-hit" aria-label="${COPY.watch}"></button>
+          ${thumbLive}
           <span class="watch-pill">${COPY.watch}</span>
-        </button>
+        </div>
       </section>`
     : ""
 
@@ -70,7 +78,9 @@ export function home(state: ViewState): string {
   <main class="screen-home">
     <header class="home-header">
       <div class="wordmark" dir="ltr" aria-label="Opero">${operoMark(28)}<span class="pero">PERO</span></div>
-      <span class="live-pill lg"><i class="dot pulse"></i>${COPY.live}</span>
+      ${live
+        ? `<span class="live-pill lg"><i class="dot pulse"></i>${COPY.live}</span>`
+        : `<span class="live-pill lg is-offline"><i class="dot"></i>${COPY.offline}</span>`}
     </header>
     <p class="greet">${escapeHtml(state.greeting)}</p>
     <h1 class="home-line">${escapeHtml(state.homeLine)}</h1>

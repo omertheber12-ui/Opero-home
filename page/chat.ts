@@ -1,6 +1,7 @@
 import type { ViewState } from "../shared/types.js"
 import { COPY } from "./copy.js"
 import { composer } from "./composer.js"
+import { screenIsLive } from "./screen-live.js"
 
 function escapeHtml(text: string): string {
   return text
@@ -13,7 +14,10 @@ function escapeHtml(text: string): string {
 export function chat(state: ViewState): string {
   const empty = state.thread.length === 0 && !state.plan
   const ambient = `<div class="ambient" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>`
-  const header = `<header class="chat-header"><strong>Opero</strong><span class="live-mini"><i class="dot"></i>Live</span></header>`
+  const live = screenIsLive(state.screen)
+  const header = live
+    ? `<header class="chat-header"><strong>Opero</strong><span class="live-mini"><i class="dot"></i>${COPY.live}</span></header>`
+    : `<header class="chat-header"><strong>Opero</strong><span class="live-mini is-offline"><i class="dot"></i>${COPY.offline}</span></header>`
 
   if (empty) {
     return `${ambient}<main class="screen-chat is-empty">

@@ -21,6 +21,15 @@ describe("acceptViewState", () => {
     expect(state!.plan).toBeNull()
     expect(state!.phase).toBe("idle")
     expect(state!.driver).toBe("agent")
-    expect(state!.screen).toEqual({ hidden: false, image: null })
+    expect(state!.screen).toEqual({ hidden: false, image: null, liveUrl: null })
+  })
+
+  it("keeps liveUrl when present on screen", () => {
+    const state = acceptViewState({
+      type: "state",
+      screen: { hidden: false, liveUrl: "https://example.test/live" },
+    })
+    expect(state!.screen.liveUrl).toBe("https://example.test/live")
+    expect(state!.screen.image).toBeNull()
   })
 })

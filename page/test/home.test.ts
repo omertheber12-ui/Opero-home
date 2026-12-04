@@ -4,11 +4,11 @@ import { idle, working } from "../fixtures.js"
 import { COPY } from "../copy.js"
 
 describe("home", () => {
-  it("shows greeting live pill and clear line without needs", () => {
+  it("shows greeting offline pill and clear line without needs", () => {
     const html = home(idle)
     expect(html).toContain(idle.greeting)
-    expect(html).toContain(COPY.live)
-    expect(html).toContain('class="live-pill lg"')
+    expect(html).toContain(COPY.offline)
+    expect(html).toContain('class="live-pill lg is-offline"')
     expect(html).toContain('class="opero-mark"')
     expect(html).toContain('<span class="pero">PERO</span>')
     expect(html).not.toContain('id="needs-card"')

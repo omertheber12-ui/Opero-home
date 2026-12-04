@@ -34,4 +34,15 @@ describe("dock and not-built", () => {
     expect(style).toMatch(/\.dock-fade[\s\S]*color-mix\(in srgb, var\(--bg\)/)
     expect(style).not.toMatch(/rgb\(245\s+247\s+250/)
   })
+
+  it("shows the same Opero mark as the header and pulses the orb glow", () => {
+    const html = dock({ active: "home", pending: false })
+    expect(html).toContain('fill="var(--navy)"')
+    expect(html).toContain('fill="var(--mint)"')
+    const style = readFileSync(resolve("page/style.css"), "utf8")
+    const glass = readFileSync(resolve("page/glass.css"), "utf8")
+    expect(style).toMatch(/\.dock-orb[\s\S]*animation:\s*orb-glow/)
+    expect(style).not.toMatch(/\.dock-orb-mark \.opero-mark rect:first-child/)
+    expect(glass).toMatch(/@keyframes orb-glow/)
+  })
 })

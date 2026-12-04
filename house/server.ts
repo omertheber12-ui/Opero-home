@@ -10,6 +10,7 @@ import { parsePlan, planPrompt, revisePrompt } from "./planner.js"
 import { portFromSession, type LivePort, type SessionLike } from "./browser.js"
 import { createCachedOpener } from "./browser-session.js"
 import { logCloud } from "./cloud-log.js"
+import { fetchLiveViewUrl } from "./live-view.js"
 import { createRuntime } from "./runtime.js"
 import { browserbaseSessionLogs, saveSessionLogs } from "./session-log.js"
 import { replyText, talkPrompt } from "./talk.js"
@@ -17,6 +18,12 @@ import { parseClientFrame } from "../shared/types.js"
 
 const files = directoryFiles(join(process.cwd(), PROJECT_DIR))
 let sessionId = ""
+let liveViewUrl: string | null = null
+
+function broadcast(): void {
+  const payload = JSON.stringify(runtime.state)
+  for (const client of sockets) client.send(payload)
+}
 
 function sessionPort(): LivePort {
   const apiKey = process.env.BROWSERBASE_API_KEY?.trim() ?? ""
@@ -26,6 +33,7 @@ function sessionPort(): LivePort {
     launch: async () => {
       const browser = await browserbase.launch({ apiKey, projectId })
       sessionId = browser.sessionId ?? ""
+      liveViewUrl = await fetchLiveViewUrl(sessionId, apiKey)
       const stagehand = await Stagehand.create({ browser })
       const context = stagehand.browser.context
       const page = (await context.activePage()) ?? (await context.newPage())
@@ -44,7 +52,8 @@ function sessionPort(): LivePort {
         async passwordVisible() {
           return (await page.locator("input[type=password]").count()) > 0
         },
-        async shot() { return Buffer.from(await page.screenshot({ type: "jpeg", quality: 60 })) },
+        liveUrl: () => liveViewUrl,
+        async ensure() { /* session already opened by createCachedOpener */ },
       }
     },
   })
@@ -55,7 +64,8 @@ function sessionPort(): LivePort {
     act: async (instruction) => (await open()).act(instruction),
     extract: async (instruction) => (await open()).extract(instruction),
     passwordVisible: async () => (await open()).passwordVisible(),
-    shot: async () => (await open()).shot(),
+    liveUrl: () => liveViewUrl,
+    ensure: async () => { await open() },
   })
 }
 
@@ -130,21 +140,39 @@ wss.on("connection", (socket) => {
   socket.on("close", () => sockets.delete(socket))
 })
 
+/** Keep screen.liveUrl + hidden in sync with the live Browserbase session (no JPEG UI). */
 setInterval(() => {
-  if (runtime.state.phase === "idle") return
-  void browser.shot().then((image) => {
-    runtime.state.screen = image
-      ? { hidden: false, image: image.toString("base64") }
-      : { hidden: true, image: null }
-    if (!image) {
-      runtime.state.phase = "signing-in"
-      runtime.state.homeLine = SIGNING_BODY
+  if (runtime.state.phase === "idle") {
+    if (runtime.state.screen.liveUrl || runtime.state.screen.hidden) {
+      runtime.state.screen = { hidden: false, image: null, liveUrl: null }
+      if (runtime.state.homeLine === SIGNING_BODY) runtime.state.homeLine = ""
+      broadcast()
+    }
+    return
+  }
+  void browser.ensure().then(async () => {
+    const password = await browser.passwordVisible()
+    const url = browser.liveUrl()
+    const next = password
+      ? { hidden: true, image: null, liveUrl: null as string | null }
+      : { hidden: false, image: null, liveUrl: url }
+    const changed =
+      runtime.state.screen.hidden !== next.hidden ||
+      runtime.state.screen.liveUrl !== next.liveUrl
+    runtime.state.screen = next
+    if (password) {
+      if (runtime.state.phase !== "signing-in") {
+        runtime.state.phase = "signing-in"
+        runtime.state.homeLine = SIGNING_BODY
+      }
     } else if (runtime.state.phase === "signing-in") {
       runtime.state.phase = "running"
       if (runtime.state.homeLine === SIGNING_BODY) runtime.state.homeLine = ""
     }
-    for (const client of sockets) client.send(JSON.stringify(runtime.state))
-  }).catch(() => undefined)
+    if (changed || password || runtime.state.phase === "signing-in") broadcast()
+  }).catch((err) => {
+    logCloud({ level: "warn", where: "house.screen", message: "live screen sync failed", err })
+  })
 }, SCREEN_INTERVAL_MS)
 
 const apiKey = process.env.BROWSERBASE_API_KEY?.trim() ?? ""
