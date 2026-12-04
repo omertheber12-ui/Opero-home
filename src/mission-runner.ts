@@ -1,8 +1,6 @@
-import type { Computer } from "../computer.js"
-import { isBotChallenge } from "../computer/challenge.js"
-import { pageReading } from "../computer/snapshot.js"
-import type { StatusBoard, WorkPhase, WorkStatus } from "./work-status.js"
-import { emptyLoopSnapshot, type LoopSnapshot } from "./loop-state.js"
+import type { Computer } from "./computer.js"
+import { isBotChallenge } from "./computer/challenge.js"
+import { pageReading } from "./computer/snapshot.js"
 import {
   BOT_CHECK_NO_VIEW,
   BOT_CHECK_STATUS,
@@ -79,8 +77,8 @@ import {
   VERIFY_END_QUESTION,
   WRONG_ACCOUNT_ASK,
   WRONG_DETAIL_ASK,
-} from "../config.js"
-import { isBlankUrl, toHttpUrl } from "../computer/url.js"
+} from "./config.js"
+import { isBlankUrl, toHttpUrl } from "./computer/url.js"
 import {
   actionFingerprint,
   blankMission,
@@ -121,11 +119,87 @@ import {
   type Step,
   type TraceEvent,
   type TraceWriter,
-} from "../mission-rules.js"
-import type { Executor, Planner, Steer } from "../agents.js"
-import { credentialForMissing, withRequestId, type CredentialDraft, type CredentialRequest } from "../vault/credential-request.js"
-import { transcript } from "../vault/vault.js"
-import type { Vault } from "../vault/vault.js"
+} from "./mission-rules.js"
+import type { Executor, Planner, Steer } from "./agents.js"
+import { credentialForMissing, withRequestId, type CredentialRequest } from "./vault/credential-request.js"
+import { transcript } from "./vault/vault.js"
+import type { Vault } from "./vault/vault.js"
+
+export type WorkPhase = "planning" | "browsing" | "challenge" | "waiting" | "done" | "blocked"
+
+export type WorkStatus = {
+  missionId: string
+  phase: WorkPhase
+  stepHint: string
+  lastAction: string
+  challenge: boolean
+  updatedAt: number
+  detail: string
+  stagnantActions?: number
+  failedOpen?: boolean
+  siteError?: boolean
+  budgetUsed?: boolean
+}
+
+export type StatusBoard = {
+  set(status: WorkStatus): void
+  get(): WorkStatus | null
+}
+
+export function createStatusBoard(initial: WorkStatus | null = null): StatusBoard {
+  let current: WorkStatus | null = initial
+  return {
+    set(status) {
+      current = status
+    },
+    get() {
+      return current
+    },
+  }
+}
+
+/**
+ * Everything a MissionRunner needs to continue in a fresh process (one Vercel round per call).
+ * Per-invocation guards (`working`, `reviewing`, `clickInFlight`) are not saved.
+ */
+export type LoopSnapshot = {
+  v: 1
+  mission: Mission | null
+  pendingCredential: CredentialRequest | null
+  queue: string[]
+  driver: "agent" | "user"
+  lastActivityMs: number
+  notes: string[]
+  carryNotes: string[]
+  level: Level
+  language: Language
+  replans: number
+  badQuotes: number
+  emptyPageWaits: number
+  previousAction: AgentAction | null
+  previousUrl: string
+  recent: AgentAction[]
+  recentResults: RecentResult[]
+  beforeControls: string
+  actionErrors: number
+  challengeAttempts: number
+  id: number
+  lastSnapshotId: string
+  lastTitle: string
+  lastHeadings: string[]
+  pendingLine: string | null
+  roundScheduled: boolean
+}
+
+export function emptyLoopSnapshot(language: Language, level: Level, nowMs = Date.now()): LoopSnapshot {
+  return {
+    v: 1, mission: null, pendingCredential: null, queue: [], driver: "agent", lastActivityMs: nowMs,
+    notes: [], carryNotes: [], level, language, replans: 0, badQuotes: 0, emptyPageWaits: 0,
+    previousAction: null, previousUrl: "", recent: [], recentResults: [], beforeControls: "",
+    actionErrors: 0, challengeAttempts: 0, id: 1, lastSnapshotId: "", lastTitle: "", lastHeadings: [],
+    pendingLine: null, roundScheduled: false,
+  }
+}
 
 export type LoopEvent =
   | { type: "message"; role: "user" | "agent"; text: string }
@@ -163,7 +237,7 @@ type Deps = {
 
 export type RoundResult = "again" | "stop"
 
-export class HouseLoop {
+export class MissionRunner {
   mission: Mission | null = null
   pendingCredential: CredentialRequest | null = null
   queue: string[] = []

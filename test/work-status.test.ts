@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createStatusBoard } from "../src/agent/work-status.js"
+import { createStatusBoard } from "../src/mission-runner.js"
 
 describe("work status", () => {
   it("stores the latest snapshot without waiting", () => {

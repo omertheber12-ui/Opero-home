@@ -16,7 +16,7 @@ describe("house socket contract", () => {
 
   it("emits only contract types with contract shapes", async () => {
     const server = await readFile(new URL("../src/chat/server.ts", import.meta.url), "utf8")
-    const loop = await readFile(new URL("../src/agent/loop.ts", import.meta.url), "utf8")
+    const loop = await readFile(new URL("../src/mission-runner.ts", import.meta.url), "utf8")
     expect(server).not.toContain('type: "labels"')
     expect(server).toContain("readSocketFrame")
     expect(server).not.toContain("JSON.parse(raw)")

@@ -1,5 +1,4 @@
-import type { HouseLoop } from "../agent/loop.js"
-import type { StatusBoard } from "../agent/work-status.js"
+import type { MissionRunner, StatusBoard } from "../mission-runner.js"
 import { StagehandComputer, type Computer } from "../computer.js"
 import { MISSING_GROK_KEY_SHORT } from "../config.js"
 import type { Language, Level } from "../mission-rules.js"
@@ -10,7 +9,7 @@ export type HouseSettings = { level: Level; language: Language }
 /** What one inbound page message may touch. Shared by the socket and the HTTP house. */
 export type InboundCtx = {
   loop: Pick<
-    HouseLoop,
+    MissionRunner,
     | "level"
     | "language"
     | "driver"

@@ -2,8 +2,7 @@ import { createServer } from "node:http"
 import { readSocketFrame } from "./frame.js"
 import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
-import { HouseLoop } from "../agent/loop.js"
-import { createStatusBoard } from "../agent/work-status.js"
+import { createStatusBoard, MissionRunner } from "../mission-runner.js"
 import { ActorAgent, PlannerAgent, type Executor, type Planner } from "../agents.js"
 import { loadEnvFile } from "../boot/env.js"
 import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
@@ -172,7 +171,7 @@ const houseEmit = createHouseEmit({
   getMission: () => loop.mission,
 })
 
-const loop = new HouseLoop({
+const loop = new MissionRunner({
   planner: brain.planner,
   executor: brain.executor,
   computer,

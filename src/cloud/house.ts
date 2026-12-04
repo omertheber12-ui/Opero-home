@@ -3,9 +3,13 @@ import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { Executor, Planner } from "../agents.js"
-import { HouseLoop } from "../agent/loop.js"
-import { emptyLoopSnapshot, type LoopSnapshot } from "../agent/loop-state.js"
-import { createStatusBoard, type WorkStatus } from "../agent/work-status.js"
+import {
+  createStatusBoard,
+  emptyLoopSnapshot,
+  MissionRunner,
+  type LoopSnapshot,
+  type WorkStatus,
+} from "../mission-runner.js"
 import type { Computer } from "../computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
@@ -84,7 +88,7 @@ export function backoffMs(attempt: number): number {
 type OutEvent = { type: string; [k: string]: unknown }
 
 type Held = {
-  loop: HouseLoop
+  loop: MissionRunner
   computer: Computer
   state: CloudState
   /** The time this call started. */
@@ -293,7 +297,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     vault = liveVault
     const outbox: OutEvent[] = []
     const flags = { queueRound: false, roundDelayMs: 0, graceDelayMs: null as number | null }
-    let current: HouseLoop | null = null
+    let current: MissionRunner | null = null
 
     const touchActivity = () => {
       state.lastActivityMs = clock()
@@ -318,7 +322,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         getMission: () => loop.mission,
       })
       const { planner, executor } = env.brain()
-      const loop = new HouseLoop({
+      const loop = new MissionRunner({
         planner,
         executor,
         computer: live,

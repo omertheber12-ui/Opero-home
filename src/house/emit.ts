@@ -1,4 +1,4 @@
-import type { LoopEvent } from "../agent/loop.js"
+import type { LoopEvent } from "../mission-runner.js"
 import type { Mission } from "../mission-rules.js"
 import type { ConversationStore } from "../store/conversation-store.js"
 

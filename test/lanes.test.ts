@@ -21,7 +21,7 @@ describe("pull request lanes", () => {
   it("refuses a mix of page and house, and a contract edit inside a feature", () => {
     expect(laneError(["frontend/index.html", "src/chat/server.ts"])).toMatch(/mixes the page and the house/)
     expect(laneError(["frontend/index.html", "frontend/socket-contract.json"])).toMatch(/contract/)
-    expect(laneError(["src/agent/loop.ts", "frontend/CONTRACT.md"])).toMatch(/contract/)
+    expect(laneError(["src/mission-runner.ts", "frontend/CONTRACT.md"])).toMatch(/contract/)
   })
 
   it("treats api/ and the root vercel.json as house", () => {

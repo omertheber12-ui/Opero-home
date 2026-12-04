@@ -4,8 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { Executor, Planner } from "../src/agents.js"
-import { HouseLoop } from "../src/agent/loop.js"
-import { createStatusBoard } from "../src/agent/work-status.js"
+import { createStatusBoard, MissionRunner } from "../src/mission-runner.js"
 import type { Computer, PageSnapshot } from "../src/computer.js"
 import { BLANK_URL } from "../src/config.js"
 import { applyInbound, type InboundCtx } from "../src/house/inbound.js"
@@ -121,7 +120,7 @@ function setup(overrides: Partial<InboundCtx> = {}, options: { schedule?: (delay
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }))
   const computer = closedComputer()
   const vault = new Vault(join(dir, "vault.json"), loadKey(randomBytes(32).toString("base64")))
-  const loop = new HouseLoop({
+  const loop = new MissionRunner({
     planner: options.schedule ? planningPlanner() : askingPlanner(),
     executor: doneExecutor(),
     computer,
