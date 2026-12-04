@@ -63,6 +63,7 @@ app.addEventListener("click", (event) => {
   }
   const el = target.closest("[id]") as HTMLElement | null
   if (!el || !latest) return
+  if (el.id === "composer" || el.id === "composer-input" || el.id === "composer-send") return
   if (el.id === "today-toggle") {
     const list = app.querySelector("#today-list")
     if (list instanceof HTMLElement) {
@@ -81,6 +82,13 @@ app.addEventListener("click", (event) => {
   draw()
 })
 
+app.addEventListener("input", (event) => {
+  const target = event.target
+  if (!(target instanceof HTMLInputElement) || target.id !== "composer-input") return
+  const sendBtn = app.querySelector("#composer-send")
+  if (sendBtn instanceof HTMLButtonElement) sendBtn.hidden = target.value.trim() === ""
+})
+
 app.addEventListener("submit", (event) => {
   event.preventDefault()
   const input = app.querySelector("#composer-input")
@@ -88,6 +96,8 @@ app.addEventListener("submit", (event) => {
   const result = mapComposerSubmit(text, route)
   if (result.frame) send(result.frame)
   if (input instanceof HTMLInputElement) input.value = ""
+  const sendBtn = app.querySelector("#composer-send")
+  if (sendBtn instanceof HTMLButtonElement) sendBtn.hidden = true
 })
 
 document.addEventListener("keydown", (event) => {

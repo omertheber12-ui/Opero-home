@@ -9,6 +9,7 @@ describe("dock and not-built", () => {
     expect(html).toContain('id="dock-home"')
     expect(html).toContain('id="dock-computer"')
     expect(html).toContain('id="dock-opero"')
+    expect(html).toContain("opero-face")
     expect(html).toContain('id="dock-vault"')
     expect(html).toContain('id="dock-account"')
     expect(html).toContain('id="opero-dot"')

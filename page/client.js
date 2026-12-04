@@ -12,7 +12,9 @@ function icon(name) {
     check: `<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
     chevron: `<path d="M6 9l6 6 6-6"/>`,
     hand: `<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/>`,
-    lock: `<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`
+    lock: `<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
+    shield: `<path d="M12 3.5 19 7v6c0 5-3.5 8.5-7 9.5-3.5-1-7-4.5-7-9.5V7z"/>`,
+    clock: `<circle cx="12" cy="12" r="8"/><path d="M12 8v4.2l2.8 1.8"/>`
   };
   return `<svg class="icon icon-${name}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 }
@@ -24,7 +26,7 @@ function dock(opts) {
   return `<nav class="dock lg" aria-label="Main">
     ${slot("dock-home", "home", opts.active === "home", "Home")}
     ${slot("dock-computer", "computer", opts.active === "computer", "Agent's computer")}
-    <button id="dock-opero" type="button" class="dock-orb${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}</button>
+    <button id="dock-opero" type="button" class="dock-orb opero-face${opts.active === "chat" ? " is-active" : ""}" aria-label="${opts.pending ? "Chat with Opero, something needs your OK" : "Chat with Opero"}">${dot}</button>
     ${slot("dock-vault", "vault", opts.active === "vault", "Vault")}
     ${slot("dock-account", "profile", opts.active === "profile", "Account")}
   </nav>
@@ -121,21 +123,23 @@ function chat(state) {
   if (empty) {
     return `${ambient}<main class="screen-chat is-empty">
       ${header}
-      <div class="chat-hero">
-        <div class="agent-avatar" aria-hidden="true"></div>
-        <h1>${escapeHtml2(state.greeting)}.</h1>
-        <p>${COPY.ask}</p>
-      </div>
-      <div class="prompt-stack">
-        <button id="prompt-insurance" type="button" class="prompt-chip lg">${COPY.promptInsurance}</button>
-        <button id="prompt-ok" type="button" class="prompt-chip lg">${COPY.promptReview}</button>
-        <button id="prompt-today" type="button" class="prompt-chip lg">${COPY.promptToday}</button>
+      <div class="empty-stage">
+        <div class="chat-hero">
+          <div class="agent-avatar opero-face" aria-hidden="true"></div>
+          <h1>${escapeHtml2(state.greeting)}.</h1>
+          <p>${COPY.ask}</p>
+        </div>
+        <div class="prompt-stack">
+          <button id="prompt-insurance" type="button" class="prompt-chip lg">${icon("shield")}<span>${COPY.promptInsurance}</span></button>
+          <button id="prompt-ok" type="button" class="prompt-chip lg">${icon("check")}<span>${COPY.promptReview}</span></button>
+          <button id="prompt-today" type="button" class="prompt-chip lg">${icon("clock")}<span>${COPY.promptToday}</span></button>
+        </div>
       </div>
       ${composer({ placeholder: COPY.composerMission, tone: "light" })}
     </main>`;
   }
   const thread = state.thread.map(
-    (line) => line.role === "user" ? `<p class="bubble-user">${escapeHtml2(line.text)}</p>` : `<div class="agent-row"><div class="agent-avatar sm" aria-hidden="true"></div><p class="agent-text">${escapeHtml2(line.text)}</p></div>`
+    (line) => line.role === "user" ? `<p class="bubble-user">${escapeHtml2(line.text)}</p>` : `<div class="agent-row"><div class="agent-avatar opero-face sm" aria-hidden="true"></div><p class="agent-text">${escapeHtml2(line.text)}</p></div>`
   ).join("");
   const mission = state.plan ? `<section id="working-card" class="mission-card lg">
         <p>${COPY.working} ${state.plan.current + 1} of ${state.plan.steps.length}</p>
@@ -420,6 +424,7 @@ app.addEventListener("click", (event) => {
   }
   const el = target.closest("[id]");
   if (!el || !latest) return;
+  if (el.id === "composer" || el.id === "composer-input" || el.id === "composer-send") return;
   if (el.id === "today-toggle") {
     const list = app.querySelector("#today-list");
     if (list instanceof HTMLElement) {
@@ -436,6 +441,12 @@ app.addEventListener("click", (event) => {
   if (result.frame) send(result.frame);
   draw();
 });
+app.addEventListener("input", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.id !== "composer-input") return;
+  const sendBtn = app.querySelector("#composer-send");
+  if (sendBtn instanceof HTMLButtonElement) sendBtn.hidden = target.value.trim() === "";
+});
 app.addEventListener("submit", (event) => {
   event.preventDefault();
   const input = app.querySelector("#composer-input");
@@ -443,6 +454,8 @@ app.addEventListener("submit", (event) => {
   const result = mapComposerSubmit(text, route);
   if (result.frame) send(result.frame);
   if (input instanceof HTMLInputElement) input.value = "";
+  const sendBtn = app.querySelector("#composer-send");
+  if (sendBtn instanceof HTMLButtonElement) sendBtn.hidden = true;
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && route === "computer") {

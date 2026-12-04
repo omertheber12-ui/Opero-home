@@ -1,6 +1,7 @@
 import type { ViewState } from "../shared/types.js"
 import { COPY } from "./copy.js"
 import { composer } from "./composer.js"
+import { icon } from "./icons.js"
 
 function escapeHtml(text: string): string {
   return text
@@ -18,15 +19,17 @@ export function chat(state: ViewState): string {
   if (empty) {
     return `${ambient}<main class="screen-chat is-empty">
       ${header}
-      <div class="chat-hero">
-        <div class="agent-avatar" aria-hidden="true"></div>
-        <h1>${escapeHtml(state.greeting)}.</h1>
-        <p>${COPY.ask}</p>
-      </div>
-      <div class="prompt-stack">
-        <button id="prompt-insurance" type="button" class="prompt-chip lg">${COPY.promptInsurance}</button>
-        <button id="prompt-ok" type="button" class="prompt-chip lg">${COPY.promptReview}</button>
-        <button id="prompt-today" type="button" class="prompt-chip lg">${COPY.promptToday}</button>
+      <div class="empty-stage">
+        <div class="chat-hero">
+          <div class="agent-avatar opero-face" aria-hidden="true"></div>
+          <h1>${escapeHtml(state.greeting)}.</h1>
+          <p>${COPY.ask}</p>
+        </div>
+        <div class="prompt-stack">
+          <button id="prompt-insurance" type="button" class="prompt-chip lg">${icon("shield")}<span>${COPY.promptInsurance}</span></button>
+          <button id="prompt-ok" type="button" class="prompt-chip lg">${icon("check")}<span>${COPY.promptReview}</span></button>
+          <button id="prompt-today" type="button" class="prompt-chip lg">${icon("clock")}<span>${COPY.promptToday}</span></button>
+        </div>
       </div>
       ${composer({ placeholder: COPY.composerMission, tone: "light" })}
     </main>`
@@ -36,7 +39,7 @@ export function chat(state: ViewState): string {
     .map((line) =>
       line.role === "user"
         ? `<p class="bubble-user">${escapeHtml(line.text)}</p>`
-        : `<div class="agent-row"><div class="agent-avatar sm" aria-hidden="true"></div><p class="agent-text">${escapeHtml(line.text)}</p></div>`,
+        : `<div class="agent-row"><div class="agent-avatar opero-face sm" aria-hidden="true"></div><p class="agent-text">${escapeHtml(line.text)}</p></div>`,
     )
     .join("")
 

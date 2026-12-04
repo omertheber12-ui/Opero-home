@@ -1,4 +1,20 @@
-export function icon(name: "home" | "computer" | "vault" | "profile" | "plus" | "mic" | "send" | "close" | "check" | "chevron" | "hand" | "lock"): string {
+export function icon(
+  name:
+    | "home"
+    | "computer"
+    | "vault"
+    | "profile"
+    | "plus"
+    | "mic"
+    | "send"
+    | "close"
+    | "check"
+    | "chevron"
+    | "hand"
+    | "lock"
+    | "shield"
+    | "clock",
+): string {
   const paths: Record<string, string> = {
     home: `<path d="M3.5 10.2 12 3.5l8.5 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/>`,
     computer: `<rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M8.5 20.5h7M12 16.5v4"/>`,
@@ -12,6 +28,8 @@ export function icon(name: "home" | "computer" | "vault" | "profile" | "plus" | 
     chevron: `<path d="M6 9l6 6 6-6"/>`,
     hand: `<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/>`,
     lock: `<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
+    shield: `<path d="M12 3.5 19 7v6c0 5-3.5 8.5-7 9.5-3.5-1-7-4.5-7-9.5V7z"/>`,
+    clock: `<circle cx="12" cy="12" r="8"/><path d="M12 8v4.2l2.8 1.8"/>`,
   }
   return `<svg class="icon icon-${name}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`
 }

@@ -11,6 +11,10 @@ describe("chat", () => {
     expect(html).toContain(COPY.promptReview)
     expect(html).toContain(COPY.promptToday)
     expect(html).toContain('id="prompt-insurance"')
+    expect(html).toContain('class="agent-avatar opero-face"')
+    expect(html).toContain('icon-shield')
+    expect(html).toContain('icon-check')
+    expect(html).toContain('icon-clock')
     expect(html).toContain(COPY.composerMission)
   })
 
