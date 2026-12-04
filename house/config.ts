@@ -15,3 +15,7 @@ export const GREETING = "Good evening, Omer"
 export const HOME_NEEDS_LINE = "One thing needs you."
 export const SIGNING_TITLE = "Signing in…"
 export const SIGNING_BODY = "I hide the screen while a password is on it."
+export const OPENCLAW_GATEWAY_PORT = Number(process.env.OPENCLAW_GATEWAY_PORT ?? 18789)
+export const OPENCLAW_SESSION_KEY = process.env.OPENCLAW_SESSION_KEY ?? "main"
+export const OPENCLAW_EMBED = process.env.OPENCLAW_EMBED !== "0"
+export const OPENCLAW_OFFLINE_TEXT = "Opero brain is offline."
