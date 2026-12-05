@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { blankMission } from "../src/domain/mission.js"
-import { helloEvents } from "../src/house/hello.js"
+import { blankMission } from "../src/mission-rules.js"
+import { helloEvents } from "../src/house.js"
 
 const base = {
   level: 2 as const,

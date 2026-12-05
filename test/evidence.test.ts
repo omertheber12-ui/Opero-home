@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
 import {
   evidenceOnPage,
+  groundedEvidence,
   quotedEvidence,
   requestKeywords,
   topicLinesFromPage,
-} from "../src/domain/evidence.js"
+} from "../src/mission-rules.js"
 
 describe("evidence", () => {
   it("accepts a quote when whitespace differs", () => {
@@ -28,6 +29,22 @@ describe("evidence", () => {
     const page = "Qatari delegation visits Tehran for talks, Iranian official says\nMarkets open higher"
     const evidence = "November 21, 2026: Qatari delegation visits Tehran for talks, Iranian official says."
     expect(quotedEvidence(page, evidence)).toContain("Qatari delegation visits Tehran")
+  })
+
+  it("keeps a short answer that is a whole line on the page", () => {
+    const page =
+      "Example Domain\nThis domain is for use in documentation examples without needing permission. Avoid use in operations.\nLearn more"
+    expect(groundedEvidence(page, "Example Domain", "Open example.com and tell me the main heading")).toBe(
+      "Example Domain",
+    )
+  })
+
+  it("matches a quote on a page that hides zero-width characters between words", () => {
+    const page =
+      "Bitcoin down 13.8% at $41,399\nDec 5 (Reuters) - Bitcoin, \u200bthe \u200cworld's \u200blargest \u200bcryptocurrency \u2060by \u200bmarket \u200bvalue, was down."
+    const evidence =
+      "Bitcoin down 13.8% at $41,399\nDec 5 (Reuters) - Bitcoin, the world's largest cryptocurrency by market value, was down."
+    expect(quotedEvidence(page, evidence)).toBe(evidence)
   })
 
   it("pulls topic lines from the page when the model invents a summary", () => {

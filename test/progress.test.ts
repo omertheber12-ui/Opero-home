@@ -5,7 +5,7 @@ import {
   missionBudget,
   STALL_ACTIONS,
   STRATEGY_LIMIT,
-} from "../src/domain/progress.js"
+} from "../src/mission-rules.js"
 
 describe("progress", () => {
   it("clamps the mission budget from step count", () => {

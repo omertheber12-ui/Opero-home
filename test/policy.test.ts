@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { blankMission, withPlan } from "../src/domain/mission.js"
+import { blankMission, withPlan } from "../src/mission-rules.js"
 import {
   actionFingerprint,
   consequential,
@@ -8,8 +8,8 @@ import {
   parseApprovalReply,
   pauseBlocks,
   wrongAccount,
-} from "../src/domain/policy.js"
-import type { Step } from "../src/domain/types.js"
+} from "../src/mission-rules.js"
+import type { Step } from "../src/mission-rules.js"
 
 function step(overrides: Partial<Step> = {}): Step {
   return {
@@ -27,7 +27,7 @@ function step(overrides: Partial<Step> = {}): Step {
 
 describe("policy", () => {
   it("treats a Pay button as consequential even when commit is false", () => {
-    const action = { type: "click" as const, ref: 1, commit: false }
+    const action = { type: "stagehand_act" as const, instruction: "Press the button", commit: false }
     expect(consequential(action, "Pay now", "read", step())).toBe(true)
     expect(consequential(action, "Next article", "read", step())).toBe(false)
   })
@@ -41,7 +41,7 @@ describe("policy", () => {
     expect(pauseBlocks(mission)).toBe(true)
     const decision = decidePolicy({
       mission,
-      action: { type: "goto", url: "https://example.com" },
+      action: { type: "stagehand_act", instruction: "Go to https://example.com" },
       url: "about:blank",
       controlName: "",
       pageText: "",
@@ -51,7 +51,7 @@ describe("policy", () => {
 
   it("asks on level 1 when the control is named Pay and commit is false", () => {
     const mission = withPlan(blankMission("m1", "pay bill", 1), "end", [step()])
-    const action = { type: "click" as const, ref: 3, commit: false }
+    const action = { type: "stagehand_act" as const, instruction: "Press the button", commit: false }
     const decision = decidePolicy({
       mission,
       action,
@@ -70,7 +70,11 @@ describe("policy", () => {
     expect(parseApprovalReply("כן")).toBe("yes")
     expect(parseApprovalReply("no")).toBe("no")
     expect(parseApprovalReply("try the other button")).toBe("guidance")
-    const fingerprint = actionFingerprint("https://a", { type: "click", ref: 1, commit: true }, "Submit")
+    const fingerprint = actionFingerprint(
+      "https://a",
+      { type: "stagehand_act", instruction: "Submit the form", commit: true },
+      "Submit",
+    )
     const pending = {
       ...withPlan(blankMission("m1", "go", 1), "end", [step()]),
       approval: { fingerprint, status: "pending" as const },
@@ -87,7 +91,7 @@ describe("policy", () => {
     }
     const decision = decidePolicy({
       mission,
-      action: { type: "click", ref: 1, commit: true },
+      action: { type: "stagehand_act", instruction: "Submit the form", commit: true },
       url: "https://a",
       controlName: "Submit",
       pageText: "",

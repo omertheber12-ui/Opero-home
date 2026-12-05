@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatOutline, pageReading } from "../src/computer/snapshot.js"
+import { formatOutline, pageReading } from "../src/computer.js"
 
 describe("page reading", () => {
   it("keeps the document title when the body has no heading element", () => {

@@ -1,6 +1,6 @@
 # Run the house on Railway
 
-The house is the Node server in `src/chat/server.ts`. There is no access code: until user sign-in lands, the house is open to anyone who knows its address.
+The house is the Node server in `src/server.ts`. There is no access code: until user sign-in lands, the house is open to anyone who knows its address.
 
 ## Steps
 

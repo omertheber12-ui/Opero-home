@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { GRACE_MS, graceDeadline, graceOpen } from "../src/domain/grace.js"
+import { GRACE_MS, graceDeadline, graceOpen } from "../src/mission-rules.js"
 
 describe("grace", () => {
   it("stays open until ten minutes after the last activity", () => {

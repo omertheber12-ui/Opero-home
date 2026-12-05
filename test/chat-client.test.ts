@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseJsonContent, threadToChatMessages } from "../src/model/chat-client.js"
+import { parseJsonContent, threadToChatMessages } from "../src/ai-chat.js"
 
 describe("parseJsonContent", () => {
   it("parses plain JSON", () => {

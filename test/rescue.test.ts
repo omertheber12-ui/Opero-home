@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { blankMission, withPlan } from "../src/domain/mission.js"
-import { buildRescuePacket, isSafetyStop, shouldRescue } from "../src/domain/rescue.js"
-import type { Step } from "../src/domain/types.js"
+import { blankMission, withPlan } from "../src/mission-rules.js"
+import { buildRescuePacket, isSafetyStop, shouldRescue } from "../src/mission-rules.js"
+import type { Step } from "../src/mission-rules.js"
 
 const step: Step = {
   id: "s1",
@@ -37,7 +37,7 @@ describe("rescue", () => {
     const packet = buildRescuePacket({
       mission,
       url: "https://example.com",
-      recent: [{ action: { type: "click", ref: 1, commit: false }, result: "ok" }],
+      recent: [{ action: { type: "stagehand_act", instruction: "Click Go", commit: false }, result: "ok" }],
       failure: "stuck",
       nowMs: 6_000,
     })

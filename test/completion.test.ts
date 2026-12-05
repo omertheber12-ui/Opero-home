@@ -5,9 +5,9 @@ import {
   mayAutoFinish,
   raiseOutcome,
   transactProof,
-} from "../src/domain/completion.js"
-import { blankMission } from "../src/domain/mission.js"
-import type { Step } from "../src/domain/types.js"
+} from "../src/mission-rules.js"
+import { blankMission } from "../src/mission-rules.js"
+import type { Step } from "../src/mission-rules.js"
 
 function step(overrides: Partial<Step> = {}): Step {
   return {
