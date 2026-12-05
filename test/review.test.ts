@@ -34,6 +34,13 @@ describe("planner review", () => {
     expect(needsPlannerReview({ action: { type: "stagehand_act", instruction: "Go to https://a.example" }, url: "https://start.example", previousUrl: "", previousAction: null, step: undefined })).toBe(false)
   })
 
+  it("sends done to the planner while later plan steps are still open", () => {
+    const done = { type: "done" as const, evidence: "S&P 500 snaps 3-day skid" }
+    const base = { action: done, url: "https://www.cnbc.com/world-markets/", previousUrl: "", previousAction: null }
+    expect(needsPlannerReview({ ...base, openSteps: 3 })).toBe(true)
+    expect(needsPlannerReview({ ...base, openSteps: 1 })).toBe(false)
+  })
+
   it("detects a host contradiction against the current step", () => {
     expect(
       pageContradictsPlan("https://other.example/x", "welcome", {

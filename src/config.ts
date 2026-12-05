@@ -12,6 +12,14 @@ export const REVIEW_REASONING_EFFORT = "low"
 export const PAGE_TITLE_IS_HEADING =
   "If HEADINGS is empty, PAGE_TITLE is the main heading. doneWhen describes the moment; it is not a phrase to search for on the page. Do not ask to open another address when the browser is already on the step site."
 
+export const ACTOR_DONE_RULE =
+  "Reply done only when the end is met on this page. When a later plan step is still ahead (for example opening an article from a list), do that step first with stagehand_act. Step status can lag behind the browser: judge from the URL and the page which step you are on, and never go back to an earlier step's page once you are past it."
+export const DONE_REVIEW_RULE =
+  "When the proposed action is done, approve only if this page and the evidence meet the end. If the end needs a page or a step the browser has not reached yet (for example an opened article rather than a list or a home page), reply replace with the stagehand_act for the next step."
+
+export const BLOCKED_SITE_RULE =
+  "When the site blocks the browser (a verification wall, access denied, or a robot check that does not clear) and the person did not name that site, do not ask the person. Reply replan with steps on another well-known public site that serves the same need."
+
 export const BLANK_URL = "about:blank"
 export const CHROME_NEW_TAB_URL = "chrome://newtab/"
 export const CHROME_NEW_TAB_PREFIX = "chrome://new-tab"
@@ -130,6 +138,7 @@ export const THINKING_OPENING_COMPUTER = "Opening the computer…"
 export const THINKING_READING = "Reading your message…"
 export const THINKING_PROGRESS = "Working on the current step."
 export const THINKING_REVIEWING = "Reviewing what went wrong…"
+export const THINKING_CHECKING_ANSWER = "Checking the answer against the page…"
 export const STATUS_PLANNING = "Planning the mission"
 export const STATUS_OPENING_COMPUTER = "Opening the computer"
 export const STATUS_CHOOSING_ACTION = "Choosing the next action"

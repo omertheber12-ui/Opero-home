@@ -111,8 +111,11 @@ const HEADLINE_MIN = 28
 const HEADLINE_MAX = 220
 const HEADLINE_CAP = 6
 
+/** Sites such as Reuters hide these between words; they are invisible on the page. */
+const ZERO_WIDTH = /[\u200b-\u200d\u2060\ufeff]/g
+
 export function normalizeText(value: string): string {
-  return value.replace(/\s+/g, " ").trim().toLowerCase()
+  return value.replace(ZERO_WIDTH, "").replace(/\s+/g, " ").trim().toLowerCase()
 }
 
 const STOPWORDS = new Set(
@@ -728,13 +731,23 @@ export function needsPlannerReview(input: {
   stagnantActions?: number
   pageText?: string
   step?: Step
+  /** Plan steps not yet marked done, the current one included. */
+  openSteps?: number
 }): boolean {
   const { action, url, previousUrl, previousAction } = input
   if (action.type === "request_review") return true
+  if (action.type === "done" && (input.openSteps ?? 0) >= 2) return true
   if ((input.stagnantActions ?? 0) >= STALL_ACTIONS) return true
   if (pageContradictsPlan(url, input.pageText ?? "", input.step)) return true
   if (previousAction && previousUrl === url && sameAction(previousAction, action)) return true
   return false
+}
+
+/** The whole plan as numbered lines, so a model sees the steps after the current one. */
+export function planOutline(steps: Step[]): string {
+  return steps
+    .map((step, index) => `${index + 1}. [${step.status}] ${step.text} (site: ${step.site}; done when: ${step.doneWhen})`)
+    .join("\n")
 }
 
 export function pageContradictsPlan(url: string, pageText: string, step: Step | undefined): boolean {

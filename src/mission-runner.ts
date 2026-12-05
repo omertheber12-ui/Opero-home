@@ -63,6 +63,7 @@ import {
   THINKING_PLANNING,
   THINKING_PROGRESS,
   THINKING_READING,
+  THINKING_CHECKING_ANSWER,
   THINKING_REVIEWING,
   UNGROUNDED_DONE_COPY,
   UNKNOWN_COMMIT_AFTER_DONE,
@@ -97,6 +98,7 @@ import {
   mayAutoFinish,
   needsPlannerReview,
   pauseBlocks,
+  planOutline,
   shouldRescue,
   stepsAreClear,
   userEditsEnd,
@@ -1073,6 +1075,7 @@ export class MissionRunner {
         stagnantActions: this.mission.stagnantActions,
         pageText,
         step,
+        openSteps: this.mission.steps.filter((item) => item.status !== "done").length,
       })
     if (mustReview) {
       const reviewed = await this.runPlannerReview(action, pageText, url, undefined)
@@ -1177,7 +1180,7 @@ export class MissionRunner {
     rescue: ReturnType<typeof buildRescuePacket> | undefined,
   ): Promise<AgentAction | "stop" | "retry"> {
     if (!this.mission) return "stop"
-    this.think(THINKING_REVIEWING)
+    this.think(action.type === "done" ? THINKING_CHECKING_ANSWER : THINKING_REVIEWING)
     let verdict
     try {
       verdict = await this.deps.planner.review({
@@ -1188,6 +1191,8 @@ export class MissionRunner {
         title: this.lastTitle,
         headings: this.lastHeadings,
         stepText: this.mission.steps.find((item) => item.status !== "done")?.text ?? "",
+        planText: planOutline(this.mission.steps),
+        url,
         screenshot: rescue?.screenshot,
         rescue,
       })

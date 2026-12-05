@@ -39,6 +39,14 @@ describe("evidence", () => {
     )
   })
 
+  it("matches a quote on a page that hides zero-width characters between words", () => {
+    const page =
+      "Bitcoin down 13.8% at $41,399\nDec 5 (Reuters) - Bitcoin, \u200bthe \u200cworld's \u200blargest \u200bcryptocurrency \u2060by \u200bmarket \u200bvalue, was down."
+    const evidence =
+      "Bitcoin down 13.8% at $41,399\nDec 5 (Reuters) - Bitcoin, the world's largest cryptocurrency by market value, was down."
+    expect(quotedEvidence(page, evidence)).toBe(evidence)
+  })
+
   it("pulls topic lines from the page when the model invents a summary", () => {
     const page =
       "Skip to main content\nIsrael and Iran tensions rise after overnight strikes\nQatar hosts talks on Iran nuclear file\nSubscribe now"
