@@ -18,6 +18,10 @@ This directory is the maintained source for verifying Opero. Read the index, the
 - Capture the action and the next state under `.cursor/skills/verify-opero/evidence/`.
 - A missing precondition is recorded on that feature. Do not swap in a different path and call it the same claim.
 
+## Standing drive — real-site mission
+
+Every house `behavior` pull request also drives [Real-site mission](./real-site-mission.md), after the claims that pull request names. A fail there fails the verdict. Contract, style, and refactor pull requests skip it with the rest of the drive. The example.com run is a health check only and never stands in for it.
+
 ## This build — Remove Connect Grok key overlay
 
 Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Remove Connect Grok key overlay". Live house for cold boot; live house without `XAI_API_KEY` for not-ready silence.
@@ -58,6 +62,7 @@ Drive the claims in [docs/superpowers/specs/2026-11-23-chat-owns-missions.md](..
 
 ## Features
 
+- [Real-site mission](./real-site-mission.md) is the standing drive: a real news site, a click-through, and a real answer.
 - [Remove Grok key overlay](./remove-grok-key-overlay.md) covers cold boot without a key card and silent actions when not ready.
 - [Frontend split](./frontend-split.md) is the page package on 8788 talking to the house on 8787.
 - [Plan block room](./plan-block-room.md) keeps Plan tall enough under a long Mission thread.
