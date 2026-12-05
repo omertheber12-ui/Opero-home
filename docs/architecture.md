@@ -204,7 +204,7 @@ Agent browser calls throw `AgentFrozen` if the driver flipped to `user` during t
 
 ### Planner review inside the loop
 
-`needsPlannerReview` (`src/mission-rules.ts`) is true when the actor sends `request_review`, when stagnant actions reach three, when the page contradicts the plan (error page or unrelated host), when the previous action repeats on the same URL, or when the actor proposes `done` while two or more plan steps are still open.
+`needsPlannerReview` (`src/mission-rules.ts`) is true when the actor sends `request_review`, when stagnant actions reach three, when the page contradicts the plan (error page or unrelated host), when the previous action repeats on the same URL, or when the actor proposes `done` while two or more plan steps are still open or from a home or section page (`isListOrHomePage`: at most one path segment that is not an article slug, such as `/markets/`). A one-step plan can still end on a list page, so the second check does not depend on the plan.
 
 On review, the planner sees the fixed end, the whole plan with each step's status, the URL, page text, the proposed action, recent actions, and optionally a Rescue packet with a redacted screenshot. The page shows "Checking the answer against the page…" while a `done` is reviewed, and "Reviewing what went wrong…" otherwise.
 

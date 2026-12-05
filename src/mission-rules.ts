@@ -2,11 +2,13 @@ import { appendFile, mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { isBotChallenge } from "./computer.js"
 import {
+  ARTICLE_SLUG_MIN_HYPHENS,
   BLANK_URL,
   BUDGET_MAX,
   BUDGET_MIN,
   BUDGET_PER_STEP,
   CHROME_URL_PREFIX,
+  LIST_PAGE_MAX_SEGMENTS,
   RECENT_RESULTS,
   RECOVERY_LIMIT,
   STALL_ACTIONS,
@@ -722,7 +724,7 @@ export function isSiteErrorPage(pageText: string): boolean {
   return SITE_ERROR.test(pageText)
 }
 
-/** Planner review for stuck repeats, stalls, contradictions, or an explicit request. */
+/** Planner review for stuck repeats, stalls, contradictions, an explicit request, or a done that may be early. */
 export function needsPlannerReview(input: {
   action: AgentAction
   url: string
@@ -737,10 +739,26 @@ export function needsPlannerReview(input: {
   const { action, url, previousUrl, previousAction } = input
   if (action.type === "request_review") return true
   if (action.type === "done" && (input.openSteps ?? 0) >= 2) return true
+  if (action.type === "done" && isListOrHomePage(url)) return true
   if ((input.stagnantActions ?? 0) >= STALL_ACTIONS) return true
   if (pageContradictsPlan(url, input.pageText ?? "", input.step)) return true
   if (previousAction && previousUrl === url && sameAction(previousAction, action)) return true
   return false
+}
+
+/** A site's home page or a shallow section page such as /markets/, not an opened article. */
+export function isListOrHomePage(url: string): boolean {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return false
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false
+  const segments = parsed.pathname.split("/").filter(Boolean)
+  if (segments.length > LIST_PAGE_MAX_SEGMENTS) return false
+  const last = segments.at(-1) ?? ""
+  return last.split("-").length - 1 < ARTICLE_SLUG_MIN_HYPHENS
 }
 
 /** The whole plan as numbered lines, so a model sees the steps after the current one. */

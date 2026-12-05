@@ -42,6 +42,10 @@ export const CHAR_DELAY_MS = 45
 export const SCROLL_DELTA = 600
 
 export const STALL_ACTIONS = 3
+/** A URL path with at most this many segments is a home or section page, unless the last one is an article slug. */
+export const LIST_PAGE_MAX_SEGMENTS = 1
+/** A path segment with at least this many hyphens reads as an article slug. */
+export const ARTICLE_SLUG_MIN_HYPHENS = 3
 export const STRATEGY_LIMIT = 5
 export const RECOVERY_LIMIT = 3
 export const CHALLENGE_ATTEMPT_LIMIT = 3
