@@ -109,7 +109,11 @@ type AttachedPage = {
   keyPress(key: string): Promise<void>
   click(x: number, y: number): Promise<void>
   scroll(x: number, y: number, deltaX: number, deltaY: number): Promise<void>
+  goto(url: string): Promise<unknown>
 }
+
+// Stagehand act only acts on elements in the page, so it cannot open a URL.
+const NAVIGATE_INSTRUCTION = /^\s*(?:go to|open|navigate to|visit)\s+(https?:\/\/\S+?)[.,]?\s*$/i
 
 type AttachedContext = {
   activePage(): Promise<AttachedPage | undefined>
@@ -580,7 +584,14 @@ export class StagehandComputer implements Computer {
   }
 
   async act(instruction: string): Promise<void> {
-    await this.stagehandAct(instruction)
+    const target = NAVIGATE_INSTRUCTION.exec(instruction)?.[1]
+    if (!target) {
+      await this.stagehandAct(instruction)
+      return
+    }
+    this.freeze()
+    const page = await this.requirePage()
+    await page.goto(target)
   }
 
   async extract(instruction: string): Promise<string> {
