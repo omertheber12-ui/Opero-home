@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { UNREAD_PLAN } from "../src/config.js"
+import { DONE_FROM_LIST_PAGE_RULE, UNREAD_PLAN } from "../src/config.js"
 import { buildConverseMessages, buildPlanMessages, buildReviewMessages, parsePlan, parseSteer } from "../src/agents.js"
 
 describe("parsePlan", () => {
@@ -225,5 +225,20 @@ describe("planner action vocabulary", () => {
       expect(text).not.toMatch(/pointer_click/)
       expect(text).not.toMatch(/\bclick\b/)
     }
+  })
+
+  it("tells the planner a done from a list page is not an opened story", () => {
+    const review = (url: string) =>
+      joined(
+        buildReviewMessages({
+          end: "The chat reply contains the newest headline and one key fact, both copied from the page.",
+          action: { type: "done", evidence: "Wall St Week Ahead" },
+          pageText: "Wall St Week Ahead",
+          recent: [],
+          url,
+        }),
+      )
+    expect(review("https://www.reuters.com/markets/")).toContain(DONE_FROM_LIST_PAGE_RULE)
+    expect(review("https://www.reuters.com/business/bitcoin-down-138-41399-2026-12-05/")).not.toContain(DONE_FROM_LIST_PAGE_RULE)
   })
 })
