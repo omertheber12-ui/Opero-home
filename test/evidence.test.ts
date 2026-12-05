@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   evidenceOnPage,
+  groundedEvidence,
   quotedEvidence,
   requestKeywords,
   topicLinesFromPage,
@@ -28,6 +29,14 @@ describe("evidence", () => {
     const page = "Qatari delegation visits Tehran for talks, Iranian official says\nMarkets open higher"
     const evidence = "November 21, 2026: Qatari delegation visits Tehran for talks, Iranian official says."
     expect(quotedEvidence(page, evidence)).toContain("Qatari delegation visits Tehran")
+  })
+
+  it("keeps a short answer that is a whole line on the page", () => {
+    const page =
+      "Example Domain\nThis domain is for use in documentation examples without needing permission. Avoid use in operations.\nLearn more"
+    expect(groundedEvidence(page, "Example Domain", "Open example.com and tell me the main heading")).toBe(
+      "Example Domain",
+    )
   })
 
   it("pulls topic lines from the page when the model invents a summary", () => {

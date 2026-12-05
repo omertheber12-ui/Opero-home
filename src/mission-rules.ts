@@ -228,10 +228,19 @@ export function visibleEvidence(pageText: string, end: string, doneWhen: string)
   return null
 }
 
+/** The model's answer when it is exactly one whole line of the page, however short. */
+function wholePageLine(pageText: string, evidence: string): string | null {
+  const want = normalizeText(evidence)
+  if (!want) return null
+  const hit = pageText.split("\n").some((line) => normalizeText(line) === want)
+  return hit ? evidence.trim() : null
+}
+
 /** Prefer quoted model lines, else topic lines from the mission request. */
 export function groundedEvidence(pageText: string, evidence: string, request: string): string | null {
   return (
     quotedEvidence(pageText, evidence) ??
+    wholePageLine(pageText, evidence) ??
     topicLinesFromPage(pageText, request) ??
     (evidenceOnPage(pageText, evidence) ? evidence.trim() : null)
   )
