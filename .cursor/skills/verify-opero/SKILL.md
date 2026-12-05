@@ -15,8 +15,9 @@ If nothing is listening, from the repo root start both:
 
 ```bash
 npm run dev
-# or: npm run dev:fake
 ```
+
+There is no fake mode. The house always runs the live planner (Grok) and a live Browserbase browser driven by Stagehand. `MODEL=fake` stops the house at boot.
 
 In a second terminal:
 
@@ -24,7 +25,7 @@ In a second terminal:
 npm run dev:page
 ```
 
-Ready means **both** processes are up: `curl -fsS http://127.0.0.1:8787` returns health JSON, and `curl -fsS http://127.0.0.1:8788` (or opening that URL) returns the Opero page. Doctor and drives use `http://127.0.0.1:8788`. A house that only accepts a socket without a page, or a page without a live house, is not ready. `npm run dev:fake` is the stand-in when a claim can be checked without Grok. Do not switch a live house to fake. If the ready badge is not Ready or מוכן, stop (live mode needs `XAI_API_KEY`).
+Ready means **both** processes are up: `curl -fsS http://127.0.0.1:8787` returns health JSON, and `curl -fsS http://127.0.0.1:8788` (or opening that URL) returns the Opero page. Doctor and drives use `http://127.0.0.1:8788`. A house that only accepts a socket without a page, or a page without a live house, is not ready. If the ready badge is not Ready or מוכן, stop. The house needs `XAI_API_KEY` and `BROWSERBASE_API_KEY` (from `.env.local` or `data/*.key`).
 
 Teardown of a house this run started is `kill` on that process id only, after evidence is copied. A reused house stays up. A page process started for this run may be stopped or restarted freely.
 
@@ -40,7 +41,7 @@ It passes only when the page at `http://127.0.0.1:8788` shows the Opero heading,
 
 ## Drive
 
-The harness is Playwright, already installed in this repo. It uses roles and accessible names. The house language is a setting. English controls are `Send`, `Pause agent`, `Resume agent`, `Vault`, `End`, placeholder `Give a mission…`. Hebrew controls are `שליחה`, `השהיית הסוכן`, `המשך הסוכן`, `כספת`, `סיום`, placeholder `תנו משימה…`. Read the visible name and use that exact string.
+The harness drives the page with Playwright (a dev dependency of the repo; the house itself uses Stagehand, not Playwright). It uses roles and accessible names. The house language is a setting. English controls are `Send`, `Pause agent`, `Resume agent`, `Vault`, `End`, placeholder `Give a mission…`. Hebrew controls are `שליחה`, `השהיית הסוכן`, `המשך הסוכן`, `כספת`, `סיום`, placeholder `תנו משימה…`. Read the visible name and use that exact string.
 
 ```bash
 node .cursor/skills/verify-opero/bin/drive.mjs house-shell
@@ -55,7 +56,7 @@ The composer is the textbox whose placeholder is the mission prompt. The End fie
 
 ## Evidence
 
-Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt` (accessibility snapshot), `page.png`, and `state.json` (badge, mission pill, hint, end, steps, thread, whether the picture is visible, and WebSocket frames). A proof is the action plus the resulting state. A screenshot alone is not a pass. Side effects the spec names (thread text, plan end, hint, trace file, picture visibility) are part of the proof. Do not call a test-only setter. Fake mode is a production `MODEL=fake` boundary, not a shortcut for a live claim.
+Each command writes `.cursor/skills/verify-opero/evidence/<name>/` with `aria.txt` (accessibility snapshot), `page.png`, and `state.json` (badge, mission pill, hint, end, steps, thread, whether the picture is visible, and WebSocket frames). A proof is the action plus the resulting state. A screenshot alone is not a pass. Side effects the spec names (thread text, plan end, hint, trace file, picture visibility) are part of the proof. Do not call a test-only setter. Every claim is driven against the live house.
 
 ## Cleanup
 

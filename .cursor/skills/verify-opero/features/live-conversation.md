@@ -6,7 +6,7 @@ A line typed while a mission is going reaches the planner. The planner can answe
 
 This build:
 
-- `clarify-in-conversation-file` — when Opero asks a clarifying question before a plan exists, that question is stored in `data/conversation.json` as an agent line. After reload, the Mission thread still shows the question. Live planner required (not fake).
+- `clarify-in-conversation-file` — when Opero asks a clarifying question before a plan exists, that question is stored in `data/conversation.json` as an agent line. After reload, the Mission thread still shows the question. Live planner required.
 - `clarify-keeps-earlier-answers` — after a vague booking mission, each follow-up answer goes to the planner with the saved thread. Opero does not re-ask for a city, service, or other fact already given. When clear enough, it writes a plan and starts. Live planner required.
 - `status-keeps-plan` — a short status question such as "What is happening?" gets an answer and does not abort. End and steps stay. No abort-for-new sentence for that line.
 - `new-mission-starts-now` — when the planner treats a line as a different mission, the previous mission is saved as Aborted and the new request starts immediately. The thread shows that the previous mission was stopped for the new one. New End and steps appear. No "Queued until the current mission finishes."
@@ -44,9 +44,9 @@ Preconditions:
 
 - Doctor passes.
 - Match the badge. Waiting on a question is the answer path. Running is the planner path. An empty plan is the vague-mission path. If that badge is not on screen, the journey is not reachable from here.
-- Abort-for-new and newer-mission-priority need a live planner that can return `start`. Fake mode always replies and cannot prove those journeys.
+- Abort-for-new and newer-mission-priority need the live planner to return `start`.
 
-- **Clarify in conversation file.** Doctor passes. Live planner (`npm run dev`, not fake). Send a vague booking mission with a long wait (planner latency). Snapshot after the question. Confirm `data/conversation.json` has an agent message with that question text. Reload via a fresh `snapshot` or page open and confirm the thread still shows it.
+- **Clarify in conversation file.** Doctor passes. Live planner (`npm run dev`). Send a vague booking mission with a long wait (planner latency). Snapshot after the question. Confirm `data/conversation.json` has an agent message with that question text. Reload via a fresh `snapshot` or page open and confirm the thread still shows it.
 - **Clarify keeps earlier answers.** From that waiting clarifying state, Send a reply that names city and service. Wait for the next planner turn. If another question appears, it must not re-request the same city/service; if enough detail is present, End and steps appear. Capture thread and conversation file after each turn.
 - **Status keeps plan.** While a mission is live, run `node .cursor/skills/verify-opero/bin/drive.mjs send <name> --text "What is happening?" --wait-ms 20000`. End and steps match the before snapshot. Thread has no "Stopping the previous mission to start this one." for that line.
 - **New mission starts now.** While a mission is live, Send an unrelated mission. The thread contains "Stopping the previous mission to start this one." New End and steps appear. The pill can show Aborted then the new run. The thread does not show "Queued until the current mission finishes."
@@ -62,4 +62,4 @@ Preconditions:
 - There is no special case for the word עדכון. Hebrew and English use the same path.
 - A second Computer picture means this feature failed.
 - Do not clear the running plan to make a fresh vague mission.
-- Fake `converse` always returns a reply. Do not treat a fake-mode status reply as proof that a different mission aborts.
+- A status reply is not proof that a different mission aborts. Drive the abort claim with an unrelated mission.

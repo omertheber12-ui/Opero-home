@@ -8,7 +8,8 @@ This directory is the maintained source for verifying Opero. Read the index, the
 - Run `node .cursor/skills/verify-opero/bin/drive.mjs doctor` and require no `#key-overlay`, connection `Live` or `מחובר`, and badge `Ready` or `מוכן`. Doctor drives 8788.
 - Do not start a second house. Do not kill a process by name. The page process is fine to restart.
 - The house language may be English or Hebrew. Use the visible button name.
-- Prefer `npm run dev:fake` only when a claim does not need a live planner choice. Claims that abort for a new mission need a live planner that can return `start`.
+- There is no fake mode. Every claim runs against the live planner and a live Browserbase browser (Stagehand). Plan for planner latency in `--wait-ms`.
+- The acting model replies with Stagehand tools (`stagehand_act`, `stagehand_extract`, `stagehand_observe`) plus `ask`, `done`, and `fill_detail`. It no longer picks numbered controls, so claims about clicking a numbered control do not apply.
 
 ## Driving conventions
 
@@ -19,31 +20,31 @@ This directory is the maintained source for verifying Opero. Read the index, the
 
 ## This build — Remove Connect Grok key overlay
 
-Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Remove Connect Grok key overlay". Fake house for cold boot; live house without `XAI_API_KEY` for not-ready silence.
+Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Remove Connect Grok key overlay". Live house for cold boot; live house without `XAI_API_KEY` for not-ready silence.
 
 - [Remove Grok key overlay](./remove-grok-key-overlay.md) — no `#key-overlay` on cold boot; Send and Check my insurance stay silent when not ready.
 
 ## Prior build — Split the house page into `frontend/` package
 
-Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Split the house page into `frontend/` package". Fake house OK. Reuse 8787 + 8788 when healthy. Doctor and drives use 8788.
+Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — Split the house page into `frontend/` package". Reuse 8787 + 8788 when healthy. Doctor and drives use 8788.
 
 - [Frontend split](./frontend-split.md) — two processes, shell on 8788, socket across origins, local labels (no house `labels` event), CONTRACT.md and no `public/index.html`.
 
 ## Prior build — Plan block has room in the Mission column
 
-Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "Prior build — Plan block has room in the Mission column". Layout-only once End + steps exist; reuse the shared house on 8787 and page on 8788. Fake or live is fine.
+Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "Prior build — Plan block has room in the Mission column". Layout-only once End + steps exist; reuse the shared house on 8787 and page on 8788.
 
 - [Plan block room](./plan-block-room.md) — Plan height tracks content under the 40% cap; fixed window (no document scroll, `#thread` scrolls, composer visible) still holds.
 
 ## Prior build — fixed conversation window
 
-Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — fixed conversation window". Layout-only; reuse the shared house on 8787 and page on 8788. Fake or live is fine.
+Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — fixed conversation window". Layout-only; reuse the shared house on 8787 and page on 8788.
 
 - [Fixed conversation window](./fixed-conversation-window.md) — page one screen tall, Mission `#thread` scrolls, Computer stays visible wide and at ≤960px.
 
 ## Prior build — clarifying questions in the conversation file
 
-Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — clarifying questions in the conversation file". Live planner required (`npm run dev`, not fake).
+Drive the claims in [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — clarifying questions in the conversation file". Live planner (`npm run dev`).
 
 - [Live conversation](./live-conversation.md) — `clarify-in-conversation-file` and `clarify-keeps-earlier-answers`, plus older chat-owns-missions journeys.
 

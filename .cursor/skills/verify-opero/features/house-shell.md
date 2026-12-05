@@ -5,7 +5,7 @@ The house page is one chat, one plan, and one Computer. A person can see all thr
 ## Sub-features
 
 - `shell-open` shows Opero, the mission composer, the plan, and the Computer.
-- `shell-ready` shows Ready or מוכן when the house can think (fake mode or `XAI_API_KEY`).
+- `shell-ready` shows Ready or מוכן when the house can think (`XAI_API_KEY` set).
 
 ## How to get to it (user POV)
 

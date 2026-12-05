@@ -18,7 +18,7 @@ flowchart LR
 
 Commands from the repo root:
 
-- House: `npm run dev` or `npm run dev:fake`
+- House: `npm run dev`
 - Page: `npm run dev:page`
 - Open: `http://127.0.0.1:8788`
 
