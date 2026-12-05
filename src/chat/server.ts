@@ -1,5 +1,4 @@
 import { createServer } from "node:http"
-import { readSocketFrame } from "./frame.js"
 import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
 import { createStatusBoard, MissionRunner } from "../mission-runner.js"
@@ -30,12 +29,9 @@ import {
   VIEWPORT_WIDTH,
   WORK_STATUS_POLL_MS,
 } from "../config.js"
-import { createHouseEmit } from "../house/emit.js"
-import { helloEvents } from "../house/hello.js"
-import { applyInbound, type InboundCtx } from "../house/inbound.js"
-import { openConversation } from "../store/conversation-store.js"
-import { openHouse, saveHouse, withSettings } from "../store/house-store.js"
-import { loadKey, Vault } from "../vault/vault.js"
+import { House, readSocketFrame } from "../house.js"
+import { openConversation, openHouse, saveHouse } from "../stores.js"
+import { loadKey, Vault } from "../vault.js"
 
 await loadEnvFile()
 
@@ -52,9 +48,8 @@ const actorModel = process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL
 await ensureVaultKey(dataDir)
 const xaiKey = await loadXaiKey(dataDir)
 
-const saved = await openHouse(dataDir)
-let house = saved.house
-const vault = new Vault(house.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
+const { settings, run } = await openHouse(dataDir)
+const vault = new Vault(settings.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
 await vault.load().catch(() => undefined)
 
 const browserbaseKey = await loadBrowserbaseKey(dataDir)
@@ -111,10 +106,10 @@ function readyState(): { type: "ready"; ready: boolean; mode: string } {
 
 const workStatus = createStatusBoard()
 const trace = createTraceWriter(dataDir)
-let lastActivityMs = saved.runtime?.lastActivityMs ?? Date.now()
+let lastActivityMs = run.runtime?.lastActivityMs ?? Date.now()
 
 const { store: conversation, abortedLeftover } = await openConversation(dataDir, {
-  mission: saved.mission,
+  mission: run.mission,
   lastActivityMs,
 })
 
@@ -128,16 +123,16 @@ function persist(): void {
     ...loop.runtimeState(),
     lastActivityMs,
   }
-  void saveHouse(dataDir, house, loop.mission, runtime)
+  void saveHouse(dataDir, settings, loop.mission, runtime)
 }
 
 if (abortedLeftover) {
-  void saveHouse(dataDir, house, abortedLeftover, {
-    driver: saved.runtime?.driver ?? "agent",
-    notes: saved.runtime?.notes ?? [],
-    recent: saved.runtime?.recent ?? [],
-    previousAction: saved.runtime?.previousAction ?? null,
-    previousUrl: saved.runtime?.previousUrl ?? "",
+  void saveHouse(dataDir, settings, abortedLeftover, {
+    driver: run.runtime?.driver ?? "agent",
+    notes: run.runtime?.notes ?? [],
+    recent: run.runtime?.recent ?? [],
+    previousAction: run.runtime?.previousAction ?? null,
+    previousUrl: run.runtime?.previousUrl ?? "",
     lastActivityMs,
   })
 }
@@ -157,13 +152,48 @@ function restoreSavedMission(savedMission: Mission | null): void {
     }
   }
   loop.restoreMission(mission, {
-    ...saved.runtime,
+    ...run.runtime,
     lastActivityMs,
   })
 }
 
+const pages: House = new House(
+  () => {
+    const missions = conversation.snapshot().missions
+    return {
+      level: settings.level,
+      language: settings.language,
+      workStatusPollMs: WORK_STATUS_POLL_MS,
+      ready: readyState().ready,
+      mode,
+      vaultItems: vault.list(),
+      messages: conversation.snapshot().messages,
+      mission: loop.mission,
+      lastMission: missions.at(-1) ?? null,
+      pendingCredential: loop.pendingCredential,
+    }
+  },
+  (reply) => ({
+    loop,
+    computer,
+    vault,
+    get house() {
+      return settings
+    },
+    setHouse(next) {
+      settings.set(next.level, next.language)
+    },
+    canThink: Boolean(xaiKey),
+    workStatus,
+    reply,
+    broadcast,
+    touchActivity,
+    persist,
+  }),
+)
+
 // The local house never awaits flush(): writes land in the background as before.
-const houseEmit = createHouseEmit({
+const houseEmit = pages.emit({
   conversation,
   broadcast,
   touchActivity,
@@ -176,8 +206,8 @@ const loop = new MissionRunner({
   executor: brain.executor,
   computer,
   vault,
-  level: house.level,
-  language: house.language,
+  level: settings.level,
+  language: settings.language,
   status: workStatus,
   trace,
   recentThread: () => conversation.recentThread(),
@@ -206,19 +236,7 @@ const server = createServer((_request, response) => {
 const wss = new WebSocketServer({ server })
 wss.on("connection", (socket) => {
   sockets.add(socket)
-  const missions = conversation.snapshot().missions
-  for (const event of helloEvents({
-    level: house.level,
-    language: house.language,
-    workStatusPollMs: WORK_STATUS_POLL_MS,
-    ready: readyState().ready,
-    mode,
-    vaultItems: vault.list(),
-    messages: conversation.snapshot().messages,
-    mission: loop.mission,
-    lastMission: missions.at(-1) ?? null,
-    pendingCredential: loop.pendingCredential,
-  })) {
+  for (const event of pages.onConnect()) {
     send(socket, event)
   }
   socket.on("message", (raw) => {
@@ -227,30 +245,10 @@ wss.on("connection", (socket) => {
   socket.on("close", () => sockets.delete(socket))
 })
 
-function inboundCtx(socket: WebSocket): InboundCtx {
-  return {
-    loop,
-    computer,
-    vault,
-    get house() {
-      return house
-    },
-    setHouse(next) {
-      house = withSettings(house, next.level, next.language)
-    },
-    canThink: Boolean(xaiKey),
-    workStatus,
-    reply: (event) => send(socket, event),
-    broadcast,
-    touchActivity,
-    persist,
-  }
-}
-
 async function onMessage(socket: WebSocket, raw: string): Promise<void> {
   const parsed = readSocketFrame(raw)
   if (!parsed) return
-  await applyInbound(inboundCtx(socket), parsed)
+  await pages.onMessage(parsed, (event) => send(socket, event))
 }
 
 setInterval(() => {
@@ -283,7 +281,7 @@ setInterval(() => {
 
 async function shutdown(): Promise<void> {
   const runtime = { ...loop.runtimeState(), lastActivityMs }
-  await saveHouse(dataDir, house, loop.mission, runtime).catch(() => undefined)
+  await saveHouse(dataDir, settings, loop.mission, runtime).catch(() => undefined)
   await computer.close().catch(() => undefined)
   server.close()
 }

@@ -1,8 +1,62 @@
-import type { MissionRunner, StatusBoard } from "../mission-runner.js"
-import { StagehandComputer, type Computer } from "../computer.js"
-import { MISSING_GROK_KEY_SHORT } from "../config.js"
-import type { Language, Level } from "../mission-rules.js"
-import type { Vault, VaultEntryView, VaultFieldInput } from "../vault/vault.js"
+import type { LoopEvent, MissionRunner, StatusBoard } from "./mission-runner.js"
+import { StagehandComputer, type Computer } from "./computer.js"
+import { MISSING_GROK_KEY_SHORT } from "./config.js"
+import type { Language, Level, Mission } from "./mission-rules.js"
+import type { ConversationStore } from "./stores.js"
+import type { CredentialRequest, Vault, VaultEntryView, VaultFieldInput } from "./vault.js"
+
+export function readSocketFrame(raw: string): Record<string, unknown> | null {
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null
+  const type = (value as { type?: unknown }).type
+  if (typeof type !== "string" || type.length === 0) return null
+  return value as Record<string, unknown>
+}
+
+export type HelloInput = {
+  level: Level
+  language: Language
+  workStatusPollMs: number
+  ready: boolean
+  mode: string
+  vaultItems: VaultEntryView[]
+  messages: Array<{ role: "user" | "agent"; text: string }>
+  /** The loop's live mission, if any. */
+  mission: Mission | null
+  /** The last mission in the conversation, sent when there is no live one. */
+  lastMission: Mission | null
+  pendingCredential: CredentialRequest | null
+}
+
+export type HelloEvent =
+  | { type: "settings"; level: Level; language: Language; workStatusPollMs: number }
+  | { type: "ready"; ready: boolean; mode: string }
+  | { type: "vault"; items: VaultEntryView[] }
+  | { type: "thread"; messages: Array<{ role: "user" | "agent"; text: string }> }
+  | { type: "plan"; mission: Mission }
+  | { type: "credential_request"; request: CredentialRequest }
+
+/** The events a page gets when it connects, in the order the socket sends them. */
+export function helloEvents(input: HelloInput): HelloEvent[] {
+  const events: HelloEvent[] = [
+    { type: "settings", level: input.level, language: input.language, workStatusPollMs: input.workStatusPollMs },
+    { type: "ready", ready: input.ready, mode: input.mode },
+    { type: "vault", items: input.vaultItems },
+    {
+      type: "thread",
+      messages: input.messages.map((message) => ({ role: message.role, text: message.text })),
+    },
+  ]
+  if (input.mission) events.push({ type: "plan", mission: input.mission })
+  else if (input.lastMission) events.push({ type: "plan", mission: input.lastMission })
+  if (input.pendingCredential) events.push({ type: "credential_request", request: input.pendingCredential })
+  return events
+}
 
 export type HouseSettings = { level: Level; language: Language }
 
@@ -228,4 +282,72 @@ function handleCloudVault(ctx: InboundCtx, event: InboundEvent): boolean {
   // Same as a missing id today: no reply.
   if (event.type === "vault_reveal") return true
   return event.type === "credential_save" || event.type === "credential_skip"
+}
+
+export type HouseEmitDeps = {
+  conversation: Pick<ConversationStore, "appendMessage" | "saveMission">
+  broadcast(event: LoopEvent): void
+  touchActivity(): void
+  persist(): void | Promise<void>
+  /** The loop's current mission, read when the event arrives. */
+  getMission(): Mission | null
+}
+
+/**
+ * The loop's `emit` dep: record the event in the conversation, send it to the pages, persist.
+ * `flush()` waits for every write it started, so a cloud request can save once at the end.
+ */
+export function createHouseEmit(deps: HouseEmitDeps): { emit(event: LoopEvent): void; flush(): Promise<void> } {
+  const pending = new Set<Promise<unknown>>()
+
+  function track(work: void | Promise<unknown>): void {
+    if (!work) return
+    const promise = Promise.resolve(work).catch(() => undefined)
+    pending.add(promise)
+    void promise.finally(() => pending.delete(promise))
+  }
+
+  return {
+    emit(event) {
+      deps.touchActivity()
+      const mission = deps.getMission()
+      if (event.type === "message") {
+        track(deps.conversation.appendMessage(event.role, event.text, mission?.id ?? null))
+      }
+      if (event.type === "question") {
+        track(deps.conversation.appendMessage("agent", event.question, mission?.id ?? null))
+      }
+      if ((event.type === "plan" || event.type === "status") && mission) {
+        track(deps.conversation.saveMission(mission))
+      }
+      deps.broadcast(event)
+      track(deps.persist())
+    },
+    async flush() {
+      while (pending.size > 0) await Promise.all([...pending])
+    },
+  }
+}
+
+/**
+ * Local page adapter. `onConnect` is the hello bundle, `onMessage` applies one inbound
+ * frame, and `emit` is the factory the mission loop uses to record and broadcast.
+ */
+export class House {
+  constructor(
+    private readonly connect: () => HelloInput,
+    private readonly context: (reply: (event: unknown) => void) => InboundCtx,
+  ) {}
+
+  onConnect(): HelloEvent[] {
+    return helloEvents(this.connect())
+  }
+
+  async onMessage(parsed: unknown, reply: (event: unknown) => void): Promise<void> {
+    await applyInbound(this.context(reply), parsed)
+  }
+
+  emit(deps: HouseEmitDeps): { emit(event: LoopEvent): void; flush(): Promise<void> } {
+    return createHouseEmit(deps)
+  }
 }

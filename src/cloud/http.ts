@@ -1,6 +1,5 @@
-import { readSocketFrame } from "../chat/frame.js"
 import { WORK_STATUS_POLL_MS } from "../config.js"
-import { helloEvents } from "../house/hello.js"
+import { helloEvents, readSocketFrame } from "../house.js"
 import { logCloud } from "../log/cloud-log.js"
 import { WORK_STATUS_KEY, kick, recoverIfStale, type CloudEnv, type CloudState } from "./house.js"
 

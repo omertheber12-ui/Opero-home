@@ -7,9 +7,9 @@ import type { Executor, Planner } from "../src/agents.js"
 import { createStatusBoard, MissionRunner } from "../src/mission-runner.js"
 import type { Computer, PageSnapshot } from "../src/computer.js"
 import { BLANK_URL } from "../src/config.js"
-import { applyInbound, type InboundCtx } from "../src/house/inbound.js"
+import { applyInbound, type InboundCtx } from "../src/house.js"
 import type { Step } from "../src/mission-rules.js"
-import { Vault, loadKey } from "../src/vault/vault.js"
+import { Vault, loadKey } from "../src/vault.js"
 
 const cleanups: Array<() => void> = []
 afterEach(() => {

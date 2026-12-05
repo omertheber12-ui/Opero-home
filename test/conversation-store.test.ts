@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { blankMission } from "../src/mission-rules.js"
-import { openConversation } from "../src/store/conversation-store.js"
+import { openConversation } from "../src/stores.js"
 
 describe("conversation store", () => {
   it("appends lines and returns them after reload", async () => {

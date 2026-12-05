@@ -13,7 +13,7 @@ import {
   STRATEGY_LIMIT,
   WRONG_ACCOUNT_TEMPLATE,
 } from "./config.js"
-import { transcript } from "./vault/vault.js"
+import { transcript } from "./vault.js"
 
 export type Level = 1 | 2
 export type Language = "en" | "he"

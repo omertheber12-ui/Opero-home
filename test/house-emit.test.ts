@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { blankMission } from "../src/mission-rules.js"
-import { createHouseEmit } from "../src/house/emit.js"
-import { createConversationStore } from "../src/store/conversation-store.js"
+import { createHouseEmit } from "../src/house.js"
+import { createConversationStore } from "../src/stores.js"
 
 function conversation() {
   return createConversationStore({ id: "c", messages: [], missions: [], updatedAt: 0 }, async () => undefined)

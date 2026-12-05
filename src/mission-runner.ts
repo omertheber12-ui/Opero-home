@@ -121,9 +121,7 @@ import {
   type TraceWriter,
 } from "./mission-rules.js"
 import type { Executor, Planner, Steer } from "./agents.js"
-import { credentialForMissing, withRequestId, type CredentialRequest } from "./vault/credential-request.js"
-import { transcript } from "./vault/vault.js"
-import type { Vault } from "./vault/vault.js"
+import { credentialForMissing, transcript, withRequestId, type CredentialRequest, type Vault } from "./vault.js"
 
 export type WorkPhase = "planning" | "browsing" | "challenge" | "waiting" | "done" | "blocked"
 

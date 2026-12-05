@@ -21,7 +21,7 @@ import {
   type Step,
   type Verdict,
 } from "./mission-rules.js"
-import { parseCredentialDraft, type CredentialDraft } from "./vault/credential-request.js"
+import { parseCredentialDraft, type CredentialDraft } from "./vault.js"
 import {
   AiChatCompletions,
   threadToChatMessages,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { blankMission } from "../src/mission-rules.js"
-import { createConversationStore, type ConversationSnapshot } from "../src/store/conversation-store.js"
+import { createConversationStore, type ConversationSnapshot } from "../src/stores.js"
 
 describe("createConversationStore", () => {
   it("calls save with the updated snapshot on appendMessage", async () => {

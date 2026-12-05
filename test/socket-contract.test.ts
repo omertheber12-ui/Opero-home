@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
 import { explainLiteral, explainMessage, flatCalls, loadContract, renderTypeSection, returnedCalls, typeSection } from "../frontend/contract.mjs"
 import { readFrame } from "../frontend/read-frame.mjs"
-import { readSocketFrame } from "../src/chat/frame.js"
+import { readSocketFrame } from "../src/house.js"
 
 const contract = loadContract()
 
