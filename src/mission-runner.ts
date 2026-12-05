@@ -1,6 +1,4 @@
-import type { Computer } from "./computer.js"
-import { isBotChallenge } from "./computer/challenge.js"
-import { pageReading } from "./computer/snapshot.js"
+import { isBlankUrl, isBotChallenge, pageReading, toHttpUrl, type Computer } from "./computer.js"
 import {
   BOT_CHECK_NO_VIEW,
   BOT_CHECK_STATUS,
@@ -51,7 +49,6 @@ import {
   RESTART_QUESTION,
   RESTART_WAKE_FAILED,
   SITE_ERROR_PAGE,
-  SPARSE_CONTROLS,
   SPARSE_PAGE_TEXT,
   STALL_ACTIONS,
   STATUS_CHOOSING_ACTION,
@@ -67,7 +64,6 @@ import {
   THINKING_PROGRESS,
   THINKING_READING,
   THINKING_REVIEWING,
-  UNGROUNDED_DONE_BROWSE,
   UNGROUNDED_DONE_COPY,
   UNKNOWN_COMMIT_AFTER_DONE,
   UNKNOWN_COMMIT_QUESTION,
@@ -78,7 +74,6 @@ import {
   WRONG_ACCOUNT_ASK,
   WRONG_DETAIL_ASK,
 } from "./config.js"
-import { isBlankUrl, toHttpUrl } from "./computer/url.js"
 import {
   actionFingerprint,
   blankMission,
@@ -87,7 +82,6 @@ import {
   checkCompletion,
   consequential,
   consumeApproval,
-  controlSignature,
   decidePolicy,
   evidenceOnPage,
   failureClass,
@@ -114,7 +108,6 @@ import {
   type Language,
   type Level,
   type Mission,
-  type PageControl,
   type RecentResult,
   type Step,
   type TraceEvent,
@@ -158,7 +151,7 @@ export function createStatusBoard(initial: WorkStatus | null = null): StatusBoar
 
 /**
  * Everything a MissionRunner needs to continue in a fresh process (one Vercel round per call).
- * Per-invocation guards (`working`, `reviewing`, `clickInFlight`) are not saved.
+ * Per-invocation guards (`working`, `reviewing`) are not saved.
  */
 export type LoopSnapshot = {
   v: 1
@@ -178,7 +171,6 @@ export type LoopSnapshot = {
   previousUrl: string
   recent: AgentAction[]
   recentResults: RecentResult[]
-  beforeControls: string
   actionErrors: number
   challengeAttempts: number
   id: number
@@ -193,7 +185,7 @@ export function emptyLoopSnapshot(language: Language, level: Level, nowMs = Date
   return {
     v: 1, mission: null, pendingCredential: null, queue: [], driver: "agent", lastActivityMs: nowMs,
     notes: [], carryNotes: [], level, language, replans: 0, badQuotes: 0, emptyPageWaits: 0,
-    previousAction: null, previousUrl: "", recent: [], recentResults: [], beforeControls: "",
+    previousAction: null, previousUrl: "", recent: [], recentResults: [],
     actionErrors: 0, challengeAttempts: 0, id: 1, lastSnapshotId: "", lastTitle: "", lastHeadings: [],
     pendingLine: null, roundScheduled: false,
   }
@@ -241,7 +233,6 @@ export class MissionRunner {
   queue: string[] = []
   driver: "agent" | "user" = "agent"
   private lastActivityMs: number
-  clickInFlight = false
   notes: string[] = []
   private carryNotes: string[] = []
   level: Level
@@ -255,7 +246,6 @@ export class MissionRunner {
   private previousUrl = ""
   private recent: AgentAction[] = []
   private recentResults: RecentResult[] = []
-  private beforeControls = ""
   private actionErrors = 0
   private challengeAttempts = 0
   private id = 1
@@ -287,7 +277,7 @@ export class MissionRunner {
   }
 
   /**
-   * Every persistent field, JSON-safe. Guards (`working`, `reviewing`, `clickInFlight`) are left out.
+   * Every persistent field, JSON-safe. Guards (`working`, `reviewing`) are left out.
    * `notes` and `mission.failedDetails` keep only the last SAVED_LIST_CAP entries.
    */
   snapshot(): LoopSnapshot {
@@ -311,7 +301,6 @@ export class MissionRunner {
       previousUrl: this.previousUrl,
       recent: this.recent,
       recentResults: this.recentResults,
-      beforeControls: this.beforeControls,
       actionErrors: this.actionErrors,
       challengeAttempts: this.challengeAttempts,
       id: this.id,
@@ -353,7 +342,6 @@ export class MissionRunner {
     this.previousUrl = s.previousUrl
     this.recent = s.recent
     this.recentResults = s.recentResults
-    this.beforeControls = s.beforeControls
     this.actionErrors = s.actionErrors
     this.challengeAttempts = s.challengeAttempts
     this.id = s.id
@@ -444,7 +432,7 @@ export class MissionRunner {
       step,
     })
     if (check.ok && check.evidence) {
-      await this.apply({ type: "done", evidence: check.evidence }, snap.text, snap.url, snap.controls, snap.id)
+      await this.apply({ type: "done", evidence: check.evidence }, snap.text, snap.url, snap.id)
       return
     }
     if (this.mission.status === "running") {
@@ -713,11 +701,6 @@ export class MissionRunner {
     this.deps.computer.setDriver(driver)
   }
 
-  setBrain(planner: Planner, executor: Executor): void {
-    this.deps.planner = planner
-    this.deps.executor = executor
-  }
-
   async resume(): Promise<void> {
     if (this.mission?.status !== "running" || this.driver !== "agent") return
     try {
@@ -738,7 +721,6 @@ export class MissionRunner {
     this.previousUrl = ""
     this.recent = []
     this.recentResults = []
-    this.beforeControls = ""
     this.actionErrors = 0
     this.challengeAttempts = 0
     this.notes = this.carryNotes
@@ -946,8 +928,6 @@ export class MissionRunner {
     this.lastHeadings = snap.headings
     const pageText = pageReading(snap)
     const url = snap.url
-    const controls = snap.controls
-    const controlSig = controlSignature(controls)
 
     if (pauseBlocks(this.mission)) {
       this.ask(PAUSE_QUESTION, "fact")
@@ -964,14 +944,13 @@ export class MissionRunner {
         { type: "stagehand_act", instruction: `Go to ${bootTarget}` },
         pageText,
         url,
-        controls,
         snap.id,
       )
       if (stopped) return "stop"
       return "again"
     }
 
-    if (!isBlankUrl(url) && pageText.trim().length === 0 && controls.length === 0) {
+    if (!isBlankUrl(url) && pageText.trim().length === 0) {
       this.emptyPageWaits += 1
       if (this.emptyPageWaits <= EMPTY_PAGE_WAITS) {
         this.notes.push(EMPTY_PAGE_NOTE)
@@ -1000,7 +979,7 @@ export class MissionRunner {
         step,
       })
       if (check.ok && check.evidence) {
-        const stopped = await this.apply({ type: "done", evidence: check.evidence }, pageText, url, controls, snap.id)
+        const stopped = await this.apply({ type: "done", evidence: check.evidence }, pageText, url, snap.id)
         if (stopped) return "stop"
         return "again"
       }
@@ -1027,8 +1006,7 @@ export class MissionRunner {
       return "again"
     }
 
-    const needPicture =
-      onChallenge || (controls.length < SPARSE_CONTROLS && pageText.trim().length < SPARSE_PAGE_TEXT)
+    const needPicture = onChallenge || pageText.trim().length < SPARSE_PAGE_TEXT
     const secrets = this.deps.vault.values()
     const screenshot = needPicture
       ? await this.deps.computer.screenshotForModel(secrets)
@@ -1040,7 +1018,6 @@ export class MissionRunner {
       url,
       title: snap.title,
       headings: snap.headings,
-      controls,
       screenshot,
       notes: this.notes,
       snapshotId: snap.id,
@@ -1078,16 +1055,12 @@ export class MissionRunner {
           this.ask(UNKNOWN_COMMIT_AFTER_DONE, "verify")
           return "stop"
         }
-        if (this.nudgeUngroundedDone(controls.length > 0)) return "again"
+        if (this.nudgeUngroundedDone()) return "again"
         this.ask(VERIFY_END_QUESTION, "verify")
         return "stop"
       }
       this.badQuotes = 0
       action = { type: "done", evidence: check.evidence }
-    }
-
-    if (action.type === "request_review" && !screenshot.length) {
-      await this.deps.computer.screenshotForModel(secrets)
     }
 
     const mustReview =
@@ -1158,7 +1131,7 @@ export class MissionRunner {
     this.markStepRunning()
     this.noteStatus("browsing", STATUS_CHOOSING_ACTION, false, action.type)
     const stepsDoneBefore = doneAfter
-    const stopped = await this.apply(action, pageText, url, controls, snap.id)
+    const stopped = await this.apply(action, pageText, url, snap.id)
     if (stopped) return "stop"
 
     const afterSnap = await this.deps.computer.snapshot()
@@ -1166,10 +1139,9 @@ export class MissionRunner {
       beforeUrl: url,
       afterUrl: afterSnap.url,
       stepBecameDone: afterSnap.text !== pageText && this.mission.steps.filter((s) => s.status === "done").length > stepsDoneBefore,
-      beforeControls: this.beforeControls || controlSig,
-      afterControls: controlSignature(afterSnap.controls),
+      beforeControls: "",
+      afterControls: "",
     })
-    this.beforeControls = controlSignature(afterSnap.controls)
     if (progress) {
       this.mission = { ...this.mission, stagnantActions: 0 }
     } else if (action.type !== "ask" && action.type !== "done" && action.type !== "stagehand_observe") {
@@ -1329,7 +1301,7 @@ export class MissionRunner {
     this.rescuing = true
     let stopped: boolean
     try {
-      stopped = await this.apply(reviewed, pageText, url, [], this.lastSnapshotId)
+      stopped = await this.apply(reviewed, pageText, url, this.lastSnapshotId)
     } finally {
       this.rescuing = false
     }
@@ -1337,12 +1309,8 @@ export class MissionRunner {
   }
 
   /** Returns true when the actor should retry; false when the user must be asked. */
-  private nudgeUngroundedDone(hasControls: boolean): boolean {
+  private nudgeUngroundedDone(): boolean {
     this.badQuotes += 1
-    if (this.badQuotes === 1 && hasControls) {
-      this.notes.push(UNGROUNDED_DONE_BROWSE)
-      return true
-    }
     if (this.badQuotes <= 2) {
       this.notes.push(UNGROUNDED_DONE_COPY)
       return true
@@ -1354,16 +1322,13 @@ export class MissionRunner {
     action: AgentAction,
     pageText: string,
     url: string,
-    controls: PageControl[],
     snapshotId: string,
   ): Promise<boolean> {
     if (!this.mission) return true
     if (this.driver === "user") return true
 
-    this.clickInFlight = true
     let startedCommit = false
-    try {
-      switch (action.type) {
+    switch (action.type) {
         case "stagehand_act": {
           const step = this.mission.steps.find((item) => item.status !== "done")
           const isCommit = consequential(action, "", this.mission.outcome, step)
@@ -1464,7 +1429,7 @@ export class MissionRunner {
           })
           const evidence = check.ok ? check.evidence : quoted
           if (!evidence) {
-            if (this.nudgeUngroundedDone(controls.length > 0)) return false
+            if (this.nudgeUngroundedDone()) return false
             this.ask(VERIFY_END_QUESTION, "verify")
             return true
           }
@@ -1493,9 +1458,6 @@ export class MissionRunner {
       this.recent = [...this.recent, action].slice(-RECENT_ACTIONS)
       void this.trace("apply", { action, snapshotId })
       return false
-    } finally {
-      this.clickInFlight = false
-    }
   }
 
   private markStepIfDone(pageText: string): void {
@@ -1704,5 +1666,3 @@ function evidenceLooksLikeAnswer(evidence: string, end: string): boolean {
   if (e === goal && (goal.includes("chat") || goal.includes("headline") || goal.includes("contain"))) return false
   return true
 }
-
-export type { Step }

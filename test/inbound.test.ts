@@ -25,7 +25,6 @@ function closedComputer(): Computer {
     text: "",
     title: "",
     headings: [],
-    controls: [],
   })
   return {
     async wake() {},
@@ -36,9 +35,6 @@ function closedComputer(): Computer {
     },
     async screenshotForModel() {
       return Buffer.alloc(0)
-    },
-    async pageText() {
-      return ""
     },
     async url() {
       return BLANK_URL
@@ -58,9 +54,6 @@ function closedComputer(): Computer {
     async userType() {},
     async userPress() {},
     async userScroll() {},
-    async cookies() {
-      return []
-    },
     liveView() {
       return ""
     },

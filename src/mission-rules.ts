@@ -1,6 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises"
 import { join } from "node:path"
-import { isBotChallenge } from "./computer/challenge.js"
+import { isBotChallenge } from "./computer.js"
 import {
   BLANK_URL,
   BUDGET_MAX,
@@ -115,76 +115,11 @@ export function normalizeText(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLowerCase()
 }
 
-const STOPWORDS = new Set([
-  "about",
-  "after",
-  "again",
-  "against",
-  "among",
-  "because",
-  "before",
-  "being",
-  "between",
-  "could",
-  "does",
-  "doing",
-  "during",
-  "each",
-  "from",
-  "have",
-  "having",
-  "into",
-  "just",
-  "latest",
-  "like",
-  "make",
-  "more",
-  "most",
-  "news",
-  "only",
-  "other",
-  "over",
-  "please",
-  "same",
-  "should",
-  "some",
-  "such",
-  "than",
-  "that",
-  "their",
-  "them",
-  "then",
-  "there",
-  "these",
-  "they",
-  "this",
-  "those",
-  "through",
-  "under",
-  "until",
-  "very",
-  "want",
-  "what",
-  "when",
-  "where",
-  "which",
-  "while",
-  "with",
-  "would",
-  "your",
-  "find",
-  "show",
-  "tell",
-  "give",
-  "bring",
-  "fetch",
-  "open",
-  "page",
-  "site",
-  "http",
-  "https",
-  "www",
-])
+const STOPWORDS = new Set(
+  "about after again against among because before being between could does doing during each from have having into just latest like make more most news only other over please same should some such than that their them then there these they this those through under until very want what when where which while with would your find show tell give bring fetch open page site http https www".split(
+    " ",
+  ),
+)
 
 /** True when every substantial line of evidence appears on the page (strict). */
 export function evidenceOnPage(pageText: string, evidence: string): boolean {
@@ -469,10 +404,6 @@ function pathOf(url: string): string {
   } catch {
     return url.toLowerCase()
   }
-}
-
-export function sameStrategyAction(_previous: AgentAction | null, _next: AgentAction): boolean {
-  return true
 }
 
 const CONSEQUENTIAL_NAME =

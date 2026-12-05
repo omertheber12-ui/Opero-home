@@ -47,9 +47,9 @@ A mission is one user request. A turn is one pass of the house loop while that m
 
 On each turn the loop:
 
-1. Snapshots the page: id, URL, document title, heading elements, visible body text, and up to 80 on-screen controls. When the body has no heading element, the document title is the main heading.
+1. Snapshots the page: id, URL, document title, heading elements, and visible body text. When the body has no heading element, the document title is the main heading.
 2. Handles cases itself: bot check, user pause, blank tab, empty page, and (for `read` / `navigate` only) a visible end or `doneWhen`.
-3. Asks the acting model for one JSON action. A redacted screenshot is attached when controls are sparse, on Rescue, navigation failure, `request_review`, or `pointer_click`.
+3. Asks the acting model for one JSON action. A redacted screenshot is attached on a bot check, when the page text is short, and on Rescue.
 4. Calls the planner on an identical repeat, a stall, a page that contradicts the plan, or `request_review` — not after every successful action.
 5. Runs the policy gate (consequential actions, pause, approval token, unknown commit) and evidence checks, then performs the action, asks, rescues, or finishes.
 
@@ -57,7 +57,7 @@ The planning model does not choose ordinary clicks. It supervises when progress 
 
 ## Process and chat
 
-Two processes. House entry point: `src/chat/server.ts` — binds `127.0.0.1:8787` for health JSON (`{ "service": "opero-home", "ok": true }`) and the WebSocket. Page: `frontend/` served on `127.0.0.1:8788` (`npm run dev:page`). The page does not import `src/`. Message types and field shapes: [frontend/socket-contract.json](../frontend/socket-contract.json). The prose boundary is [frontend/CONTRACT.md](../frontend/CONTRACT.md). A bad socket frame is ignored, and an unknown `type` is ignored.
+Two processes. House entry point: `src/server.ts` — binds `127.0.0.1:8787` for health JSON (`{ "service": "opero-home", "ok": true }`) and the WebSocket. Page: `frontend/` served on `127.0.0.1:8788` (`npm run dev:page`). The page does not import `src/`. Message types and field shapes: [frontend/socket-contract.json](../frontend/socket-contract.json). The prose boundary is [frontend/CONTRACT.md](../frontend/CONTRACT.md). A bad socket frame is ignored, and an unknown `type` is ignored.
 
 There is one in-memory `HouseLoop`, one `Computer`, one `Vault`, and one house record (`house_builder`). Every connected browser tab receives the same events. The planner owns the chat. A written plan only guides the one action agent. It is not a lock on the chat and does not decide whether an agent may start. Chrome strings (titles, placeholders, button captions) live in `frontend/labels.js`; the house no longer sends `labels`.
 
@@ -159,14 +159,14 @@ The loop returns immediately when the driver is `user` or the status is not `run
 
 Before the actor, in order:
 
-1. **Bot check.** If the URL or text matches Google's sorry page, Cloudflare challenge, Turnstile, or "verify you are human" (`src/computer/challenge.ts`), the actor tries the check. Each try gets a redacted screenshot and a note to click the checkbox, or one coordinate click when it is not in the control list. After `CHALLENGE_ATTEMPT_LIMIT` tries (3) while the check is still there, the driver becomes `user` and a message includes the Browserbase live-view URL when one exists. A cleared check resets the counter and the mission continues. A lone "just a moment" is not a bot check. Rescue is not spent on a page the actor is still trying.
+1. **Bot check.** If the URL or text matches Google's sorry page, Cloudflare challenge, Turnstile, or "verify you are human" (`src/computer.ts`), the actor tries the check. Each try gets a redacted screenshot and a note to use stagehand_act on the checkbox. After `CHALLENGE_ATTEMPT_LIMIT` tries (3) while the check is still there, the driver becomes `user` and a message includes the Browserbase live-view URL when one exists. A cleared check resets the counter and the mission continues. A lone "just a moment" is not a bot check. Rescue is not spent on a page the actor is still trying.
 2. **User pause.** If the first not-done step has `pause` or `userPause`, the loop asks and does not act.
 3. **Blank tab.** `about:blank`, empty URL, or a Chrome new-tab URL, plus a current step whose `site` can become an `http(s)` URL, causes a `goto` of that URL. Domain-only sites get `https://` prepended. A site that is not a URL is left for the actor.
-4. **Empty page.** No text and no controls: wait 800 ms, up to twice, with a note telling the actor not to invent a `done`. The third empty snapshot falls through to the actor.
+4. **Empty page.** No text: wait 800 ms, up to twice, with a note telling the actor not to invent a `done`. The third empty snapshot falls through to the actor.
 5. **Step completion.** Any not-done step whose `doneWhen` text appears on the page (see evidence rules) is marked `done` and the plan is re-emitted. The first remaining not-done step is the one the actor sees.
 6. **Automatic finish.** For `read` and `navigate` only: if the end or `doneWhen` appears on the page and passes `checkCompletion`, the loop applies `done`. `transact` never auto-finishes from wording alone.
 
-Then the actor is called. A redacted screenshot may be attached for sparse controls, review, Rescue, or pointer clicks.
+Then the actor is called. A redacted screenshot may be attached on a bot check, a short page, or Rescue.
 
 After the actor replies:
 
@@ -367,7 +367,7 @@ The vision is still the product target. These are the gaps a consultant should n
 | One attempt for a rejected vault detail, then ask. | Implemented for `fill_detail` when the page text matches the wrong-password / declined-card / locked-account regex. |
 | A second submit is not sent. If the outcome is unclear, ask. | A second `commit` action asks via `submits >= 1`. The counter increments when the click is applied, including a commit that fails after the increment. |
 | Wrong open account: stop and ask. Do not sign out unless the person says so. | If the mission names an email and the page shows a different one, ask with `wrong_account`. |
-| Cookie reading is allowed, and a hostile page must not make the agent exfiltrate cookies. | `read_cookies` parses and then does nothing. `computer.cookies()` exists and the loop never calls it. |
+| Cookie reading is allowed, and a hostile page must not make the agent exfiltrate cookies. | The house has no cookie-reading action, and the loop does not read browser cookies. |
 | The agent updates the plan while it works, and replans toward the same end after a changed layout, slow load, logout, or wrong page. | Replan happens on stall, contradiction, `request_review`, repeated action, or Rescue, up to three times, keeping the end. |
 | Silence keeps the mission waiting, then wakes and asks again. | Mission and runtime are restored on boot. Inside grace the browser wakes and reconciles; it does not auto-re-ask on a timer. |
 | Grace then machine off. | Grace closes the Browserbase session after 10 quiet minutes. Process shutdown also closes the session. |
@@ -377,7 +377,7 @@ The vision is still the product target. These are the gaps a consultant should n
 
 | Path | Role |
 |---|---|
-| `src/chat/server.ts` | HTTP, WebSocket, brain selection, screenshot broadcast |
+| `src/server.ts` | OperoServer: HTTP, WebSocket, brain selection, screenshot broadcast |
 | `src/agent/loop.ts` | Mission lifecycle and the turn loop |
 | `src/agents.ts` | PlannerAgent, ActorAgent, plan parser, action parser, verdict parser |
 | `src/agent/work-status.ts` | In-memory phase board |
@@ -395,9 +395,7 @@ The vision is still the product target. These are the gaps a consultant should n
 | `src/domain/grace.ts` | 10-minute quiet window before browser close |
 | `docs/eval/browser-tasks.md` | Manual browser regression checklist |
 | `src/ai-chat.ts` | xAI JSON completion and the shared system prompt |
-| `src/computer.ts` | Stagehand computer, Browserbase session, cloud session ids |
-| `src/computer/snapshot.ts` | Page title and heading outline |
-| `src/computer/challenge.ts` | Bot-check detection |
+| `src/computer.ts` | Stagehand computer, Browserbase session, page outline, bot-check detection |
 | `src/vault/vault.ts` | Encrypted details |
 | `src/store/house-store.ts` | `data/house.json` |
 | `frontend/` | Page package on 8788: `index.html`, `labels.js`, `pointer.js`, `server.mjs` |

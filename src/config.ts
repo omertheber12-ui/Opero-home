@@ -27,19 +27,11 @@ export const SUPERVISE_POLL_MS = 2000
 export const MISSION_ABORT_MS = 30 * 60 * 1000
 export const THREAD_RECENT = 40
 
-export const MAX_TURNS = 40
 export const EMPTY_PAGE_WAITS = 2
 export const EMPTY_PAGE_WAIT_MS = 800
-export const ACTION_WAIT_DEFAULT_MS = 1000
-export const ACTION_WAIT_MAX_MS = 5000
-export const NAV_TIMEOUT_MS = 45_000
 export const BROWSERBASE_CLIENT_TIMEOUT_MS = 20_000
-export const PAGE_TEXT_WAIT_MS = 8_000
-export const MIN_PAGE_TEXT = 40
 export const CHAR_DELAY_MS = 45
 export const SCROLL_DELTA = 600
-export const MAX_CONTROLS = 80
-export const CONTROL_NAME_LIMIT = 80
 
 export const STALL_ACTIONS = 3
 export const STRATEGY_LIMIT = 5
@@ -52,7 +44,6 @@ export const RECENT_ACTIONS = 2
 export const RECENT_RESULTS = 5
 /** Saved loop state keeps at most this many notes and failed details. */
 export const SAVED_LIST_CAP = 50
-export const SPARSE_CONTROLS = 3
 export const SPARSE_PAGE_TEXT = 80
 
 export const SCREENSHOT_MASK_VALUE = "••••••••"
@@ -97,14 +88,12 @@ export const REPLAN_TOO_MANY =
 export const STRATEGY_STUCK = "The same strategy stopped making progress."
 export const SITE_ERROR_PAGE = "The page is an error page."
 export const BUDGET_EXHAUSTED = "The action budget was used up."
-export const DECLINED_SUBMIT_NOTE = "The person declined that submit. Choose a different action."
 export const EMPTY_PAGE_NOTE =
   "PAGE_DATA is empty. Wait for the page to load, then continue. Do not invent a done summary."
 export const UNREAD_ACTION_NOTE =
-  'The last reply was not an action. Copy lines from the page into {"type":"done","evidence":"..."}. Prefer click/type with a control number from CONTROLS.'
-export const CONTINUE_CONTROLS_NOTE = "Continue toward the end. Prefer click/type with CONTROLS numbers."
-export const UNGROUNDED_DONE_BROWSE =
-  "That evidence is not on the page. Click or scroll a CONTROLS number to reach the facts, then copy lines from PAGE_DATA. No summary sentence."
+  'The last reply was not an action. Copy lines from the page into {"type":"done","evidence":"..."}. Prefer stagehand_act or stagehand_extract.'
+export const CONTINUE_CONTROLS_NOTE =
+  "Continue toward the end with stagehand_act, stagehand_extract, or stagehand_observe."
 export const UNGROUNDED_DONE_COPY =
   'That evidence is not on the page. Copy headline lines exactly from PAGE_DATA into {"type":"done","evidence":"..."}. No summary sentence.'
 export const NEED_DIFFERENT_APPROACH = "I need a different approach. Tell me how to continue."
@@ -113,7 +102,6 @@ export const NEED_VAULT_DETAIL = "I need a detail that is not in the vault."
 export const SIGN_IN_SAVED = (site: string) => `Thanks. Signing in to ${site} now — you can watch it on my computer.`
 export const SIGN_IN_SAVED_ROW = (site: string, count: number) => `Saved to your Vault · ${site} · ${count} ${count === 1 ? "field" : "fields"}`
 export const SIGN_IN_SKIPPED = "Sign-in skipped. I'll continue with what I can see without signing in."
-export const SIGN_IN_WAITING = "Waiting for your sign-in details"
 export const NEED_CODE_OR_PHONE =
   "This step needs a code or a confirmation on your phone. Send it, or take the screen."
 export const WRONG_DETAIL_ASK = "The site rejected that detail. I will not try it again."
@@ -127,7 +115,8 @@ export const OBSERVE_FAILED = "Observe failed."
 export const FILL_FAILED = "Fill failed."
 export const ACT_FAILED = "The page action did not finish."
 export const BOT_CHECK_TRYING = "Trying the human check"
-export const CHALLENGE_TRY_NOTE = `This page is a human check. Click the checkbox or verification control. If it is not in CONTROLS, use one pointer_click. Coordinates are viewport pixels, ${VIEWPORT_WIDTH} by ${VIEWPORT_HEIGHT}.`
+export const CHALLENGE_TRY_NOTE =
+  "This page is a human check. Use stagehand_act to click the checkbox or verification control."
 export const BOT_CHECK_THINKING = "I could not finish the check — handing you the browser"
 export const BOT_CHECK_STATUS = "Waiting for a person to finish the check"
 export const BOT_CHECK_WITH_VIEW =
@@ -150,5 +139,4 @@ export const DEFAULT_ASK_QUESTION = "I need a decision."
 export const WRONG_ACCOUNT_TEMPLATE = (email: string) =>
   `The open account looks different from ${email}. I will not sign out. Tell me how to continue.`
 export const RECOVERY_UNAVAILABLE_PREFIX = "Recovery was unavailable. "
-export const STALE_REF_NOTE = (ref: number) => `Control ${ref} is not in the current snapshot.`
 export const COULD_NOT_OPEN = (url: string, detail: string) => `I could not open ${url}. ${detail}`

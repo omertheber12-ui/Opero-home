@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isBotChallenge } from "../src/computer/challenge.js"
+import { isBotChallenge } from "../src/computer.js"
 
 describe("bot challenge", () => {
   it("recognizes Google, Cloudflare, and a security verification page", () => {

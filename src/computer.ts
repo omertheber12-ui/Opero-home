@@ -2,7 +2,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import Browserbase from "@browserbasehq/sdk"
 import { browserbase, Stagehand, type BrowserbaseLaunchOptions, type StagehandBrowser } from "@browserbasehq/stagehand"
-import { loadBrowserbaseKey } from "./boot/secrets.js"
 import type { CloudStore } from "./cloud-house.js"
 import {
   ACT_FAILED,
@@ -11,6 +10,8 @@ import {
   BROWSERBASE_CLIENT_TIMEOUT_MS,
   BROWSERBASE_SESSION_MISSING,
   CHAR_DELAY_MS,
+  CHROME_NEW_TAB_PREFIX,
+  CHROME_NEW_TAB_URL,
   MISSING_BROWSERBASE_KEY,
   SCREENSHOT_MASK_ATTR,
   SCREENSHOT_MASK_ID_PREFIX,
@@ -21,7 +22,6 @@ import {
   VIEWPORT_WIDTH,
 } from "./config.js"
 import { logCloud } from "./log/cloud-log.js"
-import type { PageControl } from "./mission-rules.js"
 
 const SESSION_KEY = "bb:session"
 const CONTEXT_KEY = "bb:context"
@@ -43,7 +43,6 @@ export type PageSnapshot = {
   text: string
   title: string
   headings: string[]
-  controls: PageControl[]
 }
 
 export type Computer = {
@@ -53,7 +52,6 @@ export type Computer = {
   detach(): Promise<void>
   screenshot(): Promise<Buffer>
   screenshotForModel(secrets?: string[]): Promise<Buffer>
-  pageText(): Promise<string>
   url(): Promise<string>
   snapshot(): Promise<PageSnapshot>
   act(instruction: string): Promise<void>
@@ -63,7 +61,6 @@ export type Computer = {
   userType(text: string): Promise<void>
   userPress(key: string): Promise<void>
   userScroll(direction: "up" | "down"): Promise<void>
-  cookies(): Promise<Array<{ name: string; value: string }>>
   liveView(): string
   /** Must be synchronous and side-effect-free; called on restore before wake. */
   setDriver(driver: "agent" | "user"): void
@@ -118,7 +115,6 @@ type AttachedContext = {
   activePage(): Promise<AttachedPage | undefined>
   pages(): Promise<AttachedPage[]>
   newPage(url?: string): Promise<AttachedPage>
-  cookies(): Promise<Array<{ name: string; value: string }>>
 }
 
 type AttachedBrowser = {
@@ -281,10 +277,6 @@ function observeText(data: Array<{ description: string; selector: string }>): st
     .map((item) => item.description || item.selector)
     .filter((line) => line.length > 0)
     .join("\n")
-}
-
-function readBodyText(): string {
-  return document.body?.innerText ?? ""
 }
 
 function readPageShape(): PageShape {
@@ -561,17 +553,6 @@ export class StagehandComputer implements Computer {
     }
   }
 
-  async pageText(): Promise<string> {
-    const page = await this.currentPage()
-    if (!page) return ""
-    try {
-      return await page.evaluate(readBodyText)
-    } catch (err) {
-      logCloud({ level: "warn", where: "computer.page", message: "page text failed", err })
-      return ""
-    }
-  }
-
   async url(): Promise<string> {
     const page = await this.currentPage()
     if (!page) return BLANK_URL
@@ -586,12 +567,12 @@ export class StagehandComputer implements Computer {
   async snapshot(): Promise<PageSnapshot> {
     this.snapSeq += 1
     const id = `snap${this.snapSeq}`
-    const empty: PageSnapshot = { id, url: BLANK_URL, text: "", title: "", headings: [], controls: [] }
+    const empty: PageSnapshot = { id, url: BLANK_URL, text: "", title: "", headings: [] }
     const page = await this.currentPage()
     if (!page) return empty
     try {
       const [url, shape] = await Promise.all([page.url(), page.evaluate(readPageShape)])
-      return { id, url, text: shape.text, title: shape.title, headings: shape.headings, controls: [] }
+      return { id, url, text: shape.text, title: shape.title, headings: shape.headings }
     } catch (err) {
       logCloud({ level: "warn", where: "computer.snapshot", message: "snapshot failed", err })
       return empty
@@ -646,17 +627,6 @@ export class StagehandComputer implements Computer {
     await page.scroll(VIEWPORT_WIDTH / 2, VIEWPORT_HEIGHT / 2, 0, scrollDelta(direction))
   }
 
-  async cookies(): Promise<Array<{ name: string; value: string }>> {
-    if (!this.browser || !this.browser.connected || this.browser.closed) return []
-    try {
-      const cookies = await this.browser.context.cookies()
-      return cookies.map((cookie) => ({ name: cookie.name, value: cookie.value }))
-    } catch (err) {
-      logCloud({ level: "warn", where: "computer.cookies", message: "cookies failed", err })
-      return []
-    }
-  }
-
   liveView(): string {
     return this.liveViewUrl
   }
@@ -685,7 +655,7 @@ export class StagehandComputer implements Computer {
     if (fromDeps) return fromDeps
     const fromEnv = process.env.BROWSERBASE_API_KEY?.trim()
     if (fromEnv) return fromEnv
-    const loaded = await loadBrowserbaseKey(this.deps.dataDir)
+    const loaded = await loadKeyFile(this.deps.dataDir, "browserbase.key", "BROWSERBASE_API_KEY")
     if (!loaded) throw new Error(MISSING_BROWSERBASE_KEY)
     return loaded
   }
@@ -817,4 +787,100 @@ export async function cloudComputer(store: CloudStore): Promise<Computer> {
     api,
     session: new CloudSession({ store, api, projectId }),
   })
+}
+
+/** Read a secret from the environment, or from a file under the data dir when the env var is unset. */
+export async function loadKeyFile(dataDir: string, file: string, envName: string): Promise<string | null> {
+  const current = process.env[envName]?.trim()
+  if (current) return current
+  try {
+    const key = (await readFile(join(dataDir, file), "utf8")).trim()
+    if (!key) return null
+    process.env[envName] = key
+    return key
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
+    throw error
+  }
+}
+
+/** Read width and height from a JPEG buffer. Returns null when the buffer is not a JPEG. */
+export function jpegSize(buffer: Buffer): { width: number; height: number } | null {
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return null
+  let offset = 2
+  while (offset + 8 < buffer.length) {
+    if (buffer[offset] !== 0xff) return null
+    const marker = buffer[offset + 1] ?? 0
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
+      offset += 2
+      continue
+    }
+    const length = buffer.readUInt16BE(offset + 2)
+    if (length < 2 || offset + 2 + length > buffer.length) return null
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      return {
+        height: buffer.readUInt16BE(offset + 5),
+        width: buffer.readUInt16BE(offset + 7),
+      }
+    }
+    offset += 2 + length
+  }
+  return null
+}
+
+/** Turn a site field into a navigable http(s) URL, or null if it cannot. */
+export function toHttpUrl(site: string): string | null {
+  const raw = site.trim()
+  if (!raw) return null
+  if (/^https?:\/\//i.test(raw)) return raw
+  if (/^[\w.-]+\.[a-z]{2,}([/:].*)?$/i.test(raw)) return `https://${raw}`
+  return null
+}
+
+export function isBlankUrl(url: string): boolean {
+  const value = url.trim().toLowerCase()
+  return value === "" || value === BLANK_URL || value === CHROME_NEW_TAB_URL || value.startsWith(CHROME_NEW_TAB_PREFIX)
+}
+
+/** Body text plus the page name, so a title that is not a heading element still counts as on the page. */
+export function pageReading(input: { title?: string; headings?: string[]; text: string }): string {
+  const seen = new Set<string>()
+  const parts: string[] = []
+  for (const part of [input.title ?? "", ...(input.headings ?? []), input.text]) {
+    const trimmed = part.trim()
+    if (!trimmed || seen.has(trimmed)) continue
+    seen.add(trimmed)
+    parts.push(trimmed)
+  }
+  return parts.join("\n")
+}
+
+export function formatOutline(title: string, headings: string[]): string {
+  const lines = headings.length
+    ? headings.map((text, index) => `${index + 1}. ${text}`).join("\n")
+    : "(no heading element in the page body)"
+  return `PAGE_TITLE: ${title || "(none)"}\nHEADINGS:\n${lines}`
+}
+
+/** Google's "unusual traffic" sorry page, or the Chrome bar that advertises an automated launch. */
+export function isGoogleChallenge(url: string, text: string): boolean {
+  const haystack = `${url}\n${text}`
+  return (
+    /google\.[^/\s]+\/sorry/i.test(url) ||
+    /unusual traffic from your computer network/i.test(haystack) ||
+    /unsupported command-line flag/i.test(haystack)
+  )
+}
+
+/** Strong bot-check signals. A lone "just a moment" is not enough. */
+export function isBotChallenge(url: string, text: string): boolean {
+  if (isGoogleChallenge(url, text)) return true
+  const haystack = `${url}\n${text}`
+  return (
+    /challenges\.cloudflare\.com/i.test(haystack) ||
+    /cf-turnstile/i.test(haystack) ||
+    /cdn-cgi\/challenge-platform/i.test(haystack) ||
+    /performing security verification/i.test(haystack) ||
+    /verify you are human/i.test(haystack)
+  )
 }

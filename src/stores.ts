@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { MISSION_ABORT_MS, THREAD_RECENT } from "./config.js"
+import { THREAD_RECENT } from "./config.js"
 import { isLiveMission, withAborted } from "./mission-rules.js"
 import type { AgentAction, House, Language, Level, Mission } from "./mission-rules.js"
 
@@ -182,18 +182,6 @@ export class ConversationStore {
     if (index >= 0) this.data.missions[index] = mission
     else this.data.missions.push(mission)
     await this.persist()
-  }
-
-  async abortQuietMissions(nowMs: number, lastActivityMs: number): Promise<Mission | null> {
-    let aborted: Mission | null = null
-    this.data.missions = this.data.missions.map((mission) => {
-      if (!isLiveMission(mission)) return mission
-      if (nowMs - lastActivityMs < MISSION_ABORT_MS) return mission
-      aborted = withAborted(mission)
-      return aborted
-    })
-    if (aborted) await this.persist()
-    return aborted
   }
 }
 

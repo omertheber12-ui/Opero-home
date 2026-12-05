@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { sessionBody } from "../src/computer.js"
-import { isGoogleChallenge } from "../src/computer/challenge.js"
+import { isGoogleChallenge, sessionBody } from "../src/computer.js"
 
 describe("browserbase session body", () => {
   it("keeps captcha solving, verified mode, and proxies off", () => {

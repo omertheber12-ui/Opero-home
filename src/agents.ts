@@ -1,4 +1,4 @@
-import { formatOutline } from "./computer/snapshot.js"
+import { formatOutline } from "./computer.js"
 import {
   ACTOR_REASONING_EFFORT,
   DEFAULT_ASK_QUESTION,
@@ -16,7 +16,6 @@ import {
   type Language,
   type Mission,
   type Outcome,
-  type PageControl,
   type RescuePacket,
   type Step,
   type Verdict,
@@ -29,8 +28,6 @@ import {
   type ReasoningEffort,
   type ThreadLine,
 } from "./ai-chat.js"
-
-export type { ThreadLine }
 
 export type SteerInput = {
   request: string
@@ -94,8 +91,6 @@ export type ActorTurnInput = {
   url: string
   title?: string
   headings?: string[]
-  /** The loop still passes the snapshot. The prompt does not list these numbers. */
-  controls: PageControl[]
   screenshot?: Buffer
   notes: string[]
   snapshotId?: string

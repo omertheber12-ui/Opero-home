@@ -5,8 +5,7 @@ import { join } from "node:path"
 import { Redis } from "@upstash/redis"
 import { send } from "@vercel/queue"
 import { ActorAgent, PlannerAgent, type Executor, type Planner } from "./agents.js"
-import { cloudComputer, type Computer } from "./computer.js"
-import { jpegSize } from "./computer/jpeg-size.js"
+import { cloudComputer, jpegSize, type Computer } from "./computer.js"
 import {
   DEFAULT_MODEL,
   MISSION_ABORT_MS,

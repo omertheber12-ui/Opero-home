@@ -24,7 +24,6 @@ describe("ActorAgent prompt", () => {
       url: "https://example.com",
       title: "Example",
       headings: ["Hello"],
-      controls: [{ ref: 1, role: "link", name: "More" }],
       notes: ["stay on this site"],
     })
     const content = messages[0]?.content

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { jpegSize } from "../src/computer/jpeg-size.js"
+import { jpegSize } from "../src/computer.js"
 
 describe("jpeg size", () => {
   it("reads width and height from a start-of-frame marker", () => {

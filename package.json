@@ -9,8 +9,8 @@
     "test": "vitest run && npm test --prefix frontend",
     "typecheck": "tsc --noEmit -p . && tsc -p tsconfig.api.json",
     "lanes": "node scripts/check-lanes.mjs",
-    "start": "tsx src/chat/server.ts",
-    "dev": "tsx src/chat/server.ts",
+    "start": "tsx src/server.ts",
+    "dev": "tsx src/server.ts",
     "dev:page": "node frontend/server.mjs"
   },
   "dependencies": {
