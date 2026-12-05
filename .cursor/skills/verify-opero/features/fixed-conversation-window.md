@@ -20,7 +20,7 @@ The house stays one viewport tall. A long Mission history scrolls inside `#threa
 Preconditions:
 
 - `node .cursor/skills/verify-opero/bin/drive.mjs doctor` exits 0.
-- Claims are layout-only; `npm run dev` + `npm run dev:page`, or an already-running house on 8787 and page on 8788, is fine. Fake mode is acceptable.
+- Claims are layout-only; `npm run dev` + `npm run dev:page`, or an already-running house on 8787 and page on 8788, is fine.
 
 Drive each claim from [docs/verification-claims.md](../../../../docs/verification-claims.md) under "This build — fixed conversation window":
 
