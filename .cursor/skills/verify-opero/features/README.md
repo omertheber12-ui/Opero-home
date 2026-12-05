@@ -62,7 +62,7 @@ Drive the claims in [docs/superpowers/specs/2026-11-23-chat-owns-missions.md](..
 
 ## Features
 
-- [Real-site mission](./real-site-mission.md) is the standing drive: a real news site, a click-through, and a real answer.
+- [Real-site mission](./real-site-mission.md) is the standing drive: a plain request with no site, the planner's chosen site, a click-through, and a real answer.
 - [Remove Grok key overlay](./remove-grok-key-overlay.md) covers cold boot without a key card and silent actions when not ready.
 - [Frontend split](./frontend-split.md) is the page package on 8788 talking to the house on 8787.
 - [Plan block room](./plan-block-room.md) keeps Plan tall enough under a long Mission thread.
