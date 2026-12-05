@@ -3,7 +3,7 @@ import { join } from "node:path"
 import Browserbase from "@browserbasehq/sdk"
 import { browserbase, Stagehand, type BrowserbaseLaunchOptions, type StagehandBrowser } from "@browserbasehq/stagehand"
 import { loadBrowserbaseKey } from "./boot/secrets.js"
-import type { CloudStore } from "./cloud/store.js"
+import type { CloudStore } from "./cloud-house.js"
 import {
   ACT_FAILED,
   BLANK_URL,

@@ -1,7 +1,5 @@
 import { handleCallback } from "@vercel/queue"
-import { productionEnv } from "../src/cloud/env.js"
-import { runStep, type CloudEnv } from "../src/cloud/house.js"
-import type { StepMessage } from "../src/cloud/queue.js"
+import { productionEnv, runStep, type CloudEnv, type StepMessage } from "../src/cloud-house.js"
 
 let env: CloudEnv | undefined
 // Built on the first message, not at module load: a missing env var fails that delivery

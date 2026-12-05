@@ -1,9 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { loadContract } from "../frontend/contract.mjs"
-import { MAX_BODY, PAGE_TO_HOUSE_TYPES, handleEvents, handleSend, lazyRoute, type HttpEnv } from "../src/cloud/http.js"
-import { memoryScheduler } from "../src/cloud/queue.js"
-import { WORK_STATUS_KEY } from "../src/cloud/house.js"
-import { memoryStore } from "../src/cloud/store.js"
+import {
+  MAX_BODY,
+  PAGE_TO_HOUSE_TYPES,
+  WORK_STATUS_KEY,
+  handleEvents,
+  handleSend,
+  lazyRoute,
+  memoryScheduler,
+  memoryStore,
+  productionEnv,
+  type HttpEnv,
+} from "../src/cloud-house.js"
 
 function env(): HttpEnv & { scheduler: ReturnType<typeof memoryScheduler> } {
   return {
@@ -306,7 +314,6 @@ describe("productionEnv", () => {
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://example.upstash.io")
     vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "t")
     vi.stubEnv("XAI_API_KEY", "")
-    const { productionEnv } = await import("../src/cloud/env.js")
     const e = productionEnv()
     expect("accessCode" in e).toBe(false)
     expect(e.canThink).toBeUndefined()

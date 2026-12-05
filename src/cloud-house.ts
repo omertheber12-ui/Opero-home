@@ -1,25 +1,285 @@
-import { randomBytes } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { Executor, Planner } from "../agents.js"
+import { Redis } from "@upstash/redis"
+import { send } from "@vercel/queue"
+import { ActorAgent, PlannerAgent, type Executor, type Planner } from "./agents.js"
+import { cloudComputer, type Computer } from "./computer.js"
+import { jpegSize } from "./computer/jpeg-size.js"
+import {
+  DEFAULT_MODEL,
+  MISSION_ABORT_MS,
+  SAVED_LIST_CAP,
+  VIEWPORT_HEIGHT,
+  VIEWPORT_WIDTH,
+  WORK_STATUS_POLL_MS,
+} from "./config.js"
+import {
+  applyInbound,
+  createHouseEmit,
+  helloEvents,
+  readSocketFrame,
+  type HouseSettings,
+  type InboundCtx,
+} from "./house.js"
+import { logCloud } from "./log/cloud-log.js"
+import { GRACE_MS, graceOpen } from "./mission-rules.js"
 import {
   createStatusBoard,
   emptyLoopSnapshot,
   MissionRunner,
   type LoopSnapshot,
   type WorkStatus,
-} from "../mission-runner.js"
-import type { Computer } from "../computer.js"
-import { jpegSize } from "../computer/jpeg-size.js"
-import { MISSION_ABORT_MS, SAVED_LIST_CAP, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
-import { GRACE_MS, graceOpen } from "../mission-rules.js"
-import { logCloud } from "../log/cloud-log.js"
-import { applyInbound, createHouseEmit, type HouseSettings, type InboundCtx } from "../house.js"
-import { createConversationStore, type ConversationSnapshot } from "../stores.js"
-import { loadKey, Vault } from "../vault.js"
-import type { Scheduler, StepMessage } from "./queue.js"
-import type { CloudStore } from "./store.js"
+} from "./mission-runner.js"
+import { createConversationStore, type ConversationSnapshot } from "./stores.js"
+import { loadKey, Vault } from "./vault.js"
+
+export type Screen = { image: string; width: number; height: number }
+export type StoredEvent = { seq: number; event: { type: string; [k: string]: unknown } }
+
+type OutEvent = { type: string; [k: string]: unknown }
+
+/**
+ * appendEvents, saveScreen and saveState must be called by the lock holder.
+ * The lock TTL must exceed the function maxDuration, or a slow round can lose
+ * the lock to a second round. saveState is fenced: it writes only while the
+ * given token still owns the lock, and returns false otherwise.
+ */
+export type CloudStore = {
+  loadState<T>(): Promise<T | null>
+  /** The state with the event seq it was saved at: every event up to `seq` is part of it. */
+  loadStateWithSeq<T>(): Promise<{ state: T; seq: number } | null>
+  /**
+   * Fenced and atomic: appends `events` to the log and saves the state with the resulting seq,
+   * or (when the token no longer owns the lock) writes neither.
+   */
+  saveState<T>(state: T, token: string, events?: OutEvent[]): Promise<boolean>
+  appendEvents(events: OutEvent[]): Promise<void>
+  eventsAfter(seq: number): Promise<{ events: StoredEvent[]; latest: number }>
+  pushInbox(event: unknown): Promise<void>
+  drainInbox(): Promise<unknown[]>
+  /** Put drained events back at the front of the inbox, in their original order. Atomic. */
+  requeueInbox(events: unknown[]): Promise<void>
+  /** Take `name` for `ttlMs` (SET NX PX). True only for the caller that took it. */
+  claim(name: string, ttlMs: number): Promise<boolean>
+  /** Free `name` at once (DEL), whoever took it. */
+  unclaim(name: string): Promise<void>
+  /** How many events wait in the inbox (LLEN). */
+  inboxLength(): Promise<number>
+  lock(ttlMs: number): Promise<string | null>
+  unlock(token: string): Promise<void>
+  saveScreen(screen: Screen): Promise<void>
+  latestScreen(): Promise<(Screen & { seq: number }) | null>
+  get(key: string): Promise<string | null>
+  set(key: string, value: string): Promise<void>
+}
+
+export const EVENT_KEEP = 500
+
+export function memoryStore(): CloudStore {
+  let state: unknown = null
+  let stateSeq = 0
+  let seq = 0
+  let events: StoredEvent[] = []
+  let inbox: unknown[] = []
+  let lockToken: string | null = null
+  let lockUntil = 0
+  let screen: (Screen & { seq: number }) | null = null
+  const kv = new Map<string, string>()
+  const claims = new Map<string, number>()
+  const append = (list: OutEvent[]) => {
+    for (const event of list) events.push({ seq: ++seq, event: structuredClone(event) })
+    events = events.slice(-EVENT_KEEP)
+  }
+  return {
+    async loadState<T>() { return state === null ? null : (structuredClone(state) as T) },
+    async loadStateWithSeq<T>() {
+      return state === null ? null : { state: structuredClone(state) as T, seq: stateSeq }
+    },
+    async saveState(s, token, list = []) {
+      if (!lockToken || token !== lockToken || Date.now() >= lockUntil) return false
+      append(list)
+      state = structuredClone(s)
+      stateSeq = seq
+      return true
+    },
+    async appendEvents(list) { append(list) },
+    async eventsAfter(after) { return { events: events.filter((e) => e.seq > after), latest: seq } },
+    async pushInbox(e) { inbox.push(structuredClone(e)) },
+    async drainInbox() { const out = inbox; inbox = []; return out },
+    async requeueInbox(list) { inbox = [...list.map((e) => structuredClone(e)), ...inbox] },
+    async claim(name, ttlMs) {
+      if ((claims.get(name) ?? 0) > Date.now()) return false
+      claims.set(name, Date.now() + ttlMs)
+      return true
+    },
+    async unclaim(name) { claims.delete(name) },
+    async inboxLength() { return inbox.length },
+    async lock(ttlMs) {
+      if (lockToken && Date.now() < lockUntil) return null
+      lockToken = randomUUID(); lockUntil = Date.now() + ttlMs; return lockToken
+    },
+    async unlock(token) { if (token === lockToken) { lockToken = null; lockUntil = 0 } },
+    async saveScreen(s) { screen = { ...s, seq: ++seq } },
+    async latestScreen() { return screen },
+    async get(k) { return kv.get(k) ?? null },
+    async set(k, v) { kv.set(k, v) },
+  }
+}
+
+const UNLOCK_LUA = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end`
+// KEYS: inbox. ARGV: events in order, as JSON. LPUSH in reverse keeps their order at the front.
+const REQUEUE_LUA = `for i = #ARGV, 1, -1 do redis.call("lpush", KEYS[1], ARGV[i]) end return #ARGV`
+const DRAIN_LUA = `local items = redis.call("lrange", KEYS[1], 0, -1) redis.call("del", KEYS[1]) return items`
+// KEYS: lock, state, seq, events. ARGV: token, state JSON, then one JSON string per event.
+// Only for the lock owner, and atomic: append the events, then store {"seq":N,"state":...}
+// so the state names the last event it includes.
+const SAVE_STATE_LUA = `
+if redis.call("get", KEYS[1]) ~= ARGV[1] then return 0 end
+local n = #ARGV - 2
+local last = redis.call("incrby", KEYS[3], n)
+for i = 1, n do
+  local seq = last - n + i
+  redis.call("zadd", KEYS[4], seq, '{"seq":' .. seq .. ',"event":' .. ARGV[i + 2] .. '}')
+end
+if n > 0 then redis.call("zremrangebyrank", KEYS[4], 0, -(${EVENT_KEEP} + 1)) end
+redis.call("set", KEYS[2], '{"seq":' .. last .. ',"state":' .. ARGV[2] .. '}')
+return 1`
+// KEYS: seq, events. ARGV: one JSON string per event. Atomic: seq, add, trim.
+const APPEND_LUA = `
+local n = #ARGV
+local last = redis.call("incrby", KEYS[1], n)
+for i = 1, n do
+  local seq = last - n + i
+  redis.call("zadd", KEYS[2], seq, '{"seq":' .. seq .. ',"event":' .. ARGV[i] .. '}')
+end
+redis.call("zremrangebyrank", KEYS[2], 0, -(${EVENT_KEEP} + 1))
+return last`
+// KEYS: seq, screen. ARGV: screen JSON. Stores {"seq":N,"screen":...}.
+const SCREEN_LUA = `
+local seq = redis.call("incr", KEYS[1])
+redis.call("set", KEYS[2], '{"seq":' .. seq .. ',"screen":' .. ARGV[1] .. '}')
+return seq`
+// KEYS: seq, events. ARGV: after. Returns {latest, member...}. Idle path exits early.
+const EVENTS_LUA = `
+local latest = tonumber(redis.call("get", KEYS[1]) or "0") or 0
+local after = tonumber(ARGV[1])
+if after >= latest then return {latest} end
+local out = redis.call("zrangebyscore", KEYS[2], "(" .. ARGV[1], "+inf")
+table.insert(out, 1, latest)
+return out`
+
+export function redisStore(opts: { prefix?: string; redis?: Redis } = {}): CloudStore {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN
+  if (!opts.redis && (!url || !token)) {
+    throw new Error(
+      "redisStore: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL and KV_REST_API_TOKEN)",
+    )
+  }
+  const redis = opts.redis ?? new Redis({ url: url!, token: token! })
+  const p = opts.prefix ?? "opero"
+  const k = (name: string) => `${p}:${name}`
+  // @upstash/redis auto-parses JSON in command results, including eval results,
+  // so a row may arrive already parsed or still as a string. Accept both.
+  const row = <T>(r: unknown): T => (typeof r === "string" ? (JSON.parse(r) as T) : (r as T))
+  async function loadWithSeq<T>(): Promise<{ state: T; seq: number } | null> {
+    const r = await redis.get<unknown>(k("state"))
+    if (r == null) return null
+    const stored = row<{ seq?: unknown; state?: unknown }>(r)
+    return { state: stored.state as T, seq: Number(stored.seq) || 0 }
+  }
+  return {
+    async loadState<T>() { return (await loadWithSeq<T>())?.state ?? null },
+    loadStateWithSeq: loadWithSeq,
+    async saveState(s, t, list = []) {
+      const r = await redis.eval(
+        SAVE_STATE_LUA,
+        [k("lock"), k("state"), k("seq"), k("events")],
+        [t, JSON.stringify(s), ...list.map((e) => JSON.stringify(e))],
+      )
+      return Number(r) === 1
+    },
+    async appendEvents(list) {
+      if (list.length === 0) return
+      await redis.eval(APPEND_LUA, [k("seq"), k("events")], list.map((e) => JSON.stringify(e)))
+    },
+    async eventsAfter(after) {
+      const r = (await redis.eval(EVENTS_LUA, [k("seq"), k("events")], [String(after)])) as unknown[]
+      const [latest, ...members] = r
+      return { events: members.map((m) => row<StoredEvent>(m)), latest: Number(latest) }
+    },
+    async pushInbox(e) { await redis.rpush(k("inbox"), JSON.stringify(e)) },
+    async drainInbox() {
+      // Results are already auto-parsed by the client; do not parse again.
+      return (await redis.eval(DRAIN_LUA, [k("inbox")], [])) as unknown[]
+    },
+    async requeueInbox(list) {
+      if (list.length === 0) return
+      await redis.eval(REQUEUE_LUA, [k("inbox")], list.map((e) => JSON.stringify(e)))
+    },
+    async claim(name, ttlMs) {
+      const ok = await redis.set(k(`claim:${name}`), "1", { nx: true, px: ttlMs })
+      return ok === "OK"
+    },
+    async unclaim(name) { await redis.del(k(`claim:${name}`)) },
+    async inboxLength() { return Number(await redis.llen(k("inbox"))) },
+    async lock(ttlMs) {
+      const t = randomUUID()
+      const ok = await redis.set(k("lock"), t, { nx: true, px: ttlMs })
+      return ok === "OK" ? t : null
+    },
+    async unlock(t) { await redis.eval(UNLOCK_LUA, [k("lock")], [t]) },
+    async saveScreen(s) {
+      await redis.eval(SCREEN_LUA, [k("seq"), k("screen")], [JSON.stringify(s)])
+    },
+    async latestScreen() {
+      const r = await redis.get<{ seq: number; screen: Screen }>(k("screen"))
+      return r ? { ...r.screen, seq: r.seq } : null
+    },
+    // Plain strings: stored JSON-encoded, and returned as strings even if the
+    // client auto-parses ("123", "true", "" must stay strings).
+    async get(name) {
+      const r = await redis.get<unknown>(k(name))
+      return r == null ? null : typeof r === "string" ? r : JSON.stringify(r)
+    },
+    async set(name, v) { await redis.set(k(name), JSON.stringify(v)) },
+  }
+}
+
+/**
+ * - `round`: run one mission round. Only the round whose `roundId` is the house's current one runs.
+ * - `kick`: process the inbox (sent when a kick found the house busy, or to recover a lost round).
+ * - `grace`: close the browser if the house has been quiet for the grace period.
+ * `attempt` counts busy retries (for backoff); `retry` marks a grace check's one busy retry.
+ */
+export type StepMessage =
+  | { kind: "round"; roundId: number; attempt?: number }
+  | { kind: "kick"; attempt?: number }
+  | { kind: "grace"; retry?: boolean }
+
+export type Scheduler = { send(message: StepMessage, delayMs: number): Promise<void> }
+
+export const STEP_TOPIC = "opero-step"
+
+export function vercelScheduler(): Scheduler {
+  return {
+    async send(message, delayMs) {
+      await send(STEP_TOPIC, message, { delaySeconds: Math.ceil(delayMs / 1000) })
+    },
+  }
+}
+
+export function memoryScheduler(): Scheduler & { sent: Array<StepMessage & { delayMs: number }> } {
+  const sent: Array<StepMessage & { delayMs: number }> = []
+  return {
+    sent,
+    async send(message, delayMs) {
+      sent.push({ ...message, delayMs })
+    },
+  }
+}
 
 /** Everything the cloud house keeps between function calls. One Redis value. */
 export type CloudState = {
@@ -83,8 +343,6 @@ const USER_INPUT = new Set(["click", "scroll", "type", "press"])
 export function backoffMs(attempt: number): number {
   return BACKOFF_MS[Math.min(Math.max(attempt, 1), BACKOFF_MS.length) - 1]
 }
-
-type OutEvent = { type: string; [k: string]: unknown }
 
 type Held = {
   loop: MissionRunner
@@ -493,4 +751,188 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
   }
   for (const { message, delayMs } of outgoing) await env.scheduler.send(message, delayMs)
   return outcome
+}
+
+export type HttpEnv = CloudEnv
+
+/** Largest body `POST /api/send` takes, in bytes. */
+export const MAX_BODY = 64 * 1024
+
+/**
+ * The page-to-house message types of `frontend/socket-contract.json` (pageToHouse plus
+ * houseInboundAliases). Kept here because the house build cannot import from `frontend/`;
+ * test/cloud-api.test.ts checks it against the contract.
+ */
+export const PAGE_TO_HOUSE_TYPES: ReadonlySet<string> = new Set([
+  "mission",
+  "steer",
+  "answer",
+  "edit_end",
+  "level",
+  "language",
+  "driver",
+  "vault_list",
+  "vault_save",
+  "vault_remove",
+  "vault_upsert",
+  "vault_delete",
+  "vault_reveal",
+  "credential_save",
+  "credential_skip",
+  "click",
+  "scroll",
+  "press",
+  "type",
+  "work_status",
+])
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  })
+
+export async function handleSend(env: HttpEnv, request: Request): Promise<Response> {
+  const declared = Number(request.headers.get("content-length") ?? "0")
+  if (Number.isFinite(declared) && declared > MAX_BODY) return json(413, { error: "too large" })
+  const raw = await request.text()
+  if (Buffer.byteLength(raw, "utf8") > MAX_BODY) return json(413, { error: "too large" })
+  const event = readSocketFrame(raw)
+  if (!event || !PAGE_TO_HOUSE_TYPES.has(event.type as string)) return json(400, { error: "bad message" })
+  // The page polls this every second during a mission. The answer rides on every events
+  // response (`workStatus`), so it never takes the lock from a round or fills the log.
+  if (event.type === "work_status") return json(202, { ok: true })
+  await env.store.pushInbox(inboxLine(event))
+  try {
+    await kick(env)
+  } catch (err) {
+    logCloud({ level: "error", where: "http.kick", message: "kick failed", err })
+    // The line is already in the inbox: recoverIfStale (run on every poll) kicks it later.
+  }
+  return json(202, { ok: true })
+}
+
+/**
+ * A route that builds its env on the first request and keeps it. If the env cannot be built
+ * (missing Redis env vars, say), it answers 503 without the reason. A later request tries again.
+ */
+export function lazyRoute(
+  make: () => HttpEnv,
+  handler: (env: HttpEnv, request: Request) => Promise<Response>,
+): (request: Request) => Promise<Response> {
+  let env: HttpEnv | undefined
+  const getEnv = () => (env ??= make())
+  return async (request) => {
+    let current: HttpEnv
+    try {
+      current = getEnv()
+    } catch (err) {
+      logCloud({ level: "error", where: "http.env", message: "env build failed", err })
+      return json(503, { error: "not configured" })
+    }
+    return handler(current, request)
+  }
+}
+
+/** The cloud house answers these from the type alone: their secrets never reach Redis. */
+const TYPE_ONLY = new Set(["vault_save", "vault_upsert", "vault_reveal", "credential_save", "credential_skip"])
+
+function inboxLine(event: Record<string, unknown>): Record<string, unknown> {
+  if (TYPE_ONLY.has(event.type as string)) return { type: event.type }
+  return event
+}
+
+async function readWorkStatus(env: HttpEnv): Promise<unknown> {
+  const raw = await env.store.get(WORK_STATUS_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) ?? null
+  } catch (err) {
+    logCloud({ level: "error", where: "http.workStatus", message: "work status parse failed", err })
+    return null
+  }
+}
+
+/** The only query params read: `after` (a seq, bad values read as 0) and `hello` (exactly "1"). */
+function readQuery(request: Request): { after: number; hello: boolean } {
+  const params = new URL(request.url).searchParams
+  const raw = Number(params.get("after") ?? "0")
+  return {
+    after: Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0,
+    hello: params.get("hello") === "1",
+  }
+}
+
+export async function handleEvents(env: HttpEnv, request: Request): Promise<Response> {
+  // Must finish before the response (Vercel freezes the function after it); never fails the poll.
+  try {
+    await recoverIfStale(env)
+  } catch (err) {
+    logCloud({ level: "error", where: "http.recover", message: "recover failed", err })
+    // Best effort: the next poll tries again.
+  }
+  const { after, hello: wantsHello } = readQuery(request)
+  // Same value as the `status` of the house's work_status reply. The page delivers it as one.
+  const workStatus = await readWorkStatus(env)
+  // Hello only when asked: a page on an empty log keeps polling after=0 and must get seq 1.
+  if (wantsHello) return hello(env, workStatus)
+  const { events, latest } = await env.store.eventsAfter(after)
+  const body: Record<string, unknown> = { events, latest, workStatus }
+  if (latest > after) {
+    const screen = await env.store.latestScreen()
+    if (screen && screen.seq > after) body.screen = screenEvent(screen)
+  }
+  return json(200, body)
+}
+
+function screenEvent(screen: { image: string; width: number; height: number }) {
+  return { type: "screen", image: screen.image, width: screen.width, height: screen.height }
+}
+
+/**
+ * The connect bundle. `latest` is the event seq the saved state was written at, so the thread
+ * carries exactly the lines up to it: the next poll (after=latest) shows each later line once.
+ */
+async function hello(env: HttpEnv, workStatus: unknown): Promise<Response> {
+  const saved = await env.store.loadStateWithSeq<Partial<CloudState>>()
+  const state = saved?.state ?? null
+  const latest = saved ? saved.seq : (await env.store.eventsAfter(0)).latest
+  const body: Record<string, unknown> = {
+    events: [],
+    latest,
+    workStatus,
+    hello: helloEvents({
+      level: state?.house?.level ?? 2,
+      language: state?.house?.language ?? "en",
+      workStatusPollMs: WORK_STATUS_POLL_MS,
+      ready: env.canThink ?? true,
+      // The cloud always runs the live model.
+      mode: "live",
+      vaultItems: [],
+      messages: (state?.conversation?.messages ?? []).map((m) => ({ role: m.role, text: m.text })),
+      mission: state?.loop?.mission ?? null,
+      lastMission: state?.conversation?.missions?.at(-1) ?? null,
+      // The cloud loop shows no sign-in card.
+      pendingCredential: null,
+    }),
+  }
+  // A newer screen (saved after the state) comes with the next poll instead.
+  const screen = await env.store.latestScreen()
+  if (screen && screen.seq <= latest) body.screen = screenEvent(screen)
+  return json(200, body)
+}
+
+/** The production env, built once per cold start. Keys come from Vercel project env vars. */
+export function productionEnv(): HttpEnv {
+  const store = redisStore()
+  return {
+    store,
+    scheduler: vercelScheduler(),
+    makeComputer: () => cloudComputer(store),
+    brain: () => ({
+      planner: new PlannerAgent(process.env.OPERO_PLANNER_MODEL ?? DEFAULT_MODEL),
+      executor: new ActorAgent(process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL),
+    }),
+    // Vercel always supplies XAI_API_KEY. A missing key fails at the model call, not a soft gate.
+  }
 }

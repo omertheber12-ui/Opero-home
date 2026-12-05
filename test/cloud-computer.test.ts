@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { CloudSession, StagehandComputer, type SessionSource } from "../src/computer.js"
-import { memoryStore } from "../src/cloud/store.js"
+import { memoryStore } from "../src/cloud-house.js"
 import { BLANK_URL } from "../src/config.js"
 
 function fakeApi() {
