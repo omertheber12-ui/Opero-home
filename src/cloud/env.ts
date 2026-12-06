@@ -1,4 +1,3 @@
-import { createExecutor } from "../agent/executor.js"
 import { createPlanner } from "../agent/planner.js"
 import { DEFAULT_MODEL } from "../config.js"
 import { cloudComputer } from "./computer.js"
@@ -13,10 +12,7 @@ export function productionEnv(): HttpEnv {
     store,
     scheduler: vercelScheduler(),
     makeComputer: () => cloudComputer(store),
-    brain: () => ({
-      planner: createPlanner(process.env.OPERO_PLANNER_MODEL ?? DEFAULT_MODEL),
-      executor: createExecutor(process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL),
-    }),
+    brain: () => ({ planner: createPlanner(process.env.OPERO_PLANNER_MODEL ?? DEFAULT_MODEL) }),
     // Vercel always supplies XAI_API_KEY. A missing key fails at the model call, not a soft gate.
   }
 }

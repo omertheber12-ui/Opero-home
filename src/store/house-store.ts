@@ -1,13 +1,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import type { AgentAction, House, Language, Level, Mission } from "../domain/types.js"
+import type { House, Language, Level, Mission } from "../domain/types.js"
 
 export type SavedRuntime = {
   driver: "agent" | "user"
   notes: string[]
-  recent: AgentAction[]
-  previousAction: AgentAction | null
-  previousUrl: string
   lastActivityMs: number
 }
 

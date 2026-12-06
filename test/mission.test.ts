@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { blankMission, canStart, gate, userEditsEnd, withPlan } from "../src/domain/mission.js"
+import { AGENT_MAX_STEPS } from "../src/config.js"
+import { blankMission, canStart, userEditsEnd, withPlan } from "../src/domain/mission.js"
 import type { Step } from "../src/domain/types.js"
 
 function step(overrides: Partial<Step> = {}): Step {
@@ -51,14 +52,10 @@ describe("mission rules", () => {
     expect(userEditsEnd(mission, "new").end).toBe("new")
   })
 
-  it("asks on level 1 commits and runs ordinary clicks", () => {
-    const level1 = withPlan(blankMission("m1", "go", 1), "end", [step()])
-    const level2 = withPlan(blankMission("m2", "go", 2), "end", [step()])
-    const commit = { type: "click" as const, ref: 1, commit: true }
-    const reading = { type: "click" as const, ref: 1, commit: false }
-    expect(gate(level1, commit)).toBe("ask")
-    expect(gate(level1, reading)).toBe("run")
-    expect(gate(level2, reading)).toBe("run")
+  it("gives each plan step a full agent run of budget", () => {
+    const mission = { ...blankMission("m1", "go", 2), modelCalls: 1 }
+    const planned = withPlan(mission, "end", [step(), step({ id: "s2" })])
+    expect(planned.budget).toBe(1 + 2 * AGENT_MAX_STEPS)
   })
 
 })

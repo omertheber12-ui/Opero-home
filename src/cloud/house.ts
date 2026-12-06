@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { Executor } from "../agent/executor.js"
 import { HouseLoop } from "../agent/loop.js"
 import { emptyLoopSnapshot, type LoopSnapshot } from "../agent/loop-state.js"
 import type { Planner } from "../agent/planner.js"
@@ -41,7 +40,7 @@ export type CloudEnv = {
   scheduler: Scheduler
   /** Must not connect: the loop wakes the computer when it needs the browser. */
   makeComputer: () => Promise<Computer>
-  brain: () => { planner: Planner; executor: Executor }
+  brain: () => { planner: Planner }
   now?: () => number
   /** Optional test override. Production omits this; the cloud house is always ready. */
   canThink?: boolean
@@ -233,7 +232,6 @@ export async function runStep(env: CloudEnv, message: StepMessage): Promise<void
     graceAfter: true,
     async body(h) {
       h.state.lastRoundQueuedAt = null
-      await h.loop.supervise()
       if ((await h.loop.step()) === "again") h.requestRound()
     },
   })
@@ -318,10 +316,9 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         persist: () => undefined,
         getMission: () => loop.mission,
       })
-      const { planner, executor } = env.brain()
+      const { planner } = env.brain()
       const loop = new HouseLoop({
         planner,
-        executor,
         computer: live,
         vault: liveVault,
         level: state.house.level,

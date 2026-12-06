@@ -2,9 +2,9 @@ import { mkdtemp, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
-import type { Browser, BrowserContext, Page } from "playwright-core"
-import { AgentFrozen, FakeComputer } from "../src/computer/computer.js"
-import { openChrome } from "../src/computer/playwright-computer.js"
+import { AgentFrozen, FakeComputer, type AgentStep } from "../src/computer/computer.js"
+import { openStagehand } from "../src/computer/stagehand-computer.js"
+import { fakeSessionPort, fakeStagehand } from "./helpers/cloud-fakes.js"
 
 const dirs: string[] = []
 
@@ -12,89 +12,155 @@ afterEach(async () => {
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 })
 
-describe("computer", () => {
-  it("refuses agent actions while the user has the screen and keeps the profile", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "opero-profile-"))
-    dirs.push(dir)
+async function tempDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "opero-computer-"))
+  dirs.push(dir)
+  return dir
+}
+
+function fakeApi() {
+  const calls: string[] = []
+  let sessions = 0
+  return {
+    calls,
+    api: {
+      async createContext() { calls.push("createContext"); return { id: "ctx" } },
+      async createSession() { sessions += 1; calls.push(`createSession:s${sessions}`); return { id: `s${sessions}`, connectUrl: "" } },
+      async liveView() { return "https://live.example/view" },
+      async release(id: string) { calls.push(`release:${id}`) },
+    },
+  }
+}
+
+const run = (onStep: (step: AgentStep) => void = () => undefined) => ({
+  instruction: "Read the heading",
+  maxSteps: 5,
+  variables: { detail_1_1: { value: "pa55", description: "Site Password" } },
+  onStep,
+})
+
+describe("fake computer", () => {
+  it("refuses agent work while the user has the screen and keeps the profile", async () => {
+    const dir = await tempDir()
     const computer = new FakeComputer(dir)
     computer.setDriver("user")
-    await expect(computer.click(1, 1)).rejects.toBeInstanceOf(AgentFrozen)
+    await expect(computer.runAgent(run())).rejects.toBeInstanceOf(AgentFrozen)
+    await expect(computer.goto("https://example.com")).rejects.toBeInstanceOf(AgentFrozen)
     computer.setDriver("agent")
     await computer.close()
-    const info = await stat(dir)
-    expect(info.isDirectory()).toBe(true)
+    expect((await stat(dir)).isDirectory()).toBe(true)
   })
+})
 
-  it("clicks and types by control number one character at a time", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "opero-profile-"))
-    dirs.push(dir)
-    const computer = new FakeComputer(dir)
-    computer.controls = [{ ref: 4, role: "textbox", name: "Search" }]
-    await computer.typeRef(4, "hi")
-    expect(computer.calls).toContain("typeRef:4")
-    expect(computer.typedChars).toEqual(["h", "i"])
-    await expect(computer.clickRef(99)).rejects.toThrow(/not on this page/)
-  })
-
-  it("opens a new session when the stored page is already closed", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "opero-cloud-"))
-    dirs.push(dir)
-    let connects = 0
-    let releases = 0
-    const sessions: Array<{ pageClosed: boolean; dropped: boolean }> = []
-    const api = {
-      async createContext() {
-        return { id: "ctx" }
-      },
-      async createSession() {
-        return { id: `s${connects + 1}`, connectUrl: `ws://s${connects + 1}` }
-      },
-      async liveView() {
-        return "https://live.example/view"
-      },
-      async release() {
-        releases += 1
-      },
-    }
-    const connect = async () => {
-      connects += 1
-      const state = { pageClosed: false, dropped: false }
-      sessions.push(state)
-      const page = {
-        isClosed: () => state.pageClosed,
-        async setViewportSize() {
-          return undefined
-        },
-      } as unknown as Page
-      const context = {
-        pages: () => [page],
-        async newPage() {
-          return page
-        },
-      } as unknown as BrowserContext
-      const browser = {
-        isConnected: () => !state.dropped,
-        async close() {
-          state.dropped = true
-        },
-        contexts: () => [context],
-        async newContext() {
-          return context
-        },
-      } as unknown as Browser
-      return browser
-    }
-    const computer = await openChrome(dir, { api, connect, projectId: "p" })
+describe("Stagehand computer", () => {
+  it("opens one Browserbase session, attaches Stagehand to it by id, and releases it on close", async () => {
+    const f = fakeApi()
+    const sh = fakeStagehand()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", projectId: "p", api: f.api, model: "grok-4.7", create: sh.create })
     await computer.wake()
-    expect(connects).toBe(1)
-    const first = sessions[0]
-    if (!first) throw new Error("missing session")
-    first.pageClosed = true
     await computer.wake()
-    expect(connects).toBe(2)
-    expect(releases).toBe(1)
-    await computer.wake()
-    expect(connects).toBe(2)
+    expect(f.calls).toEqual(["createContext", "createSession:s1"])
+    expect(sh.created).toHaveLength(1)
+    expect(sh.created[0]).toMatchObject({
+      env: "BROWSERBASE",
+      browserbaseSessionID: "s1",
+      keepAlive: true,
+      disableAPI: true,
+      model: { modelName: "xai/grok-4.7" },
+    })
+    expect(sh.calls).toContain("viewport")
+    expect(computer.liveView()).toBe("https://live.example/view")
     await computer.close()
+    expect(f.calls).toContain("release:s1")
+    expect(sh.closes()).toBe(1)
+  })
+
+  it("releases the new session when Stagehand cannot attach", async () => {
+    const f = fakeApi()
+    const sh = fakeStagehand()
+    sh.failInit()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: f.api, create: sh.create })
+    await expect(computer.wake()).rejects.toThrow("attach failed")
+    expect(f.calls).toContain("release:s1")
+  })
+
+  it("reports each agent tool call as a step and returns the agent's outcome", async () => {
+    const sh = fakeStagehand()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create })
+    await computer.wake()
+    const steps: AgentStep[] = []
+    const outcome = await computer.runAgent(run((step) => steps.push(step)))
+    expect(steps).toEqual([{ tool: "act", detail: '{"action":"click Go"}', reasoning: "clicking" }])
+    expect(outcome).toEqual({ completed: true, success: true, message: "heading visible", steps: 1, url: "https://example.com/" })
+  })
+
+  it("passes the variables to Stagehand untouched so the model only sees placeholders", async () => {
+    const sh = fakeStagehand()
+    let seen: Record<string, { value: string; description: string }> = {}
+    sh.setExecute(async (options) => {
+      seen = options.variables
+      return { success: true, completed: true, message: "", actions: [] }
+    })
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create })
+    await computer.wake()
+    await computer.runAgent(run())
+    expect(seen).toEqual({ detail_1_1: { value: "pa55", description: "Site Password" } })
+  })
+
+  it("stops a running agent when the person takes the screen", async () => {
+    const sh = fakeStagehand()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create })
+    sh.setExecute(async (options) => {
+      computer.setDriver("user")
+      expect(options.signal.aborted).toBe(true)
+      return { success: false, completed: false, message: "aborted", actions: [] }
+    })
+    await computer.wake()
+    await expect(computer.runAgent(run())).rejects.toBeInstanceOf(AgentFrozen)
+    await expect(computer.runAgent(run())).rejects.toBeInstanceOf(AgentFrozen)
+    computer.setDriver("agent")
+    await computer.pointer(10, 20)
+    expect(sh.calls).toContain("click:10,20")
+  })
+
+  it("reads the page title and text", async () => {
+    const sh = fakeStagehand()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create })
+    expect(await computer.page()).toEqual({ url: "about:blank", title: "", text: "" })
+    await computer.wake()
+    expect(await computer.page()).toEqual({ url: "https://example.com/", title: "Example", text: "heading visible" })
+  })
+})
+
+describe("Stagehand computer on a session port", () => {
+  it("keeps the session on detach and reattaches on the next wake", async () => {
+    const p = fakeSessionPort()
+    const sh = fakeStagehand()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", session: p.port, create: sh.create })
+    await computer.wake()
+    await computer.detach()
+    expect(p.releases()).toBe(0)
+    await computer.wake()
+    expect(p.opens()).toBe(2)
+    expect(sh.closes()).toBe(1)
+    await computer.close()
+    expect(p.releases()).toBe(1)
+  })
+
+  it("ends the stored session on a close that never woke", async () => {
+    const p = fakeSessionPort()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", session: p.port, create: fakeStagehand().create })
+    await computer.close()
+    expect(p.storedReleases()).toBe(1)
+    expect(p.opens()).toBe(0)
+  })
+
+  it("releases the session when Stagehand cannot attach", async () => {
+    const p = fakeSessionPort()
+    const sh = fakeStagehand()
+    sh.failInit()
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", session: p.port, create: sh.create })
+    await expect(computer.wake()).rejects.toThrow("attach failed")
+    expect(p.releases()).toBe(1)
   })
 })

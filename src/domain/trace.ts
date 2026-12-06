@@ -5,12 +5,13 @@ import { transcript } from "../vault/vault.js"
 export type TraceEvent = {
   at: number
   missionId: string
-  kind: "plan" | "action" | "verdict" | "gate" | "apply" | "completion" | "ask" | "rescue" | "progress"
+  /** `agent_step` is one Stagehand tool call; `agent_result` is the end of one agent run. */
+  kind: "plan" | "verdict" | "agent_step" | "agent_result" | "completion" | "ask"
   class?: "site" | "reasoning"
   detail: Record<string, unknown>
 }
 
-/** Site is a navigation error, a machine or code ask, or a site error page. Reasoning is a stall, any other ask, or a rescue stop. */
+/** Site is a machine or code ask, or an agent run that threw. Reasoning is any other ask or an unfinished run. */
 export function failureClass(
   kind: TraceEvent["kind"],
   detail: Record<string, unknown>,
@@ -19,11 +20,10 @@ export function failureClass(
     const reason = String(detail.reason ?? "")
     return reason === "machine" || reason === "code" ? "site" : "reasoning"
   }
-  if (kind === "rescue") {
-    if (detail.reason === "goto_failed" || detail.siteError === true) return "site"
-    return "reasoning"
+  if (kind === "agent_result") {
+    if (detail.error) return "site"
+    if (detail.success === false || detail.completed === false) return "reasoning"
   }
-  if (kind === "progress" && detail.progress === false && detail.siteError === true) return "site"
   return null
 }
 
@@ -58,17 +58,15 @@ export function redactDetail(detail: Record<string, unknown>, secrets: string[])
 }
 
 export function summarizeTrace(lines: TraceEvent[]): {
-  actions: number
+  agentSteps: number
+  agentRuns: number
   asks: number
   completions: number
-  rescues: number
-  modelHints: number
 } {
   return {
-    actions: lines.filter((line) => line.kind === "action" || line.kind === "apply").length,
+    agentSteps: lines.filter((line) => line.kind === "agent_step").length,
+    agentRuns: lines.filter((line) => line.kind === "agent_result").length,
     asks: lines.filter((line) => line.kind === "ask").length,
     completions: lines.filter((line) => line.kind === "completion").length,
-    rescues: lines.filter((line) => line.kind === "rescue").length,
-    modelHints: lines.filter((line) => line.kind === "verdict" || line.kind === "plan").length,
   }
 }

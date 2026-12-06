@@ -1,12 +1,12 @@
-import type { Browser, BrowserContext, Page } from "playwright-core"
-import { FakeComputer, type PageSnapshot } from "../../src/computer/computer.js"
+import type { V3Options } from "@browserbasehq/stagehand"
+import { FakeComputer, type PageView } from "../../src/computer/computer.js"
 import { BLANK_URL } from "../../src/config.js"
-import type { SessionPort } from "../../src/computer/playwright-computer.js"
+import type { SessionPort, StagehandLike, StagehandPage } from "../../src/computer/stagehand-computer.js"
 
 /**
  * A FakeComputer shaped like the cloud browser: each function call starts detached, user
  * input fails until `wake()`, `detach()` drops the connection, and `close()` releases only
- * a session it is connected to (an unwoken close does nothing, like openChrome without a port).
+ * a session it is connected to (an unwoken close does nothing).
  */
 export class CloudFakeComputer extends FakeComputer {
   private connected(): void {
@@ -26,10 +26,10 @@ export class CloudFakeComputer extends FakeComputer {
     await super.close()
   }
 
-  /** Like openChrome: an unwoken call has no page, so the snapshot reads blank. */
-  override async snapshot(): Promise<PageSnapshot> {
-    if (!this.awake) return { id: "unwoken", url: BLANK_URL, text: "", title: "", headings: [], controls: [] }
-    return super.snapshot()
+  /** An unwoken call has no page, so it reads blank. */
+  override async page(): Promise<PageView> {
+    if (!this.awake) return { url: BLANK_URL, title: "", text: "" }
+    return super.page()
   }
 
   override async goto(url: string): Promise<void> {
@@ -58,29 +58,63 @@ export class CloudFakeComputer extends FakeComputer {
   }
 }
 
-/** A SessionPort over fake playwright objects. Counts opens, releases, stored releases and closes. */
+type Execute = ReturnType<StagehandLike["agent"]>["execute"]
+
+/**
+ * A fake Stagehand. Records each created instance's options and closes. `execute` defaults to
+ * one `act` tool call and a successful finish; replace it to script the agent.
+ */
+export function fakeStagehand() {
+  const created: V3Options[] = []
+  const calls: string[] = []
+  let closes = 0
+  let initFails = false
+  let execute: Execute = async (options) => {
+    options.callbacks.onStepFinish({ text: "clicking", toolCalls: [{ toolName: "act", input: { action: "click Go" } }] })
+    return { success: true, completed: true, message: "heading visible", actions: [] }
+  }
+  const page: StagehandPage = {
+    async goto(url) { calls.push(`goto:${url}`) },
+    url: () => "https://example.com/",
+    async title() { return "Example" },
+    async screenshot() { return Buffer.from("jpeg") },
+    async evaluate() { return "heading visible" as never },
+    async setViewportSize() { calls.push("viewport") },
+    async click(x, y) { calls.push(`click:${x},${y}`) },
+    async type(text) { calls.push(`type:${text}`) },
+    async keyPress(key) { calls.push(`key:${key}`) },
+    async scroll() { calls.push("scroll") },
+  }
+  const create = (options: V3Options): StagehandLike => {
+    created.push(options)
+    return {
+      async init() {
+        if (initFails) throw new Error("attach failed")
+      },
+      async close() { closes += 1 },
+      context: { activePage: () => page, pages: () => [page] },
+      agent: () => ({ execute: (options) => execute(options) }),
+    }
+  }
+  return {
+    create,
+    created,
+    calls,
+    closes: () => closes,
+    failInit: () => { initFails = true },
+    setExecute: (next: Execute) => { execute = next },
+  }
+}
+
+/** A SessionPort that hands out session ids. Counts opens, releases and stored releases. */
 export function fakeSessionPort() {
   let opens = 0
   let releases = 0
   let storedReleases = 0
-  let closes = 0
   const port: SessionPort = {
     async open() {
       opens += 1
-      const page = {
-        isClosed: () => false,
-        async setViewportSize() { return undefined },
-        url: () => "https://example.com/",
-      } as unknown as Page
-      const context = { pages: () => [page], async newPage() { return page } } as unknown as BrowserContext
-      let connected = true
-      const browser = {
-        isConnected: () => connected,
-        async close() { connected = false; closes += 1 },
-        contexts: () => [context],
-        async newContext() { return context },
-      } as unknown as Browser
-      return { browser, liveView: "https://live", release: async () => { releases += 1 } }
+      return { sessionId: `s${opens}`, liveView: "https://live", release: async () => { releases += 1 } }
     },
     async releaseStored() {
       storedReleases += 1
@@ -91,6 +125,5 @@ export function fakeSessionPort() {
     opens: () => opens,
     releases: () => releases,
     storedReleases: () => storedReleases,
-    closes: () => closes,
   }
 }

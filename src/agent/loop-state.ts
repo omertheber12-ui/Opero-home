@@ -1,10 +1,9 @@
 import type { CredentialRequest } from "../vault/credential-request.js"
-import type { RecentResult } from "../domain/rescue.js"
-import type { AgentAction, Language, Level, Mission } from "../domain/types.js"
+import type { Language, Level, Mission } from "../domain/types.js"
 
 /**
  * Everything a HouseLoop needs to continue in a fresh process (one Vercel round per call).
- * Per-invocation guards (`working`, `reviewing`, `clickInFlight`) are not saved.
+ * The per-invocation guard (`working`) is not saved. Fields from older snapshots are ignored.
  */
 export type LoopSnapshot = {
   v: 1
@@ -17,20 +16,7 @@ export type LoopSnapshot = {
   carryNotes: string[]
   level: Level
   language: Language
-  replans: number
-  badQuotes: number
-  emptyPageWaits: number
-  previousAction: AgentAction | null
-  previousUrl: string
-  recent: AgentAction[]
-  recentResults: RecentResult[]
-  beforeControls: string
-  actionErrors: number
-  challengeAttempts: number
   id: number
-  lastSnapshotId: string
-  lastTitle: string
-  lastHeadings: string[]
   pendingLine: string | null
   roundScheduled: boolean
 }
@@ -38,9 +24,6 @@ export type LoopSnapshot = {
 export function emptyLoopSnapshot(language: Language, level: Level, nowMs = Date.now()): LoopSnapshot {
   return {
     v: 1, mission: null, pendingCredential: null, queue: [], driver: "agent", lastActivityMs: nowMs,
-    notes: [], carryNotes: [], level, language, replans: 0, badQuotes: 0, emptyPageWaits: 0,
-    previousAction: null, previousUrl: "", recent: [], recentResults: [], beforeControls: "",
-    actionErrors: 0, challengeAttempts: 0, id: 1, lastSnapshotId: "", lastTitle: "", lastHeadings: [],
-    pendingLine: null, roundScheduled: false,
+    notes: [], carryNotes: [], level, language, id: 1, pendingLine: null, roundScheduled: false,
   }
 }

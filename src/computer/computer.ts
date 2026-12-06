@@ -1,4 +1,3 @@
-import type { PageControl } from "../domain/types.js"
 import { BLANK_URL, FAKE_LIVE_VIEW_URL } from "../config.js"
 
 export class AgentFrozen extends Error {
@@ -8,13 +7,35 @@ export class AgentFrozen extends Error {
   }
 }
 
-export type PageSnapshot = {
-  id: string
+export type PageView = {
   url: string
-  text: string
   title: string
-  headings: string[]
-  controls: PageControl[]
+  text: string
+}
+
+/** A secret the agent may type. The model sees `%name%` and the description, never the value. */
+export type AgentVariable = { value: string; description: string }
+
+/** One finished agent step, in Stagehand's own terms: the tool it called and what it said. */
+export type AgentStep = {
+  tool: string
+  detail: string
+  reasoning: string
+}
+
+export type AgentRun = {
+  instruction: string
+  maxSteps: number
+  variables: Record<string, AgentVariable>
+  onStep(step: AgentStep): void
+}
+
+export type AgentOutcome = {
+  completed: boolean
+  success: boolean
+  message: string
+  steps: number
+  url: string
 }
 
 export type Computer = {
@@ -23,39 +44,30 @@ export type Computer = {
   /** Drop the connection but keep the remote browser session alive for the next wake(). */
   detach(): Promise<void>
   screenshot(): Promise<Buffer>
-  screenshotForModel(secrets?: string[]): Promise<Buffer>
-  pageText(): Promise<string>
-  url(): Promise<string>
-  snapshot(): Promise<PageSnapshot>
+  page(): Promise<PageView>
   goto(url: string): Promise<void>
-  click(x: number, y: number): Promise<void>
-  clickRef(ref: number): Promise<void>
+  /** Stagehand's agent works the page until the instruction is done or maxSteps runs out. */
+  runAgent(run: AgentRun): Promise<AgentOutcome>
   pointer(x: number, y: number): Promise<void>
-  type(text: string): Promise<void>
-  typeRef(ref: number, text: string): Promise<void>
-  press(key: string): Promise<void>
-  scroll(direction: "up" | "down"): Promise<void>
   userType(text: string): Promise<void>
   userPress(key: string): Promise<void>
   userScroll(direction: "up" | "down"): Promise<void>
-  fill(selector: string, text: string): Promise<void>
-  cookies(): Promise<Array<{ name: string; value: string }>>
   liveView(): string
-  /** Must be synchronous and side-effect-free; called on restore before wake. */
+  /** Must be synchronous and side-effect-free; called on restore before wake. Taking over stops a running agent. */
   setDriver(driver: "agent" | "user"): void
 }
-
-let snapSeq = 0
 
 export class FakeComputer implements Computer {
   driver: "agent" | "user" = "agent"
   calls: string[] = []
   typedChars: string[] = []
   text = ""
+  title = ""
   currentUrl = BLANK_URL
   awake = false
-  controls: PageControl[] = []
-  lastSnapshotId = ""
+  runs: AgentRun[] = []
+  /** Played in order by runAgent. When empty, the agent finishes with the page text. */
+  outcomes: Array<Partial<AgentOutcome> & { steps?: number }> = []
 
   constructor(readonly profileDir: string) {}
 
@@ -78,30 +90,8 @@ export class FakeComputer implements Computer {
     return Buffer.from("screenshot")
   }
 
-  async screenshotForModel(_secrets: string[] = []): Promise<Buffer> {
-    this.calls.push("screenshotForModel")
-    return Buffer.from("screenshot-model")
-  }
-
-  async pageText(): Promise<string> {
-    return this.text
-  }
-
-  async url(): Promise<string> {
-    return this.currentUrl
-  }
-
-  async snapshot(): Promise<PageSnapshot> {
-    snapSeq += 1
-    this.lastSnapshotId = `snap${snapSeq}`
-    return {
-      id: this.lastSnapshotId,
-      url: this.currentUrl,
-      text: this.text,
-      title: "",
-      headings: [],
-      controls: this.controls,
-    }
+  async page(): Promise<PageView> {
+    return { url: this.currentUrl, title: this.title, text: this.text }
   }
 
   async goto(url: string): Promise<void> {
@@ -109,42 +99,23 @@ export class FakeComputer implements Computer {
     this.currentUrl = url
   }
 
-  async click(x: number, y: number): Promise<void> {
-    this.guard(`click:${x},${y}`)
-  }
-
-  async clickRef(ref: number): Promise<void> {
-    this.guard(`clickRef:${ref}`)
-    if (!this.controls.some((control) => control.ref === ref)) {
-      throw new Error(`Control ${ref} is not on this page`)
+  async runAgent(run: AgentRun): Promise<AgentOutcome> {
+    this.guard("runAgent")
+    this.runs.push(run)
+    const next = this.outcomes.shift() ?? {}
+    const steps = next.steps ?? 1
+    for (let i = 0; i < steps; i++) run.onStep({ tool: "act", detail: `step ${i + 1}`, reasoning: "" })
+    return {
+      completed: next.completed ?? true,
+      success: next.success ?? true,
+      message: next.message ?? this.text,
+      steps,
+      url: next.url ?? this.currentUrl,
     }
   }
 
   async pointer(x: number, y: number): Promise<void> {
     this.calls.push(`pointer:${x},${y}`)
-  }
-
-  async type(text: string): Promise<void> {
-    this.guard("type")
-    for (const ch of text) this.typedChars.push(ch)
-    this.text += text
-  }
-
-  async typeRef(ref: number, text: string): Promise<void> {
-    this.guard(`typeRef:${ref}`)
-    if (!this.controls.some((control) => control.ref === ref)) {
-      throw new Error(`Control ${ref} is not on this page`)
-    }
-    for (const ch of text) this.typedChars.push(ch)
-    this.text += text
-  }
-
-  async press(key: string): Promise<void> {
-    this.guard(`press:${key}`)
-  }
-
-  async scroll(direction: "up" | "down"): Promise<void> {
-    this.guard(`scroll:${direction}`)
   }
 
   async userType(text: string): Promise<void> {
@@ -158,16 +129,6 @@ export class FakeComputer implements Computer {
 
   async userScroll(direction: "up" | "down"): Promise<void> {
     this.calls.push(`userScroll:${direction}`)
-  }
-
-  async fill(selector: string, text: string): Promise<void> {
-    this.guard(`fill:${selector}`)
-    for (const ch of text) this.typedChars.push(ch)
-    this.text += text
-  }
-
-  async cookies(): Promise<Array<{ name: string; value: string }>> {
-    return []
   }
 
   liveView(): string {

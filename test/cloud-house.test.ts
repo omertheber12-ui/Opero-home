@@ -15,43 +15,31 @@ import {
   type CloudEnv,
   type CloudState,
 } from "../src/cloud/house.js"
-import { openChrome } from "../src/computer/playwright-computer.js"
+import { openStagehand } from "../src/computer/stagehand-computer.js"
 import { GRACE_MS } from "../src/domain/grace.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP } from "../src/config.js"
-import type { AgentAction } from "../src/domain/types.js"
-import { CloudFakeComputer, fakeSessionPort } from "./helpers/cloud-fakes.js"
-import { fakeBrain } from "./helpers/loop-fakes.js"
+import type { Step } from "../src/domain/types.js"
+import { CloudFakeComputer, fakeSessionPort, fakeStagehand } from "./helpers/cloud-fakes.js"
+import { fakeBrain, sampleStep } from "./helpers/loop-fakes.js"
 
 type Env = CloudEnv & {
   scheduler: ReturnType<typeof memoryScheduler>
   computer: CloudFakeComputer
-  /** How many times the executor chose an action, across all calls. */
-  actions: () => number
+  /** How many agent runs (one per plan step) happened, across all calls. */
+  runs: () => number
 }
 
-function env(
-  actions: AgentAction[] = [{ type: "done", evidence: "plan ready" }] as AgentAction[],
-  store: CloudStore = memoryStore(),
-): Env {
+function env(steps: () => Step[] = () => [sampleStep()], store: CloudStore = memoryStore()): Env {
   const computer = new CloudFakeComputer("/tmp/x")
   computer.text = "plan ready"
-  let chosen = 0
   return {
     store,
     scheduler: memoryScheduler(),
     computer,
     makeComputer: async () => computer,
-    brain: () => {
-      const brain = fakeBrain(actions)
-      const next = brain.executor.next.bind(brain.executor)
-      brain.executor.next = async (...args: Parameters<typeof next>) => {
-        chosen += 1
-        return next(...args)
-      }
-      return brain
-    },
+    brain: () => fakeBrain(steps),
     now: () => 1_000,
-    actions: () => chosen,
+    runs: () => computer.runs.length,
   }
 }
 
@@ -69,8 +57,7 @@ async function editState(store: CloudStore, edit: (state: CloudState) => void): 
   await store.unlock(token)
 }
 
-const twoActions = () =>
-  [{ type: "goto", url: "https://example.com" }, { type: "done", evidence: "plan ready" }] as AgentAction[]
+const twoSteps = (): Step[] => [sampleStep(), { ...sampleStep(), id: "s2", text: "Read the first story" }]
 
 describe("cloud house", () => {
   it("a mission sent through the inbox is planned and a round is queued", async () => {
@@ -91,19 +78,29 @@ describe("cloud house", () => {
     const e = env()
     await e.store.pushInbox({ type: "mission", text: "check example" })
     await kick(e)
-    // Round 1 opens the step's site; round 2 asks the executor, which says done.
+    // Round 1 opens the step's site and runs the agent; the plan has one step, so it finishes.
     await runStep(e, lastRound(e))
-    expect(e.actions()).toBe(0)
-    expect((await e.store.loadState<CloudState>())?.loop.mission?.status).toBe("running")
-    expect(rounds(e)).toHaveLength(2)
-    await runStep(e, lastRound(e))
-    expect(e.actions()).toBe(1)
+    expect(e.runs()).toBe(1)
+    expect(e.computer.calls).toContain("goto")
     const state = await e.store.loadState<CloudState>()
     expect(state?.loop.mission?.status).toBe("done")
     expect(state?.loop.roundScheduled).toBe(false)
     expect(state?.lastRoundQueuedAt).toBeNull()
     expect(e.computer.calls).toContain("detach")
+    expect(rounds(e)).toHaveLength(1)
+  })
+
+  it("a two-step plan runs one agent per round", async () => {
+    const e = env(twoSteps)
+    await e.store.pushInbox({ type: "mission", text: "check example" })
+    await kick(e)
+    await runStep(e, lastRound(e))
+    expect(e.runs()).toBe(1)
+    expect((await e.store.loadState<CloudState>())?.loop.mission?.status).toBe("running")
     expect(rounds(e)).toHaveLength(2)
+    await runStep(e, lastRound(e))
+    expect(e.runs()).toBe(2)
+    expect((await e.store.loadState<CloudState>())?.loop.mission?.status).toBe("done")
   })
 
   it("when the lock is held, kick leaves the inbox and runStep re-queues itself", async () => {
@@ -126,7 +123,7 @@ describe("cloud house", () => {
   })
 
   it("a chat line during a running mission is processed at the next round", async () => {
-    const e = env(twoActions())
+    const e = env(twoSteps)
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     await e.store.pushInbox({ type: "steer", text: "also check the price" })
@@ -138,7 +135,7 @@ describe("cloud house", () => {
   it("grace check releases the stored cloud session after the quiet period, without waking", async () => {
     const e = env()
     const f = fakeSessionPort()
-    const cloud = { ...e, makeComputer: () => openChrome("/tmp/opero-test-unused", { session: f.port }) }
+    const cloud = { ...e, makeComputer: () => openStagehand("/tmp/opero-test-unused", { apiKey: "k", session: f.port, create: fakeStagehand().create }) }
     await kick(cloud) // saves state with lastActivityMs = 1_000
     const sentBefore = e.scheduler.sent.length
     await runStep({ ...cloud, now: () => 1_000 + 11 * 60_000 }, { kind: "grace" })
@@ -169,7 +166,7 @@ describe("cloud house", () => {
   })
 
   it("a grace check keeps the browser while a mission is running and re-arms past the abort time", async () => {
-    const e = env(twoActions())
+    const e = env(twoSteps)
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     const now = 1_000 + 11 * 60_000
@@ -205,7 +202,7 @@ describe("cloud house", () => {
   })
 
   it("a round saves the screenshot", async () => {
-    const e = env(twoActions())
+    const e = env(twoSteps)
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     await runStep(e, lastRound(e))
@@ -213,32 +210,30 @@ describe("cloud house", () => {
   })
 
   it("a duplicate round delivery runs only one round", async () => {
-    const e = env(twoActions())
+    const e = env(twoSteps)
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
-    await runStep(e, lastRound(e)) // round 1 opens the site
     const message = lastRound(e)
-    expect(message).toMatchObject({ kind: "round", roundId: 2 })
-    await runStep(e, message)
-    expect(e.actions()).toBe(1)
-    expect(rounds(e)).toHaveLength(3)
+    await runStep(e, message) // round 1 runs step 1
+    expect(e.runs()).toBe(1)
+    expect(rounds(e)).toHaveLength(2)
     const next = lastRound(e)
-    expect(next).toMatchObject({ kind: "round", roundId: 3 })
+    expect(next).toMatchObject({ kind: "round", roundId: 2 })
     const { latest } = await e.store.eventsAfter(0)
 
     await runStep(e, message)
-    expect(e.actions()).toBe(1)
-    expect(rounds(e)).toHaveLength(3)
+    expect(e.runs()).toBe(1)
+    expect(rounds(e)).toHaveLength(2)
     expect((await e.store.eventsAfter(0)).latest).toBe(latest)
 
     await runStep(e, next)
-    expect(e.actions()).toBe(2)
+    expect(e.runs()).toBe(2)
     await runStep(e, next)
-    expect(e.actions()).toBe(2)
+    expect(e.runs()).toBe(2)
   })
 
   it("kick re-queues a round the queue lost", async () => {
-    const e = env(twoActions())
+    const e = env(twoSteps)
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     expect(rounds(e)).toHaveLength(1)

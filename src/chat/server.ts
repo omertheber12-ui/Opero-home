@@ -4,17 +4,15 @@ import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
 import { HouseLoop } from "../agent/loop.js"
 import { createStatusBoard } from "../agent/work-status.js"
-import { createExecutor, type Executor } from "../agent/executor.js"
 import { createPlanner, type Planner } from "../agent/planner.js"
 import { loadEnvFile } from "../boot/env.js"
 import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
 import { FakeComputer } from "../computer/computer.js"
-import { openChrome } from "../computer/playwright-computer.js"
+import { openStagehand } from "../computer/stagehand-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import type { Computer } from "../computer/computer.js"
 import { graceOpen } from "../domain/grace.js"
 import { isLiveMission } from "../domain/mission.js"
-import { markCommitUnknown } from "../domain/policy.js"
 import { createTraceWriter } from "../domain/trace.js"
 import type { Mission } from "../domain/types.js"
 import {
@@ -24,11 +22,9 @@ import {
   GRACE_POLL_MS,
   HOUSE_HEALTH,
   MISSING_GROK_KEY,
-  MISSING_GROK_KEY_ASK,
   MISSING_GROK_KEY_SHORT,
   RESTART_QUESTION,
   SCREEN_INTERVAL_MS,
-  SUPERVISE_POLL_MS,
   VIEWPORT_HEIGHT,
   VIEWPORT_WIDTH,
   WORK_STATUS_POLL_MS,
@@ -57,7 +53,8 @@ const vault = new Vault(house.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
 await vault.load().catch(() => undefined)
 
 const browserbaseKey = mode === "fake" ? null : await loadBrowserbaseKey(dataDir)
-const computer: Computer = mode === "fake" ? new FakeComputer(house.profileDir) : await openChrome(dataDir)
+const computer: Computer =
+  mode === "fake" ? new FakeComputer(house.profileDir) : await openStagehand(dataDir, { model: actorModel })
 if (computer instanceof FakeComputer) computer.text = "plan ready"
 
 function fakePlanner(): Planner {
@@ -79,17 +76,10 @@ function fakePlanner(): Planner {
         }],
       }
     },
-    async review() {
-      return { type: "approve" }
-    },
     async converse() {
       return { type: "reply", text: "Still on the current mission." }
     },
   }
-}
-
-function fakeExecutor(): Executor {
-  return { async next() { return { type: "done", evidence: "plan ready" } } }
 }
 
 function missingKeyPlanner(): Planner {
@@ -97,37 +87,17 @@ function missingKeyPlanner(): Planner {
     async plan() {
       throw new Error(MISSING_GROK_KEY)
     },
-    async review() {
-      return { type: "ask", question: MISSING_GROK_KEY_ASK, reason: "machine" }
-    },
     async converse() {
       return { type: "reply", text: MISSING_GROK_KEY_SHORT }
     },
   }
 }
 
-function missingKeyExecutor(): Executor {
-  return {
-    async next() {
-      throw new Error(MISSING_GROK_KEY)
-    },
-  }
+function currentPlanner(): Planner {
+  if (mode === "fake") return fakePlanner()
+  if (!xaiKey) return missingKeyPlanner()
+  return createPlanner(plannerModel)
 }
-
-function liveBrain(): { planner: Planner; executor: Executor } {
-  return {
-    planner: createPlanner(plannerModel),
-    executor: createExecutor(actorModel),
-  }
-}
-
-function currentBrain(): { planner: Planner; executor: Executor } {
-  if (mode === "fake") return { planner: fakePlanner(), executor: fakeExecutor() }
-  if (!xaiKey) return { planner: missingKeyPlanner(), executor: missingKeyExecutor() }
-  return liveBrain()
-}
-
-const brain = currentBrain()
 const sockets = new Set<WebSocket>()
 
 function send(socket: WebSocket, event: unknown): void {
@@ -168,9 +138,6 @@ if (abortedLeftover) {
   void saveHouse(dataDir, house, abortedLeftover, {
     driver: saved.runtime?.driver ?? "agent",
     notes: saved.runtime?.notes ?? [],
-    recent: saved.runtime?.recent ?? [],
-    previousAction: saved.runtime?.previousAction ?? null,
-    previousUrl: saved.runtime?.previousUrl ?? "",
     lastActivityMs,
   })
 }
@@ -178,9 +145,6 @@ if (abortedLeftover) {
 function restoreSavedMission(savedMission: Mission | null): void {
   if (!savedMission || !isLiveMission(savedMission)) return
   let mission = savedMission
-  if (mission.lastCommit?.outcome === "started") {
-    mission = markCommitUnknown(mission)
-  }
   if (mission.status === "running") {
     mission = {
       ...mission,
@@ -205,8 +169,7 @@ const houseEmit = createHouseEmit({
 })
 
 const loop = new HouseLoop({
-  planner: brain.planner,
-  executor: brain.executor,
+  planner: currentPlanner(),
   computer,
   vault,
   level: house.level,
@@ -298,10 +261,6 @@ setInterval(() => {
     })
     .catch(() => undefined)
 }, SCREEN_INTERVAL_MS)
-
-setInterval(() => {
-  void loop.supervise().catch(() => undefined)
-}, SUPERVISE_POLL_MS)
 
 setInterval(() => {
   if (loop.abortIfQuiet(Date.now())) {

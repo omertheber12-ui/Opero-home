@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import Browserbase from "@browserbasehq/sdk"
-import type { Browser } from "playwright-core"
+import { logCloud } from "../log/cloud-log.js"
 
 export type BrowserbaseSessionBody = {
   keepAlive: true
@@ -76,30 +76,17 @@ export async function ensureContext(dataDir: string, api: Pick<BrowserbaseApi, "
   return created.id
 }
 
+/** A fresh keep-alive session on the saved context. Stagehand attaches to it by id. */
 export async function openCloudSession(
   dataDir: string,
   api: SessionCreateApi,
-  connect: (url: string) => Promise<Browser>,
   projectId?: string,
-): Promise<{ browser: Browser; liveView: string; release: () => Promise<void> }> {
+): Promise<{ sessionId: string; liveView: string; release: () => Promise<void> }> {
   const contextId = await ensureContext(dataDir, api, projectId)
-  const body = sessionBody(contextId, projectId)
-  const session = await api.createSession(body)
-  try {
-    const browser = await connect(session.connectUrl)
-    let liveView = ""
-    try {
-      liveView = await api.liveView(session.id)
-    } catch {
-      liveView = ""
-    }
-    return {
-      browser,
-      liveView,
-      release: () => api.release(session.id),
-    }
-  } catch (error) {
-    await api.release(session.id).catch(() => undefined)
-    throw error
-  }
+  const session = await api.createSession(sessionBody(contextId, projectId))
+  const liveView = await api.liveView(session.id).catch((err) => {
+    logCloud({ level: "warn", where: "computer.liveView", message: "liveView failed", err, fields: { id: session.id } })
+    return ""
+  })
+  return { sessionId: session.id, liveView, release: () => api.release(session.id) }
 }

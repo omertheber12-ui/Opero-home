@@ -194,6 +194,18 @@ export class Vault {
     return this.entries.flatMap((entry) => entry.fields.map((field) => this.decrypt(field)))
   }
 
+  /** Stagehand agent variables. The model sees `%detail_1_1%` and the description, never the value. */
+  agentVariables(): Record<string, { value: string; description: string }> {
+    const out: Record<string, { value: string; description: string }> = {}
+    this.entries.forEach((entry, i) => {
+      entry.fields.forEach((field, j) => {
+        const site = entry.website ? ` (use only on ${entry.website})` : ""
+        out[`detail_${i + 1}_${j + 1}`] = { value: this.decrypt(field), description: `${detailName(entry, field)}${site}` }
+      })
+    })
+    return out
+  }
+
   private match(description: string, url?: string): { entry: StoredEntry; field: StoredField } | null {
     const matches = this.entries.flatMap((entry) =>
       siteMatches(entry.website, url)

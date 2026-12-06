@@ -1,7 +1,5 @@
-import { BUDGET_MIN } from "../config.js"
-import { missionBudget } from "./progress.js"
-import { decidePolicy } from "./policy.js"
-import type { AgentAction, Level, Mission, Outcome, Step } from "./types.js"
+import { AGENT_MAX_STEPS } from "../config.js"
+import type { Level, Mission, Outcome, Step } from "./types.js"
 
 export function blankMission(id: string, request: string, level: Level, startedAt = Date.now()): Mission {
   return {
@@ -11,19 +9,12 @@ export function blankMission(id: string, request: string, level: Level, startedA
     status: "planning",
     steps: [],
     level,
-    submits: 0,
-    failedDetails: [],
     question: null,
     questionReason: null,
     outcome: "read",
-    approval: null,
-    lastCommit: null,
-    budget: BUDGET_MIN,
+    budget: AGENT_MAX_STEPS,
     modelCalls: 0,
     startedAt,
-    recoveryAttempts: 0,
-    stagnantActions: 0,
-    strategyId: "s0",
   }
 }
 
@@ -54,16 +45,16 @@ export function withAborted(mission: Mission): Mission {
   }
 }
 
+/** Planner calls already spent stay counted; each step adds one full agent run. */
 export function withPlan(mission: Mission, end: string, steps: Step[], outcome?: Outcome): Mission {
   if (mission.end !== "" && end !== mission.end) return mission
   const kept = new Map(mission.steps.map((step) => [step.id, step]))
-  const nextOutcome = outcome ?? mission.outcome
   return {
     ...mission,
     end: mission.end === "" ? end : mission.end,
     status: "running",
-    outcome: nextOutcome,
-    budget: missionBudget(steps.length),
+    outcome: outcome ?? mission.outcome,
+    budget: mission.modelCalls + steps.length * AGENT_MAX_STEPS,
     steps: steps.map((step) => {
       const previous = kept.get(step.id)
       return previous?.userPause ? { ...step, pause: true, userPause: true } : step
@@ -73,18 +64,6 @@ export function withPlan(mission: Mission, end: string, steps: Step[], outcome?:
 
 export function userEditsEnd(mission: Mission, end: string): Mission {
   return { ...mission, end }
-}
-
-/** Commit and pause decisions live in policy. This keeps the old gate shape for callers. */
-export function gate(
-  mission: Mission,
-  action: AgentAction,
-  controlName = "",
-  url = "",
-  pageText = "",
-): "run" | "ask" {
-  const decision = decidePolicy({ mission, action, url, controlName, pageText })
-  return decision.kind === "run" ? "run" : "ask"
 }
 
 export function stepsAreClear(steps: Step[]): boolean {
