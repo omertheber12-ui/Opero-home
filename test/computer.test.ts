@@ -21,7 +21,7 @@ describe("fake computer", () => {
     const dir = await tempDir()
     const computer = new FakeComputer(dir)
     computer.setDriver("user")
-    await expect(computer.observe("Read the heading", {})).rejects.toBeInstanceOf(AgentFrozen)
+    await expect(computer.run("Read the heading", {}, () => undefined)).rejects.toBeInstanceOf(AgentFrozen)
     computer.setDriver("agent")
     await computer.close()
     expect((await stat(dir)).isDirectory()).toBe(true)

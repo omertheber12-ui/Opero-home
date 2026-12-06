@@ -15,7 +15,6 @@ import {
   OBSERVE_ACT_LIMIT,
   OPERO_ACTOR_MODEL,
   PLAYWRIGHT_ACTOR_PROMPT,
-  PLAYWRIGHT_DIRECT_UNUSED,
   SCREENSHOT_QUALITY,
   SCROLL_DELTA,
   TOOL_ARGUMENTS_NOT_JSON,
@@ -190,11 +189,6 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
     }
   }
 
-  const direct = async (): Promise<never> => {
-    freeze()
-    throw new Error(PLAYWRIGHT_DIRECT_UNUSED)
-  }
-
   return {
     async wake() {
       if (browser?.isConnected() && mcp && context) return
@@ -262,9 +256,6 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
         return Buffer.from("")
       }
     },
-    observe: direct,
-    act: direct,
-    extract: direct,
     async run(instruction, variables, onStep) {
       freeze()
       if (!mcp || !context) throw new Error(BROWSER_PAGE_NOT_OPEN)

@@ -4,8 +4,8 @@ import type { StatusBoard, WorkPhase } from "./work-status.js"
 import {
   AGENT_ADDED_NOTE, AGENT_ANSWER_NOTE, AGENT_CONTINUE_NOTE, AGENT_FAILED_PREFIX, AGENT_INSTRUCTION,
   AGENT_MAX_CONTINUES, AGENT_NOTES_CAP, AGENT_STEP_THINKING, AGENT_STUCK_QUESTION, AGENT_THINKING_LIMIT,
-  COMPUTER_DID_NOT_WAKE, EXTRACT_INSTRUCTION, MISSION_ABORT_MS, MISSION_ABORTED_QUIET, MISSION_STOPPED,
-  OBSERVE_ACT_LIMIT, ON_IT_MESSAGE, RESTART_QUESTION, RESTART_WAKE_FAILED, STATUS_MISSION_FINISHED, THINKING_PROGRESS,
+  COMPUTER_DID_NOT_WAKE, MISSION_ABORT_MS, MISSION_ABORTED_QUIET, MISSION_STOPPED,
+  ON_IT_MESSAGE, RESTART_QUESTION, RESTART_WAKE_FAILED, STATUS_MISSION_FINISHED, THINKING_PROGRESS,
 } from "../config.js"
 import { blankMission, canStart, isLiveMission, withAborted } from "../domain/mission.js"
 import type { TraceEvent, TraceWriter } from "../domain/trace.js"
@@ -204,37 +204,12 @@ export class HouseLoop {
     }
     const variables = this.deps.vault.agentVariables()
     const secrets = this.deps.vault.values()
-    if (this.deps.computer.run) return this.runRound(variables, secrets)
-    let actions
-    try { actions = await this.deps.computer.observe(this.instruction(variables), variables) }
-    catch (error) { return this.stopped(error, secrets) }
-    if (!this.shouldDrive()) return "stop"
-    this.trace("observe", { actions: actions.length }, secrets)
-    for (const action of actions.slice(0, OBSERVE_ACT_LIMIT)) {
-      if (!this.shouldDrive()) return "stop"
-      let acted
-      try { acted = await this.deps.computer.act(action, variables) }
-      catch (error) { return this.stopped(error, secrets) }
-      const seen = transcript([acted.description || action.description], secrets).slice(0, AGENT_THINKING_LIMIT)
-      this.deps.emit({ type: "thinking", text: seen || AGENT_STEP_THINKING("act") })
-      this.noteStatus("browsing", seen || "act", "act")
-      this.trace("act", { success: acted.success }, secrets)
-      if (!acted.success) {
-        this.ask(transcript([acted.message], secrets).trim() || AGENT_STUCK_QUESTION, "verify")
-        return "stop"
-      }
-    }
-    let read: PageRead
-    try { read = await this.deps.computer.extract(EXTRACT_INSTRUCTION) }
-    catch (error) { return this.stopped(error, secrets) }
-    return this.finishRead(read, secrets)
+    return this.runRound(variables, secrets)
   }
   private async runRound(variables: Record<string, AgentVariable>, secrets: string[]): Promise<RoundResult> {
-    const run = this.deps.computer.run
-    if (!run) return "stop"
     let read: PageRead
     try {
-      read = await run(this.instruction(variables), variables, (step) => this.noteStep(step, secrets))
+      read = await this.deps.computer.run(this.instruction(variables), variables, (step) => this.noteStep(step, secrets))
     } catch (error) {
       return this.stopped(error, secrets)
     }

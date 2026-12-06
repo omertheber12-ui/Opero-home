@@ -16,7 +16,6 @@ import {
   MISSING_GROK_KEY_SHORT,
   OBSERVE_ACT_LIMIT,
   OPERO_ACTOR_MODEL,
-  PLAYWRIGHT_DIRECT_UNUSED,
 } from "../src/config.js"
 import type { ChatMessage, ModelTurn } from "../src/model/chat-client.js"
 
@@ -225,7 +224,7 @@ describe("Playwright MCP computer", () => {
     ])
     const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
-    const read = await computer.run!("Read the heading", {}, (step) => rig.steps.push(step))
+    const read = await computer.run("Read the heading", {}, (step) => rig.steps.push(step))
     expect(read).toEqual({ status: "done", message: "Example Domain" })
     expect(rig.toolCalls.map((call) => call.name)).toEqual(["browser_snapshot"])
     expect(rig.toolNames[0]).toContain("report")
@@ -254,7 +253,7 @@ describe("Playwright MCP computer", () => {
     )
     const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
-    const read = await computer.run!(
+    const read = await computer.run(
       "Sign in. Type %detail_1_1%.",
       { detail_1_1: { value: secret, description: "Site Password" } },
       (step) => rig.steps.push(step),
@@ -283,7 +282,7 @@ describe("Playwright MCP computer", () => {
     )
     computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
-    await expect(computer.run!("Read", {}, () => undefined)).rejects.toBeInstanceOf(AgentFrozen)
+    await expect(computer.run("Read", {}, () => undefined)).rejects.toBeInstanceOf(AgentFrozen)
     expect(tools).toBe(1)
     expect(rig.seen).toHaveLength(1)
   })
@@ -299,7 +298,7 @@ describe("Playwright MCP computer", () => {
     const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
     computer.setDriver("user")
-    await expect(computer.run!("Read", {}, () => undefined)).rejects.toBeInstanceOf(AgentFrozen)
+    await expect(computer.run("Read", {}, () => undefined)).rejects.toBeInstanceOf(AgentFrozen)
     expect(turns).toBe(0)
   })
 
@@ -309,7 +308,7 @@ describe("Playwright MCP computer", () => {
     ])
     const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
-    const read = await computer.run!("Keep going", {}, () => undefined)
+    const read = await computer.run("Keep going", {}, () => undefined)
     expect(read).toEqual({ status: "continue", message: "" })
     expect(rig.toolCalls).toHaveLength(OBSERVE_ACT_LIMIT)
     expect(rig.seen).toHaveLength(OBSERVE_ACT_LIMIT)
@@ -325,14 +324,7 @@ describe("Playwright MCP computer", () => {
     }
     const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
-    await expect(computer.run!("Read", {}, () => undefined)).rejects.toThrow(MISSING_GROK_KEY_SHORT)
+    await expect(computer.run("Read", {}, () => undefined)).rejects.toThrow(MISSING_GROK_KEY_SHORT)
     expect(turns).toBe(0)
-  })
-
-  it("does not use observe, act, or extract", async () => {
-    const rig = harness([])
-    const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
-    await computer.wake()
-    await expect(computer.observe("Read", {})).rejects.toThrow(PLAYWRIGHT_DIRECT_UNUSED)
   })
 })

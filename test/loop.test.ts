@@ -25,13 +25,13 @@ function deps(options: Parameters<typeof fakeDeps>[0] = {}) {
 const agentMessages = (events: LoopEvent[]) =>
   events.filter((event) => event.type === "message" && event.role === "agent").map((event) => (event.type === "message" ? event.text : ""))
 
-describe("mission loop on Stagehand observe, act, and extract", () => {
-  it("hands the person's line to one round and finishes with the extracted reply", async () => {
+describe("mission loop", () => {
+  it("hands the person's line to one round and finishes with the page reply", async () => {
     const events: LoopEvent[] = []
     const made = deps({ events, agentOutcomes: [{ message: "Example Domain" }] })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading on example.com")
-    expect(made.computer.calls).toEqual(["wake", "observe", "act", "extract"])
+    expect(made.computer.runs).toHaveLength(1)
     const run = made.computer.runs[0]!
     expect(run.instruction).toContain("Task: Read the heading on example.com")
     expect(loop.mission?.status).toBe("done")
@@ -74,7 +74,7 @@ describe("mission loop on Stagehand observe, act, and extract", () => {
   it("stops quietly when the person takes the screen mid-run", async () => {
     const made = deps()
     const loop = new HouseLoop(made)
-    made.computer.observe = async () => {
+    made.computer.run = async () => {
       loop.setDriver("user")
       throw new AgentFrozen()
     }
@@ -101,10 +101,10 @@ describe("mission loop on Stagehand observe, act, and extract", () => {
     const events: LoopEvent[] = []
     const made = deps({ events, agentOutcomes: [{ message: "first" }, { message: "second" }] })
     const loop = new HouseLoop(made)
-    const play = made.computer.observe.bind(made.computer)
-    made.computer.observe = async (instruction, variables) => {
+    const play = made.computer.run.bind(made.computer)
+    made.computer.run = async (instruction, variables, onStep) => {
       if (made.computer.runs.length === 0) await loop.acceptMission("Also check the price")
-      return play(instruction, variables)
+      return play(instruction, variables, onStep)
     }
     await loop.acceptMission("Read the heading")
     expect(made.computer.runs).toHaveLength(2)
@@ -132,7 +132,7 @@ describe("mission loop on Stagehand observe, act, and extract", () => {
     expect(loop.mission?.questionReason).toBe("verify")
   })
 
-  it("queues one cloud round per observe", async () => {
+  it("queues one cloud round per run", async () => {
     let scheduled = 0
     const made = deps({ schedule: () => { scheduled += 1 }, agentOutcomes: [timedOutRun(), { message: "done" }] })
     const loop = new HouseLoop(made)
@@ -171,23 +171,5 @@ describe("mission loop on Stagehand observe, act, and extract", () => {
     expect(Object.keys(loop.snapshot()).sort()).toEqual(
       ["continues", "driver", "id", "language", "lastActivityMs", "level", "mission", "notes", "pendingLine", "roundScheduled", "v"],
     )
-  })
-})
-
-describe("mission loop when the computer runs itself", () => {
-  it("finishes from run and does not observe, act, or extract", async () => {
-    const events: LoopEvent[] = []
-    const made = deps({ events })
-    made.computer.run = async (instruction, _variables, onStep) => {
-      expect(instruction).toContain("Task: Read the heading")
-      onStep({ tool: "browser_snapshot", text: "Using browser_snapshot…", success: true })
-      return { status: "done", message: "Example Domain" }
-    }
-    const loop = new HouseLoop(made)
-    await loop.acceptMission("Read the heading")
-    expect(made.computer.calls).toEqual(["wake"])
-    expect(loop.mission?.status).toBe("done")
-    expect(agentMessages(events)).toEqual(["I'm on it.", "Example Domain"])
-    expect(events.some((event) => event.type === "thinking" && event.text.includes("browser_snapshot"))).toBe(true)
   })
 })

@@ -5,8 +5,8 @@ import { transcript } from "../vault/vault.js"
 export type TraceEvent = {
   at: number
   missionId: string
-  /** `observe` plans the page, `act` replays one action, `extract` decides the round. */
-  kind: "observe" | "act" | "extract" | "completion" | "ask"
+  /** `act` is one browser step inside `run()`. `extract` is the round's read. */
+  kind: "act" | "extract" | "completion" | "ask"
   detail: Record<string, unknown>
 }
 
@@ -19,7 +19,7 @@ export function failureClass(
     const reason = String(detail.reason ?? "")
     return reason === "machine" || reason === "code" ? "site" : "reasoning"
   }
-  if (kind === "observe" || kind === "act" || kind === "extract") {
+  if (kind === "act" || kind === "extract") {
     if (detail.error) return "site"
     if (detail.success === false || detail.status === "need_person") return "reasoning"
   }
