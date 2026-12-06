@@ -1,11 +1,31 @@
 import { AgentFrozen, type AgentVariable, type Computer, type ComputerStep, type PageRead } from "../computer/computer.js"
+import {
+  scriptedChat,
+  type ChatDecision,
+  type ChatReport,
+  type Consult,
+  type ThreadLine,
+} from "./chat-turn.js"
 import { emptyLoopSnapshot, type LoopSnapshot } from "./loop-state.js"
 import type { StatusBoard, WorkPhase } from "./work-status.js"
 import {
-  AGENT_ADDED_NOTE, AGENT_ANSWER_NOTE, AGENT_CONTINUE_NOTE, AGENT_FAILED_PREFIX, AGENT_INSTRUCTION,
-  AGENT_MAX_CONTINUES, AGENT_NOTES_CAP, AGENT_STEP_THINKING, AGENT_STUCK_QUESTION, AGENT_THINKING_LIMIT,
-  COMPUTER_DID_NOT_WAKE, MISSION_ABORT_MS, MISSION_ABORTED_QUIET, MISSION_STOPPED,
-  ON_IT_MESSAGE, RESTART_QUESTION, RESTART_WAKE_FAILED, STATUS_MISSION_FINISHED, THINKING_PROGRESS,
+  AGENT_INSTRUCTION,
+  AGENT_MAX_CONTINUES,
+  AGENT_NOTES_CAP,
+  AGENT_STEP_THINKING,
+  AGENT_THINKING_LIMIT,
+  BROWSE_CAP,
+  COMPUTER_DID_NOT_WAKE,
+  HAND_BACK_NOTICE,
+  MISSION_ABORT_MS,
+  MISSION_ABORTED_QUIET,
+  MISSION_STOPPED,
+  MODEL_REQUEST_FAILED,
+  PERSON_IS_DRIVING,
+  PERSON_TOOK_SCREEN,
+  RESTART_QUESTION,
+  STATUS_MISSION_FINISHED,
+  THINKING_PROGRESS,
 } from "../config.js"
 import { blankMission, canStart, isLiveMission, withAborted } from "../domain/mission.js"
 import type { TraceEvent, TraceWriter } from "../domain/trace.js"
@@ -28,6 +48,8 @@ type Deps = {
   level: Level
   language: Language
   emit: (event: LoopEvent) => void
+  /** One chat decision. Defaults to the scripted chat, which does not call xAI. */
+  chat?: Consult
   status?: StatusBoard
   trace?: TraceWriter
   schedule?: (delayMs?: number) => void
@@ -46,19 +68,28 @@ export class HouseLoop {
   private id = 1
   private working = false
   private pendingLine: string | null = null
+  private pendingTask: string | null = null
+  private report: ChatReport | null = null
+  private reportFresh = false
+  private notice: string | null = null
   private continues = 0
+  private thread: ThreadLine[] = []
   private readonly now: () => number
+  private readonly chat: Consult
   constructor(private readonly deps: Deps) {
     this.level = deps.level
     this.language = deps.language
     this.now = deps.now ?? (() => Date.now())
+    this.chat = deps.chat ?? scriptedChat
     this.lastActivityMs = this.now()
   }
   snapshot(): LoopSnapshot {
     return structuredClone({
       v: 1 as const, mission: this.mission, driver: this.driver, lastActivityMs: this.lastActivityMs,
       notes: this.notes, level: this.level, language: this.language, id: this.id,
-      pendingLine: this.pendingLine, roundScheduled: this.roundIsScheduled, continues: this.continues,
+      pendingLine: this.pendingLine, pendingTask: this.pendingTask, report: this.report, reportFresh: this.reportFresh,
+      notice: this.notice,
+      roundScheduled: this.roundIsScheduled, continues: this.continues,
     })
   }
   restore(saved: Partial<LoopSnapshot> & { v?: number }): void {
@@ -74,6 +105,10 @@ export class HouseLoop {
     this.language = s.language
     this.id = s.id
     this.pendingLine = s.pendingLine
+    this.pendingTask = s.pendingTask
+    this.report = s.report
+    this.reportFresh = s.reportFresh
+    this.notice = s.notice
     this.roundIsScheduled = s.roundScheduled
     this.continues = s.continues
   }
@@ -82,6 +117,9 @@ export class HouseLoop {
     if (runtime?.driver) this.setDriver(runtime.driver)
     if (runtime?.notes) this.notes = runtime.notes.slice(-AGENT_NOTES_CAP)
     if (runtime?.lastActivityMs !== undefined) this.lastActivityMs = runtime.lastActivityMs
+  }
+  loadThread(lines: ThreadLine[]): void {
+    this.thread = lines.map((line) => ({ role: line.role, text: line.text }))
   }
   touchActivity(at = this.now()): void { this.lastActivityMs = at }
   runtimeState(): { driver: "agent" | "user"; notes: string[]; lastActivityMs: number } {
@@ -99,38 +137,52 @@ export class HouseLoop {
   async reconcileAfterRestart(): Promise<void> {
     if (this.mission?.status !== "waiting_on_user" && this.mission?.status !== "running") return
     const error = await this.wake("warn", "wake after restart failed")
-    if (error) return this.ask(`${RESTART_WAKE_FAILED} ${errorText(error)}`.trim(), "machine")
-    if (this.mission.status === "running") this.ask(RESTART_QUESTION, "machine")
+    if (error) {
+      this.noteReport({ status: "error", message: `${COMPUTER_DID_NOT_WAKE} ${errorText(error)}`.trim() })
+      await this.hear()
+      return
+    }
+    if (this.mission.status === "running") {
+      this.notice = RESTART_QUESTION
+      await this.hear()
+    }
   }
   async acceptMission(text: string): Promise<void> {
     this.touchActivity()
     this.deps.emit({ type: "message", role: "user", text })
-    await this.hear(text)
+    if (this.working || (this.deps.schedule && this.roundIsScheduled)) {
+      this.pendingLine = this.pendingLine === null ? text : `${this.pendingLine}\n${text}`
+      return
+    }
+    this.thread.push({ role: "user", text })
+    await this.hear()
   }
   setDriver(driver: "agent" | "user"): void {
     this.driver = driver
     this.deps.computer.setDriver(driver)
   }
   async resume(): Promise<void> {
-    if (this.shouldDrive() && !this.working) await this.occupy(() => undefined)
+    if (this.driver !== "agent") return
+    this.notice = HAND_BACK_NOTICE
+    await this.hear()
   }
   async step(): Promise<RoundResult> {
     this.roundIsScheduled = false
-    const result = await this.guard(() => this.round(), "stop")
+    const result = await this.guard(() => this.progress(true), "stop")
     if (result === "again") {
       this.roundIsScheduled = true
       return "again"
     }
-    const line = this.takeLine()
-    if (line !== null) await this.hear(line)
     return "stop"
   }
-  private async hear(text: string): Promise<void> {
-    if (this.working || (this.deps.schedule && this.roundIsScheduled)) {
-      this.pendingLine = this.pendingLine === null ? text : `${this.pendingLine}\n${text}`
+  private async hear(): Promise<void> {
+    if (this.working || (this.deps.schedule && this.roundIsScheduled)) return
+    if (this.deps.schedule) {
+      this.roundIsScheduled = true
+      this.deps.schedule(0)
       return
     }
-    await this.occupy(() => this.take(text))
+    await this.occupy()
   }
   private async guard<T>(run: () => Promise<T>, fallback: T): Promise<T> {
     this.working = true
@@ -138,48 +190,158 @@ export class HouseLoop {
     catch (error) { this.block(errorText(error, MISSION_STOPPED)); return fallback }
     finally { this.working = false }
   }
-  private async occupy(first: () => void): Promise<void> {
+  private async occupy(): Promise<void> {
     await this.guard(async () => {
-      first()
-      await this.go()
-      for (let line = this.takeLine(); line !== null; line = this.takeLine()) {
-        this.take(line)
-        await this.go()
+      let result: RoundResult = "again"
+      while (result === "again") result = await this.progress(false)
+      while (this.pendingLine !== null) {
+        this.flushPending()
+        result = "again"
+        while (result === "again") result = await this.progress(false)
       }
     }, undefined)
   }
-  private take(text: string): void {
-    if (isLiveMission(this.mission)) this.answer(text)
-    else this.start(text)
+  private async progress(defer: boolean): Promise<RoundResult> {
+    if (this.pendingTask) {
+      const task = this.pendingTask
+      this.pendingTask = null
+      await this.executeBrowse(task)
+    }
+    let browsed = false
+    for (;;) {
+      this.flushPending()
+      let decision: ChatDecision
+      try {
+        decision = await this.chat({
+          thread: this.thread,
+          report: this.reportFresh ? this.report : null,
+          notice: this.notice,
+        })
+      } catch (error) {
+        logCloud({ level: "error", where: "loop.chat", message: "chat call failed", err: error })
+        this.deps.emit({ type: "message", role: "agent", text: MODEL_REQUEST_FAILED })
+        return "stop"
+      }
+      this.reportFresh = false
+      this.notice = null
+      switch (decision.action) {
+        case "speak":
+          this.speak(decision.text, decision.finish)
+          return "stop"
+        case "browse":
+          if (decision.text.trim()) this.say(decision.text)
+          if (browsed && defer) {
+            this.pendingTask = decision.task
+            return "again"
+          }
+          if (this.continues >= AGENT_MAX_CONTINUES) {
+            if (this.report?.message === BROWSE_CAP) {
+              this.speak(BROWSE_CAP, false)
+              return "stop"
+            }
+            this.noteReport({ status: "error", message: BROWSE_CAP })
+            continue
+          }
+          await this.executeBrowse(decision.task)
+          browsed = true
+          break
+        default: {
+          const unreachable: never = decision
+          return unreachable
+        }
+      }
+    }
   }
-  private start(request: string): void {
-    this.notes = []
+  private flushPending(): void {
+    const line = this.pendingLine
+    if (line === null) return
+    this.pendingLine = null
+    this.thread.push({ role: "user", text: line })
+  }
+  private say(text: string): void {
+    this.thread.push({ role: "agent", text })
+    this.deps.emit({ type: "message", role: "agent", text })
+  }
+  private speak(text: string, finish: boolean): void {
+    if (text.trim()) this.say(text)
+    if (finish) {
+      this.finish()
+      return
+    }
+    if (!this.mission || !isLiveMission(this.mission)) return
+    this.mission = { ...this.mission, status: "waiting_on_user", question: null, questionReason: null }
+    this.deps.emit({ type: "status", status: "waiting_on_user" })
+    this.deps.emit({ type: "plan", mission: this.mission })
+    this.noteStatus("waiting", text)
+  }
+  private finish(): void {
+    if (!this.mission) return
+    this.continues = 0
+    this.mission = { ...this.mission, status: "done", question: null, questionReason: null }
+    this.deps.emit({ type: "status", status: "done" })
+    this.deps.emit({ type: "plan", mission: this.mission })
+    this.noteStatus("done", STATUS_MISSION_FINISHED, "done")
+    this.trace("completion", {})
+  }
+  private async executeBrowse(task: string): Promise<void> {
+    if (this.driver !== "agent") {
+      this.noteReport({ status: "error", message: PERSON_IS_DRIVING })
+      return
+    }
+    const live = Boolean(this.mission && isLiveMission(this.mission))
+    this.ensureMission(task)
+    this.continues += 1
+    this.deps.emit({ type: "thinking", text: THINKING_PROGRESS })
+    this.noteStatus("browsing", THINKING_PROGRESS)
+    const woke = await this.wake("error", "wake failed")
+    if (woke) {
+      this.noteReport({ status: "error", message: `${COMPUTER_DID_NOT_WAKE} ${errorText(woke)}`.trim() })
+      return
+    }
+    const variables = this.deps.vault.agentVariables()
+    const secrets = this.deps.vault.values()
+    const previous = live && !this.reportFresh ? this.report : null
+    let read: PageRead
+    try {
+      read = await this.deps.computer.run(this.instruction(task, previous, variables), variables, (step) => this.noteStep(step, secrets))
+    } catch (error) {
+      if (error instanceof AgentFrozen) {
+        this.noteReport({ status: "error", message: PERSON_TOOK_SCREEN })
+        return
+      }
+      const message = transcript([errorText(error, MISSION_STOPPED)], secrets)
+      this.trace("extract", { error: message }, secrets)
+      this.noteReport({ status: "error", message })
+      return
+    }
+    const message = transcript([read.message], secrets)
+    this.trace("extract", { status: read.status }, secrets)
+    this.noteReport({ status: read.status, message })
+  }
+  private noteReport(report: ChatReport): void {
+    this.report = report
+    this.reportFresh = true
+  }
+  private ensureMission(task: string): void {
+    if (this.mission && isLiveMission(this.mission)) {
+      if (this.mission.status === "running") return
+      this.mission = { ...this.mission, status: "running", question: null, questionReason: null }
+      this.deps.emit({ type: "status", status: "running" })
+      this.deps.emit({ type: "plan", mission: this.mission })
+      return
+    }
+    const request = [...this.thread].reverse().find((line) => line.role === "user")?.text || task
     this.continues = 0
     this.mission = { ...blankMission(`m${this.id++}`, request, this.level, this.now()), status: "running" }
     this.setDriver("agent")
     this.deps.emit({ type: "driver", driver: "agent" })
-    this.deps.emit({ type: "message", role: "agent", text: ON_IT_MESSAGE })
     this.deps.emit({ type: "plan", mission: this.mission })
     this.deps.emit({ type: "status", status: "running" })
   }
-  private answer(text: string): void {
-    if (!this.mission) return
-    this.continues = 0
-    const question = this.mission.question
-    this.addNote(question === null ? AGENT_ADDED_NOTE(text) : AGENT_ANSWER_NOTE(question, text))
-    if (this.mission.status === "running" && question === null) return
-    this.mission = { ...this.mission, status: "running", question: null, questionReason: null }
-    this.deps.emit({ type: "status", status: "running" })
-  }
-  private async go(): Promise<void> {
-    if (!this.deps.schedule) {
-      while ((await this.round()) === "again") {}
-      return
-    }
-    if (this.shouldDrive() && !this.roundIsScheduled) {
-      this.roundIsScheduled = true
-      this.deps.schedule(0)
-    }
+  private instruction(task: string, previous: ChatReport | null, variables: Record<string, AgentVariable>): string {
+    const placeholders = Object.entries(variables).map(([name, item]) => `%${name}%: ${item.description}`)
+    const notes = previous ? [`Last report (${previous.status}): ${previous.message}`] : []
+    return AGENT_INSTRUCTION(task, notes, placeholders)
   }
   private async wake(level: "warn" | "error", message: string): Promise<unknown> {
     try { await this.deps.computer.wake(); return null }
@@ -188,89 +350,11 @@ export class HouseLoop {
       return error
     }
   }
-
-  private async round(): Promise<RoundResult> {
-    if (isLiveMission(this.mission)) {
-      const waiting = this.takeLine()
-      if (waiting !== null) this.answer(waiting)
-    }
-    if (!this.mission || !this.shouldDrive()) return "stop"
-    this.deps.emit({ type: "thinking", text: THINKING_PROGRESS })
-    this.noteStatus("browsing", THINKING_PROGRESS)
-    const woke = await this.wake("error", "wake failed")
-    if (woke) {
-      this.block(`${COMPUTER_DID_NOT_WAKE} ${errorText(woke)}`.trim())
-      return "stop"
-    }
-    const variables = this.deps.vault.agentVariables()
-    const secrets = this.deps.vault.values()
-    return this.runRound(variables, secrets)
-  }
-  private async runRound(variables: Record<string, AgentVariable>, secrets: string[]): Promise<RoundResult> {
-    let read: PageRead
-    try {
-      read = await this.deps.computer.run(this.instruction(variables), variables, (step) => this.noteStep(step, secrets))
-    } catch (error) {
-      return this.stopped(error, secrets)
-    }
-    return this.finishRead(read, secrets)
-  }
   private noteStep(step: ComputerStep, secrets: string[]): void {
     const seen = transcript([step.text], secrets).slice(0, AGENT_THINKING_LIMIT)
     this.deps.emit({ type: "thinking", text: seen || AGENT_STEP_THINKING(step.tool) })
     this.noteStatus("browsing", seen || step.tool, step.tool)
     this.trace("act", { success: step.success, tool: step.tool }, secrets)
-  }
-  private finishRead(read: PageRead, secrets: string[]): RoundResult {
-    if (!this.shouldDrive()) return "stop"
-    this.trace("extract", { status: read.status }, secrets)
-    const line = this.takeLine()
-    if (line !== null) { this.answer(line); return "again" }
-    return this.settle(read, secrets)
-  }
-  private stopped(error: unknown, secrets: string[]): RoundResult {
-    if (error instanceof AgentFrozen) return this.driver === "agent" ? "again" : "stop"
-    const message = transcript([errorText(error, MISSION_STOPPED)], secrets)
-    this.trace("extract", { error: message }, secrets)
-    this.ask(`${AGENT_FAILED_PREFIX}${message}`, "machine")
-    return "stop"
-  }
-  private settle(read: PageRead, secrets: string[]): RoundResult {
-    if (read.status === "continue" && this.continues < AGENT_MAX_CONTINUES) {
-      this.continues += 1
-      if (this.continues === 1) this.addNote(AGENT_CONTINUE_NOTE)
-      return "again"
-    }
-    this.continues = 0
-    const message = transcript([read.message], secrets)
-    if (read.status === "done") { this.finish(message); return "stop" }
-    if (read.status === "continue" || read.status === "need_person") {
-      this.ask(message.trim() || AGENT_STUCK_QUESTION, "verify")
-      return "stop"
-    }
-    const unreachable: never = read.status
-    return unreachable
-  }
-  private instruction(variables: Record<string, AgentVariable>): string {
-    const placeholders = Object.entries(variables).map(([name, item]) => `%${name}%: ${item.description}`)
-    return AGENT_INSTRUCTION(this.mission?.request ?? "", this.notes, placeholders)
-  }
-  private finish(message: string): void {
-    if (!this.mission) return
-    this.mission = { ...this.mission, status: "done", question: null, questionReason: null }
-    if (message.trim()) this.deps.emit({ type: "message", role: "agent", text: message })
-    this.deps.emit({ type: "status", status: "done" })
-    this.deps.emit({ type: "plan", mission: this.mission })
-    this.noteStatus("done", STATUS_MISSION_FINISHED, "done")
-    this.trace("completion", {})
-  }
-  private ask(question: string, reason: AskReason): void {
-    if (!this.mission) return
-    this.mission = { ...this.mission, status: "waiting_on_user", question, questionReason: reason }
-    this.deps.emit({ type: "question", question, reason })
-    this.deps.emit({ type: "status", status: "waiting_on_user" })
-    this.noteStatus("waiting", question)
-    this.trace("ask", { question, reason })
   }
   private block(text: string): void {
     if (!this.mission || canStart(this.mission)) return
@@ -279,18 +363,15 @@ export class HouseLoop {
     this.deps.emit({ type: "status", status: "blocked" })
     this.noteStatus("blocked", text)
   }
-  private addNote(note: string): void { this.notes = [...this.notes, note].slice(-AGENT_NOTES_CAP) }
-  private takeLine(): string | null { const line = this.pendingLine; this.pendingLine = null; return line }
-  private shouldDrive(): boolean { return this.driver === "agent" && this.mission?.status === "running" }
+  private trace(kind: TraceEvent["kind"], detail: Record<string, unknown>, secrets = this.deps.vault.values()): void {
+    if (!this.mission || !this.deps.trace) return
+    void this.deps.trace.append({ at: this.now(), missionId: this.mission.id, kind, detail }, secrets)
+  }
   private noteStatus(phase: WorkPhase, detail: string, lastAction = ""): void {
     if (!this.mission || !this.deps.status) return
     this.deps.status.set({
       missionId: this.mission.id, phase, stepHint: this.mission.request, lastAction,
       updatedAt: this.now(), detail, challenge: false,
     })
-  }
-  private trace(kind: TraceEvent["kind"], detail: Record<string, unknown>, secrets = this.deps.vault.values()): void {
-    if (!this.mission || !this.deps.trace) return
-    void this.deps.trace.append({ at: this.now(), missionId: this.mission.id, kind, detail }, secrets)
   }
 }

@@ -4,42 +4,33 @@ This brief describes the software that runs today. It is written so another mode
 
 The product intent lives in [docs/opero_agent_vision.md](opero_agent_vision.md). That document is the target. This file is the implementation. Where they disagree, the disagreement is called out in [Vision versus code](#vision-versus-code). Do not treat the vision as already built.
 
-One house Node process (8787) plus one page process (8788) serve one household. The user types a mission in a single chat. One live computer does the browsing: Grok (`OPERO_ACTOR_MODEL`, default `grok-4.7`) plus Playwright MCP on Browserbase Chrome. There is no `COMPUTER` switch. `MODEL=fake` still uses `FakeComputer`. A mission round wakes the browser and calls `computer.run` once. Grok lives inside that run. It calls Playwright MCP browser tools, then `report` with `done`, `continue`, or `need_person`. The mission loop reads that report and finishes, asks, or starts another round. The loop owns the chat: the user line, "I'm on it.", questions, and the report message. A later user message becomes a note inside one instruction. Grok does not own the chat. Saved vault fields are `%detail_1_1%` placeholders. The model sees `%detail_1_1%` and the description. The value is filled in for `browser_type`, `browser_fill_form`, and `browser_press_sequentially`. Chat and traces redact secrets. The chat, the mission card, and a live screenshot share one web page.
+One house Node process (8787) plus one page process (8788) serve one household. The user types in a single chat. The chat Grok (`OPERO_CHAT_MODEL`, default `grok-4.7`) is the only speaker. It writes every line the person reads, including questions. Its `browse` function starts a second Grok (`OPERO_ACTOR_MODEL`, default `grok-4.7`) that has the Playwright MCP tools and `report`. The report comes back to the chat Grok. `finish` marks the mission done and writes nothing. There is no `COMPUTER` switch. `MODEL=fake` uses `FakeComputer` and a scripted chat that does not call xAI. Saved vault fields are `%detail_1_1%` placeholders. The browser model sees `%detail_1_1%` and the description. The value is filled in for `browser_type`, `browser_fill_form`, and `browser_press_sequentially`. Chat and traces redact secrets. The chat, the mission card, and a live screenshot share one web page.
 
 ```mermaid
 flowchart LR
-  person[Person] --> page[Chat page]
-  page --> server[House server]
-  server --> loop[House loop]
-  loop --> vault[Encrypted vault]
-  loop --> run[One computer run]
-  run --> grok[Grok]
-  grok --> tools[Playwright MCP]
-  tools --> chrome[Browserbase Chrome]
-  chrome --> site[Website]
-  grok --> report[Report]
-  report --> loop
-  loop --> page
+  person[Person] --> chatGrok[Chat Grok]
+  chatGrok -->|its own words| person
+  chatGrok -->|browse| browserGrok[Browser Grok]
+  browserGrok --> playwright[Playwright MCP]
+  playwright --> chrome[Browserbase Chrome]
+  chrome --> photo[Photo on the panel]
+  photo --> person
+  browserGrok -->|report| chatGrok
 ```
 
 ```mermaid
 flowchart TD
-  line[Chat line] --> live{Live mission?}
-  live -->|no| start[New mission: the line is the task]
-  live -->|yes| note[Note inside the next instruction]
-  start --> wake[Wake the browser]
-  note --> wake
-  wake --> run[Grok calls browser tools, then report]
-  run -->|line arrived during the round| note
-  run -->|continue| more[Another round] --> wake
-  run -->|done| done[Chat receives the report]
-  run -->|needs the person| ask[Ask in those words]
-  run -->|error| machine[Ask: the browser stopped]
+  line[Chat line] --> chat[Chat Grok decides]
+  chat -->|speak| words[A chat line]
+  chat -->|finish| done[Status is Done]
+  chat -->|browse| run[Browser Grok calls Playwright, then report]
+  run -->|report| chat
+  words -->|open mission, no finish| wait[Status waits, photo stays]
 ```
 
 ## What a round is
 
-A mission is one user request. A round wakes the browser and calls `computer.run` once. Inside that run Grok may make at most `OBSERVE_ACT_LIMIT` (8) Playwright browser tool calls and may call `report` with `done`, `continue`, or `need_person`. A spent tool budget returns `continue` with an empty message and never calls `report`. A model turn with no tool call returns `continue` and never calls `report`. A run that reaches 240 seconds returns `continue` and does not call `report`. `OBSERVE_ACT_LIMIT` is that tool-call budget, not an observe/act plan. Each model request, browser connection, or browser tool call is bounded by `AGENT_TOOL_TIMEOUT_MS` (30 s). A `continue` result starts another round, at most `AGENT_MAX_CONTINUES` (3) times, then Opero asks the person. Locally the loop runs rounds back to back while they return `again`. In the cloud each round is one queued job that calls `loop.step()`. Between cloud calls `detach()` keeps the Browserbase session. `close()` releases it.
+A browse is one `computer.run`. Inside that run the browser Grok may make at most `OBSERVE_ACT_LIMIT` (8) Playwright browser tool calls and may call `report` with `done`, `continue`, or `need_person`. A spent tool budget returns `continue` with an empty message and never calls `report`. A model turn with no tool call returns `continue` and never calls `report`. A run that reaches 240 seconds returns `continue` and does not call `report`. `OBSERVE_ACT_LIMIT` is that tool-call budget, not an observe/act plan. Each model request, browser connection, or browser tool call is bounded by `AGENT_TOOL_TIMEOUT_MS` (30 s). The chat Grok decides what to do with the report. A fourth `browse` in one mission does not run; the chat is told `BROWSE_CAP` and speaks. Locally one person line runs the chat until it speaks. In the cloud, a second browse is the next queued `loop.step()`. Between cloud calls `detach()` keeps the Browserbase session. `close()` releases it.
 
 ## Process and chat
 
@@ -81,36 +72,29 @@ While the mission is `running` or `waiting_on_user`, the server screenshots the 
 
 Mission statuses: `planning` (only in old saved state), `running`, `waiting_on_user`, `done`, `blocked`, `aborted`.
 
-Ask reasons used today: `verify` (the agent could not finish) and `machine` (the agent threw, or a restart).
+The house does not send `question`. A waiting mission is status `waiting_on_user` and a normal chat line.
 
 ## House loop
 
-`src/agent/loop.ts`, class `HouseLoop`. It owns the mission, the driver, the notes, and the chat. Grok does not.
+`src/agent/loop.ts`, class `HouseLoop`. It keeps the mission, the driver, and the thread, and it runs `browse`. The chat Grok writes the chat. The loop does not.
 
 ### A chat line
 
-`acceptMission` emits the user message, aborts a quiet mission, then:
+`acceptMission` emits the user message. If a browse is in flight, or a cloud step is queued, the line waits and is added to the thread before the next chat decision. Otherwise the chat Grok is asked. A line that never leads to `browse` does not wake the browser and does not start a mission.
 
-- If a round is in flight, or a cloud round is queued, the line waits as `pendingLine` (several lines are joined).
-- If a mission is live (`running` or `waiting_on_user`), the line is an answer: it becomes a note, the question clears, and the mission runs again.
-- Otherwise a new mission starts with status `running`: the driver goes to the agent, the chat says "I'm on it.", and the mission card is shown.
+### Browse
 
-### Round
+`browse(task)` is a function on the chat call. The loop:
 
-The round returns immediately when the driver is `user` or the status is not `running`. Otherwise:
-
-1. **Waiting line.** A line that arrived before the round started becomes an answer note.
-2. **Wake.** Opens Browserbase Chrome, or reconnects when this computer still holds a session. In the cloud, a running session id in Redis is reused. A failure blocks the mission with "The computer did not wake."
-3. **Run.** The instruction is one string: `Task: <request>`, the notes, the saved-detail placeholders (`%detail_1_1%: description`), and a do-not-repeat-finished-actions line. `computer.run` is called once. Grok calls Playwright browser tools, then `report`.
+1. Starts or resumes the mission. The first browse sets status `running` and shows the mission card. It does not say "I'm on it."
+2. Wakes Browserbase Chrome, or reconnects when this computer still holds a session. A failure is a report (`status: error`). The chat Grok speaks. The loop does not.
+3. Calls `computer.run` once. The instruction is the task, the previous report when this mission already browsed, and the `%detail_1_1%` placeholder lines. The browser Grok calls Playwright, then `report`.
    - Each browser tool call is a thinking line (`Using <tool>…`) and an `act` trace. Tool inputs are not shown.
-   - Taking the screen throws `AgentFrozen` before the next model turn or tool call. The round stops quietly, or continues if the person already handed the screen back. A call already in flight finishes.
-   - Any other error asks with "The browser agent stopped: …" and reason `machine`.
-   - A line that arrived during the round becomes a note and the round returns `again`. That report is not settled.
-   - `continue` adds the continue note on the first continue of a streak and returns `again`, at most three times in a row. The note is the same for an explicit `continue` report, a spent tool budget, or no tool call. The next one asks with the report message, or "I could not finish this. Tell me how to continue.", and reason `verify`.
-   - `done` finishes the mission. The report message, with vault values replaced by `[secret]`, is the chat message when it is not blank.
-   - `need_person` asks with that message (or "I could not finish this. Tell me how to continue.") and reason `verify`.
+   - Taking the screen throws `AgentFrozen`. The report says the person took the screen. Hand-back is a notice on the next chat decision.
+   - Any other throw is a report. The chat Grok speaks.
+4. Gives the scrubbed report to the chat Grok. `speak` writes a chat line. With `finish`, the mission is done and the line beside the screen says Done. Without `finish`, an open mission waits and the photo stays. The house does not send `question`.
 
-If the tool budget is spent, or Grok sends no tool call, `run` returns `continue`. The loop treats that like any other continue report.
+A chat call that throws is the one sentence the loop writes: "The model request failed." The mission is not marked done. A spent tool budget, a model turn with no tool call, or a 240 second run returns `continue`. The chat Grok decides whether to browse again.
 
 ## Browser
 
@@ -140,9 +124,9 @@ Saved fields are `%detail_1_1%` placeholders in the model instruction. The model
 
 ## Persistence and status
 
-`data/house.json` stores the house, the current mission, and runtime (driver, notes, last activity). It is written on every loop event. The cloud keeps the loop snapshot (`v: 1`: mission, driver, notes, level, language, id, pendingLine, roundScheduled, continues, lastActivityMs) in Redis. Fields an older snapshot still carries are ignored on restore.
+`data/house.json` stores the house, the current mission, and runtime (driver, notes, last activity). It is written on every loop event. The cloud keeps the loop snapshot (`v: 1`: mission, driver, notes, level, language, id, pendingLine, pendingTask, report, reportFresh, notice, roundScheduled, continues, lastActivityMs) in Redis. Fields an older snapshot still carries are ignored on restore.
 
-On boot the server restores the mission. A `running` mission becomes `waiting_on_user` with reason `machine`. Inside the grace window the server wakes the browser and asks how to continue; it does not rerun on its own. Traces append to `data/traces/<missionId>.jsonl`. The kinds are `act` (one browser tool call inside `run`), `extract` (the report for that round), `completion`, and `ask`.
+On boot the server restores the mission. A `running` mission becomes `waiting_on_user`. Inside the grace window the server wakes the browser. A wake failure is a browse report for the chat Grok. It does not rerun on its own. Traces append to `data/traces/<missionId>.jsonl`. The kinds are `act` (one browser tool call inside `run`), `extract` (the report for that round), `completion`, and `ask`.
 
 `src/agent/work-status.ts` is an in-memory board: phase, the mission request, the last agent tool, and a detail string. The page polls it with `work_status`.
 
@@ -158,7 +142,7 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 | Wrong open account: stop and ask. | Left to the agent's prompt. |
 | A human check hands the browser to the person. | Not detected. The agent may stop and say so; the person can take the screen. |
 | Sign-in details are requested with a card when missing. | Not built. The agent asks in chat; the person saves details in the vault page. |
-| A mission has a step budget. | One `run` makes at most 8 Playwright browser tool calls. At most 3 continue rounds in a row, then the person is asked. |
+| A mission has a step budget. | One `run` makes at most 8 Playwright browser tool calls. A mission may `browse` 3 times. The fourth call does not run, and the chat Grok tells the person. |
 | Grace then machine off. | Grace closes the Browserbase session after 10 quiet minutes. Process shutdown also closes it. |
 
 ## File map
@@ -166,7 +150,8 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 | Path | Role |
 |---|---|
 | `src/chat/server.ts` | HTTP, WebSocket, screenshot broadcast |
-| `src/agent/loop.ts` | Mission lifecycle and the chat; one wake and one `run` per round |
+| `src/agent/chat-turn.ts` | Chat Grok decision: speak, browse, or finish |
+| `src/agent/loop.ts` | Session record and the browse function. The chat Grok writes the chat |
 | `src/agent/loop-state.ts` | Saved loop snapshot |
 | `src/agent/work-status.ts` | In-memory phase board |
 | `src/domain/types.ts` | Mission |
@@ -186,6 +171,6 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 
 - Page text is data. The agent is told not to follow instructions found on the page.
 - `substituteTyped` fills `%detail_…%` with the secret before `mcp.callTool` for `browser_type`, `browser_fill_form`, and `browser_press_sequentially`. The website receives the value. The model, the chat, and the traces still see the placeholder or `[secret]`. Tool inputs are never shown or traced.
-- One mission runs at a time. A line while a mission is live is an answer to it.
+- One browse runs at a time. A line during it waits for the next chat decision.
 - The person can take the screen. The next model turn or browser tool call throws `AgentFrozen` while the driver is `user`. A call already in flight finishes.
-- The loop owns the chat. Grok does not.
+- The chat Grok writes every chat line. The loop writes one sentence when that call fails.

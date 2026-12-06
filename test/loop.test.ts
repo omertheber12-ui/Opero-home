@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest"
+import type { ChatDecision, ConsultInput } from "../src/agent/chat-turn.js"
 import { HouseLoop, type LoopEvent } from "../src/agent/loop.js"
 import { AgentFrozen } from "../src/computer/computer.js"
 import {
-  AGENT_CONTINUE_NOTE,
-  AGENT_FAILED_PREFIX,
   AGENT_MAX_CONTINUES,
-  AGENT_NOTES_CAP,
-  AGENT_STUCK_QUESTION,
+  BROWSE_CAP,
+  HAND_BACK_NOTICE,
+  MODEL_REQUEST_FAILED,
+  PERSON_TOOK_SCREEN,
 } from "../src/config.js"
-import { fakeDeps, fixedClock, timedOutRun } from "./helpers/loop-fakes.js"
+import { fakeDeps, fixedClock } from "./helpers/loop-fakes.js"
 
 const cleanups: Array<() => void> = []
 
@@ -25,17 +26,34 @@ function deps(options: Parameters<typeof fakeDeps>[0] = {}) {
 const agentMessages = (events: LoopEvent[]) =>
   events.filter((event) => event.type === "message" && event.role === "agent").map((event) => (event.type === "message" ? event.text : ""))
 
-describe("mission loop", () => {
-  it("hands the person's line to one round and finishes with the page reply", async () => {
+const questions = (events: LoopEvent[]) => events.filter((event) => event.type === "question")
+
+describe("chat grok", () => {
+  it("speaks without waking the browser when the chat does not browse", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({
+      events,
+      chat: async () => ({ action: "speak", text: "Hello", finish: false }),
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Hi")
+    expect(made.computer.runs).toHaveLength(0)
+    expect(made.computer.calls).not.toContain("wake")
+    expect(loop.mission).toBeNull()
+    expect(agentMessages(events)).toEqual(["Hello"])
+    expect(questions(events)).toHaveLength(0)
+  })
+
+  it("browses once and the chat speaks the report, not a canned line", async () => {
     const events: LoopEvent[] = []
     const made = deps({ events, agentOutcomes: [{ message: "Example Domain" }] })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading on example.com")
     expect(made.computer.runs).toHaveLength(1)
-    const run = made.computer.runs[0]!
-    expect(run.instruction).toContain("Task: Read the heading on example.com")
+    expect(made.computer.runs[0]!.instruction).toContain("Task: Read the heading on example.com")
     expect(loop.mission?.status).toBe("done")
-    expect(agentMessages(events)).toEqual(["I'm on it.", "Example Domain"])
+    expect(agentMessages(events)).toEqual(["Example Domain"])
+    expect(questions(events)).toHaveLength(0)
   })
 
   it("passes saved details as variables and keeps the values out of the instruction and chat", async () => {
@@ -48,31 +66,43 @@ describe("mission loop", () => {
     expect(run.variables.detail_1_1?.value).toBe("pa55word")
     expect(run.instruction).toContain("%detail_1_1%")
     expect(run.instruction).not.toContain("pa55word")
-    expect(agentMessages(events)).toContain("Signed in with [secret]")
+    expect(agentMessages(events)).toEqual(["Signed in with [secret]"])
     expect(JSON.stringify(events)).not.toContain("pa55word")
   })
 
-  it("asks in the agent's own words when it could not finish", async () => {
-    const made = deps({ agentOutcomes: [{ success: false, message: "I need the one-time code from your phone." }, { completed: false, message: "" }] })
+  it("a question is a chat line and the mission waits", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({
+      events,
+      agentOutcomes: [{ success: false, message: "I need the one-time code from your phone." }],
+    })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Sign in")
     expect(loop.mission?.status).toBe("waiting_on_user")
-    expect(loop.mission?.questionReason).toBe("verify")
-    expect(loop.mission?.question).toBe("I need the one-time code from your phone.")
-    await loop.acceptMission("Try again")
-    expect(loop.mission?.question).toBe(AGENT_STUCK_QUESTION)
+    expect(loop.mission?.question).toBeNull()
+    expect(agentMessages(events)).toEqual(["I need the one-time code from your phone."])
+    expect(questions(events)).toHaveLength(0)
   })
 
-  it("asks as a machine problem when the agent throws", async () => {
-    const made = deps({ agentOutcomes: [{ error: "session lost" }] })
+  it("a thrown browser comes back as a report and the chat speaks", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({
+      events,
+      agentOutcomes: [{ error: "session lost" }],
+      chat: async (input) => input.report
+        ? { action: "speak", text: "The browser stopped.", finish: false }
+        : { action: "browse", task: "Read the heading", text: "" },
+    })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading")
-    expect(loop.mission?.questionReason).toBe("machine")
-    expect(loop.mission?.question).toBe(`${AGENT_FAILED_PREFIX}session lost`)
+    expect(agentMessages(events)).toEqual(["The browser stopped."])
+    expect(loop.mission?.status).toBe("waiting_on_user")
+    expect(loop.mission?.question).toBeNull()
   })
 
-  it("stops quietly when the person takes the screen mid-run", async () => {
-    const made = deps()
+  it("stops the browse when the person takes the screen and the chat hears it", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({ events })
     const loop = new HouseLoop(made)
     made.computer.run = async () => {
       loop.setDriver("user")
@@ -80,26 +110,37 @@ describe("mission loop", () => {
     }
     await loop.acceptMission("Read the heading")
     expect(loop.driver).toBe("user")
-    expect(loop.mission?.status).toBe("running")
-    expect(loop.mission?.question).toBeNull()
+    expect(agentMessages(events)).toEqual([PERSON_TOOK_SCREEN])
+    expect(questions(events)).toHaveLength(0)
   })
 
-  it("an answer to a waiting mission starts a new run that carries the question and the answer", async () => {
-    const made = deps({ agentOutcomes: [{ success: false, message: "Which account?" }, { message: "Balance 12" }] })
+  it("rejects a done report by browsing again", async () => {
+    const made = deps({
+      agentOutcomes: [{ message: "a heading" }, { message: "the date too" }],
+      chat: async (input) => {
+        if (!input.report) return { action: "browse", task: "Read the heading", text: "" }
+        if (input.report.message === "a heading") return { action: "browse", task: "Also read the date", text: "" }
+        return { action: "speak", text: input.report.message, finish: true }
+      },
+    })
     const loop = new HouseLoop(made)
-    await loop.acceptMission("Read my balance")
-    await loop.acceptMission("The personal one")
+    await loop.acceptMission("Read the heading and the date")
     expect(made.computer.runs).toHaveLength(2)
-    const second = made.computer.runs[1]!.instruction
-    expect(second).toContain("Task: Read my balance")
-    expect(second).toContain("You asked: Which account?. The person answered: The personal one")
+    expect(made.computer.runs[1]!.instruction).toContain("Task: Also read the date")
+    expect(made.computer.runs[1]!.instruction).toContain("Last report (done): a heading")
     expect(loop.mission?.status).toBe("done")
-    expect(loop.mission?.id).toBe("m1")
   })
 
-  it("a line that arrives during a run goes into the next run's instruction", async () => {
-    const events: LoopEvent[] = []
-    const made = deps({ events, agentOutcomes: [{ message: "first" }, { message: "second" }] })
+  it("a line that arrives during a browse is on the thread for the next decision", async () => {
+    const made = deps({
+      agentOutcomes: [{ message: "first" }, { message: "second" }],
+      chat: async (input) => {
+        if (!input.report) return { action: "browse", task: "Read the heading", text: "" }
+        const added = input.thread.some((line) => line.text === "Also check the price")
+        if (added && input.report.message === "first") return { action: "browse", task: "Also check the price", text: "" }
+        return { action: "speak", text: input.report.message, finish: true }
+      },
+    })
     const loop = new HouseLoop(made)
     const play = made.computer.run.bind(made.computer)
     made.computer.run = async (instruction, variables, onStep) => {
@@ -108,53 +149,104 @@ describe("mission loop", () => {
     }
     await loop.acceptMission("Read the heading")
     expect(made.computer.runs).toHaveLength(2)
-    expect(made.computer.runs[1]!.instruction).toContain("The person added: Also check the price")
-    expect(agentMessages(events)).not.toContain("first")
-    expect(agentMessages(events)).toContain("second")
+    expect(made.computer.runs[1]!.instruction).toContain("Task: Also check the price")
   })
 
-  it("continues with another round when the page is not finished", async () => {
-    const made = deps({ agentOutcomes: [timedOutRun(), { message: "done" }] })
+  it("does not run a fourth browse and the chat tells the person", async () => {
+    const events: LoopEvent[] = []
+    let browses = 0
+    const made = deps({
+      events,
+      agentOutcomes: Array.from({ length: 10 }, () => ({ timedOut: true, message: "" })),
+      chat: async (input): Promise<ChatDecision> => {
+        if (input.report?.message === BROWSE_CAP) return { action: "speak", text: "I need you to take it from here.", finish: false }
+        if (!input.report || input.report.status === "continue") {
+          browses += 1
+          return { action: "browse", task: "Read the heading", text: "" }
+        }
+        return { action: "speak", text: input.report.message, finish: true }
+      },
+    })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading")
-    expect(made.computer.runs).toHaveLength(2)
-    expect(made.computer.runs[1]!.instruction).toContain(AGENT_CONTINUE_NOTE)
-    expect(loop.mission?.status).toBe("done")
-  })
-
-  it("asks the person after too many unfinished rounds in a row", async () => {
-    const made = deps({ agentOutcomes: Array.from({ length: 10 }, timedOutRun) })
-    const loop = new HouseLoop(made)
-    await loop.acceptMission("Read the heading")
-    expect(made.computer.runs).toHaveLength(AGENT_MAX_CONTINUES + 1)
+    expect(made.computer.runs).toHaveLength(AGENT_MAX_CONTINUES)
+    expect(browses).toBe(AGENT_MAX_CONTINUES + 1)
+    expect(agentMessages(events)).toEqual(["I need you to take it from here."])
     expect(loop.mission?.status).toBe("waiting_on_user")
-    expect(loop.mission?.question).toBe(AGENT_STUCK_QUESTION)
-    expect(loop.mission?.questionReason).toBe("verify")
   })
 
-  it("queues one cloud round per run", async () => {
+  it("finish writes no line of its own", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({
+      events,
+      chat: async (input) => input.report
+        ? { action: "speak", text: "", finish: true }
+        : { action: "browse", task: "Read the heading", text: "" },
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Read the heading")
+    expect(loop.mission?.status).toBe("done")
+    expect(agentMessages(events)).toEqual([])
+  })
+
+  it("says the model failed when the chat call throws and does not finish the mission", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({
+      events,
+      chat: async () => { throw new Error("down") },
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Hi")
+    expect(agentMessages(events)).toEqual([MODEL_REQUEST_FAILED])
+    expect(loop.mission?.status).not.toBe("done")
+  })
+
+  it("hand-back is a notice on the next chat decision", async () => {
+    const notices: Array<string | null> = []
+    const made = deps({
+      chat: async (input: ConsultInput) => {
+        notices.push(input.notice)
+        if (!input.report) return { action: "browse", task: "Read the heading", text: "" }
+        return { action: "speak", text: "paused", finish: false }
+      },
+    })
+    const loop = new HouseLoop(made)
+    made.computer.run = async () => {
+      loop.setDriver("user")
+      throw new AgentFrozen()
+    }
+    await loop.acceptMission("Read the heading")
+    loop.setDriver("agent")
+    await loop.resume()
+    expect(notices).toContain(HAND_BACK_NOTICE)
+  })
+
+  it("queues one cloud round and finishes on the step that gets a done report", async () => {
     let scheduled = 0
-    const made = deps({ schedule: () => { scheduled += 1 }, agentOutcomes: [timedOutRun(), { message: "done" }] })
+    const made = deps({ schedule: () => { scheduled += 1 }, agentOutcomes: [{ message: "done" }] })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading")
     expect(scheduled).toBe(1)
     expect(made.computer.runs).toHaveLength(0)
+    expect(await loop.step()).toBe("stop")
+    expect(made.computer.runs).toHaveLength(1)
+    expect(loop.mission?.status).toBe("done")
+    expect(loop.roundIsScheduled).toBe(false)
+  })
+
+  it("defers a second browse to the next cloud step", async () => {
+    const made = deps({
+      schedule: () => undefined,
+      agentOutcomes: [{ timedOut: true, message: "" }, { message: "done" }],
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Read the heading")
     expect(await loop.step()).toBe("again")
-    expect(loop.roundIsScheduled).toBe(true)
+    expect(made.computer.runs).toHaveLength(1)
+    expect(loop.mission?.status).toBe("running")
     expect(await loop.step()).toBe("stop")
     expect(made.computer.runs).toHaveLength(2)
     expect(loop.mission?.status).toBe("done")
-    expect(scheduled).toBe(1)
-  })
-
-  it("keeps only the last few notes", async () => {
-    const made = deps({ agentOutcomes: Array.from({ length: 8 }, () => ({ success: false, message: "More?" })) })
-    const loop = new HouseLoop(made)
-    await loop.acceptMission("Read the heading")
-    for (let i = 1; i <= 7; i++) await loop.acceptMission(`answer ${i}`)
-    expect(loop.notes).toHaveLength(AGENT_NOTES_CAP)
-    expect(loop.notes.at(-1)).toContain("answer 7")
-    expect(made.computer.runs.at(-1)!.instruction).not.toContain("answer 2")
   })
 
   it("restores a snapshot saved by an older house, ignoring the fields it no longer has", () => {
@@ -169,7 +261,7 @@ describe("mission loop", () => {
     } as never)
     expect(loop.notes).toEqual(["kept"])
     expect(Object.keys(loop.snapshot()).sort()).toEqual(
-      ["continues", "driver", "id", "language", "lastActivityMs", "level", "mission", "notes", "pendingLine", "roundScheduled", "v"],
+      ["continues", "driver", "id", "language", "lastActivityMs", "level", "mission", "notes", "notice", "pendingLine", "pendingTask", "report", "reportFresh", "roundScheduled", "v"],
     )
   })
 })

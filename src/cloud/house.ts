@@ -2,12 +2,13 @@ import { randomBytes } from "node:crypto"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import type { Consult } from "../agent/chat-turn.js"
 import { HouseLoop } from "../agent/loop.js"
 import { emptyLoopSnapshot, type LoopSnapshot } from "../agent/loop-state.js"
 import { createStatusBoard, type WorkStatus } from "../agent/work-status.js"
 import type { Computer } from "../computer/computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
-import { MISSION_ABORT_MS, SAVED_LIST_CAP, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
+import { MISSION_ABORT_MS, SAVED_LIST_CAP, THREAD_RECENT, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
 import { GRACE_MS, graceOpen } from "../domain/grace.js"
 import { logCloud } from "../log/cloud-log.js"
 import { errorText } from "../log/error-text.js"
@@ -43,6 +44,8 @@ export type CloudEnv = {
   now?: () => number
   /** Optional test override. Production omits this; the cloud house is always ready. */
   canThink?: boolean
+  /** Chat decisions. Production passes the live model. Tests omit it and get the script. */
+  chat?: Consult
 }
 
 /** Longer than the function maxDuration (300 s), so a slow round keeps the lock to the end. */
@@ -320,6 +323,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         status,
         schedule: (delayMs) => requestRound(delayMs ?? 0),
         now: clock,
+        ...(env.chat ? { chat: env.chat } : {}),
       })
       current = loop
       return { saved, status, houseEmit, loop }
@@ -339,6 +343,7 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
     }
     if (reset) house.loop.restore(state.loop)
     const { saved, status, houseEmit, loop } = house
+    loop.loadThread(saved.conversation.messages.slice(-THREAD_RECENT).map((message) => ({ role: message.role, text: message.text })))
     if (reset) houseEmit.emit({ type: "message", role: "agent", text: RESET_MESSAGE })
 
     const held: Held = {

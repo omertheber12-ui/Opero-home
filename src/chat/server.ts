@@ -2,6 +2,7 @@ import { createServer } from "node:http"
 import { readSocketFrame } from "./frame.js"
 import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
+import { liveChat, scriptedChat } from "../agent/chat-turn.js"
 import { HouseLoop } from "../agent/loop.js"
 import { createStatusBoard } from "../agent/work-status.js"
 import { loadEnvFile } from "../boot/env.js"
@@ -124,10 +125,12 @@ const loop = new HouseLoop({
   vault,
   level: house.level,
   language: house.language,
+  chat: mode === "fake" ? scriptedChat : liveChat,
   status: workStatus,
   trace,
   emit: houseEmit.emit,
 })
+loop.loadThread(conversation.recentThread())
 
 const liveFromConversation = [...conversation.snapshot().missions].reverse().find((mission) => isLiveMission(mission))
 restoreSavedMission(liveFromConversation ?? null)

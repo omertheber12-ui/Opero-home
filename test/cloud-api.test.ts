@@ -69,7 +69,7 @@ describe("cloud http", () => {
     const res = await handleEvents(e, req("GET", "/api/events?after=1"))
     expect(res.headers.get("cache-control")).toBe("no-store")
     const body = (await res.json()) as EventsBody
-    expect(body.events.map((x) => x.event.type)).toContain("plan")
+    expect(body.events.map((x) => x.event.type)).toContain("message")
   })
 
   it("hello=1 returns the hello bundle", async () => {

@@ -1,3 +1,4 @@
+import { liveChat } from "../agent/chat-turn.js"
 import { cloudComputer } from "./computer.js"
 import type { HttpEnv } from "./http.js"
 import { vercelScheduler } from "./queue.js"
@@ -10,5 +11,6 @@ export function productionEnv(): HttpEnv {
     store,
     scheduler: vercelScheduler(),
     makeComputer: () => cloudComputer(store),
+    chat: liveChat,
   }
 }

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import type { Consult } from "../../src/agent/chat-turn.js"
 import type { LoopEvent } from "../../src/agent/loop.js"
 import type { StatusBoard } from "../../src/agent/work-status.js"
 import { FakeComputer } from "../../src/computer/computer.js"
@@ -27,6 +28,7 @@ export function fakeDeps(
     agentOutcomes?: AgentScript[]
     level?: 1 | 2
     events?: LoopEvent[]
+    chat?: Consult
     status?: StatusBoard
     /** The loop's clock. Pass `fixedClock` for deterministic snapshots. Omit for `Date.now`. */
     now?: () => number
@@ -43,6 +45,7 @@ export function fakeDeps(
     language: "en" as const,
     status: options.status,
     emit: (event: LoopEvent) => options.events?.push(event),
+    ...(options.chat ? { chat: options.chat } : {}),
     ...(options.schedule ? { schedule: options.schedule } : {}),
     ...(options.now ? { now: options.now } : {}),
     cleanup: () => rmSync(dir, { recursive: true, force: true }),

@@ -66,7 +66,7 @@ describe("cloud house", () => {
     await kick(e)
     expect(rounds(e)).toEqual([{ kind: "round", roundId: 1, delayMs: 0 }])
     const { events } = await e.store.eventsAfter(0)
-    expect(events.map((x) => x.event.type)).toContain("plan")
+    expect(events.some((x) => x.event.type === "message" && x.event.text === "check example")).toBe(true)
     const state = await e.store.loadState<CloudState>()
     expect(state?.roundId).toBe(1)
     expect(state?.lastRoundQueuedAt).toBe(1_000)
@@ -177,6 +177,7 @@ describe("cloud house", () => {
     const e = env(twoRuns())
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
+    await runStep(e, lastRound(e))
     const now = 1_000 + 11 * 60_000
     const sentBefore = e.scheduler.sent.length
     await runStep({ ...e, now: () => now }, { kind: "grace" })
