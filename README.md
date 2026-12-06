@@ -53,6 +53,6 @@ Runs the house suite, then the frontend suite (`npm test --prefix frontend`).
 
 - Live browsing opens Chrome at Browserbase and attaches over CDP. It does not launch Chrome on this Mac.
 - One mission round wakes that browser and calls the computer once. Grok calls Playwright MCP browser tools, then `report` with done, continue, or need_person. The house loop posts the user line, "I'm on it.", questions, and the report. A later message is a note on the next instruction. Grok does not own the chat.
-- Open **Vault** in the header to save a detail. The model sees `%detail_1_1%` and the description. The value is filled in only inside a type tool call, and chat redacts it.
+- Open **Vault** in the header to save a detail. The model sees `%detail_1_1%` and the description. The value is filled in for `browser_type`, `browser_fill_form`, and `browser_press_sequentially`, and chat redacts it.
 - The person can take the screen and click, type, and scroll. Handing it back resumes the agent.
 - Secrets under `data/` and `.env.local` stay local and are gitignored.

@@ -15,7 +15,7 @@ export type LoopSnapshot = {
   id: number
   pendingLine: string | null
   roundScheduled: boolean
-  /** Time-limit continues in a row for the current mission. */
+  /** `continues` counts continue rounds for the current mission. */
   continues: number
 }
 

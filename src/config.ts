@@ -30,7 +30,7 @@ export const AGENT_INSTRUCTION = (request: string, notes: string[], variables: s
 export const AGENT_ANSWER_NOTE = (question: string, answer: string) =>
   `You asked: ${question}. The person answered: ${answer}`
 export const AGENT_ADDED_NOTE = (text: string) => `The person added: ${text}`
-/** Time-limit continues in a row before the loop asks the person instead. */
+/** `continues` counts continue rounds in a row before the loop asks the person instead. */
 export const AGENT_MAX_CONTINUES = 3
 export const AGENT_CONTINUE_NOTE = "The last look at the page was not finished; continue from the current page."
 
