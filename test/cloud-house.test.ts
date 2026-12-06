@@ -18,26 +18,25 @@ import {
 import { openStagehand } from "../src/computer/stagehand-computer.js"
 import { GRACE_MS } from "../src/domain/grace.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP } from "../src/config.js"
-import type { Step } from "../src/domain/types.js"
 import { CloudFakeComputer, fakeSessionPort, fakeStagehand } from "./helpers/cloud-fakes.js"
-import { fakeBrain, sampleStep } from "./helpers/loop-fakes.js"
+import type { AgentScript } from "./helpers/loop-fakes.js"
 
 type Env = CloudEnv & {
   scheduler: ReturnType<typeof memoryScheduler>
   computer: CloudFakeComputer
-  /** How many agent runs (one per plan step) happened, across all calls. */
+  /** How many agent runs (one per round) happened, across all calls. */
   runs: () => number
 }
 
-function env(steps: () => Step[] = () => [sampleStep()], store: CloudStore = memoryStore()): Env {
+function env(outcomes: AgentScript[] = [], store: CloudStore = memoryStore()): Env {
   const computer = new CloudFakeComputer("/tmp/x")
   computer.text = "plan ready"
+  computer.outcomes = outcomes
   return {
     store,
     scheduler: memoryScheduler(),
     computer,
     makeComputer: async () => computer,
-    brain: () => fakeBrain(steps),
     now: () => 1_000,
     runs: () => computer.runs.length,
   }
@@ -57,10 +56,11 @@ async function editState(store: CloudStore, edit: (state: CloudState) => void): 
   await store.unlock(token)
 }
 
-const twoSteps = (): Step[] => [sampleStep(), { ...sampleStep(), id: "s2", text: "Read the first story" }]
+/** The first run hits its time limit, so the mission takes two rounds. */
+const twoRuns = (): AgentScript[] => [{ timedOut: true, completed: false, success: false }, {}]
 
 describe("cloud house", () => {
-  it("a mission sent through the inbox is planned and a round is queued", async () => {
+  it("a mission sent through the inbox is shown and a round is queued", async () => {
     const e = env()
     await e.store.pushInbox({ type: "mission", text: "check example" })
     await kick(e)
@@ -78,10 +78,8 @@ describe("cloud house", () => {
     const e = env()
     await e.store.pushInbox({ type: "mission", text: "check example" })
     await kick(e)
-    // Round 1 opens the step's site and runs the agent; the plan has one step, so it finishes.
     await runStep(e, lastRound(e))
     expect(e.runs()).toBe(1)
-    expect(e.computer.calls).toContain("goto")
     const state = await e.store.loadState<CloudState>()
     expect(state?.loop.mission?.status).toBe("done")
     expect(state?.loop.roundScheduled).toBe(false)
@@ -90,8 +88,8 @@ describe("cloud house", () => {
     expect(rounds(e)).toHaveLength(1)
   })
 
-  it("a two-step plan runs one agent per round", async () => {
-    const e = env(twoSteps)
+  it("a mission that needs two runs takes one round per run", async () => {
+    const e = env(twoRuns())
     await e.store.pushInbox({ type: "mission", text: "check example" })
     await kick(e)
     await runStep(e, lastRound(e))
@@ -123,7 +121,7 @@ describe("cloud house", () => {
   })
 
   it("a chat line during a running mission is processed at the next round", async () => {
-    const e = env(twoSteps)
+    const e = env(twoRuns())
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     await e.store.pushInbox({ type: "steer", text: "also check the price" })
@@ -166,7 +164,7 @@ describe("cloud house", () => {
   })
 
   it("a grace check keeps the browser while a mission is running and re-arms past the abort time", async () => {
-    const e = env(twoSteps)
+    const e = env(twoRuns())
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     const now = 1_000 + 11 * 60_000
@@ -202,7 +200,7 @@ describe("cloud house", () => {
   })
 
   it("a round saves the screenshot", async () => {
-    const e = env(twoSteps)
+    const e = env(twoRuns())
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     await runStep(e, lastRound(e))
@@ -210,11 +208,11 @@ describe("cloud house", () => {
   })
 
   it("a duplicate round delivery runs only one round", async () => {
-    const e = env(twoSteps)
+    const e = env(twoRuns())
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     const message = lastRound(e)
-    await runStep(e, message) // round 1 runs step 1
+    await runStep(e, message)
     expect(e.runs()).toBe(1)
     expect(rounds(e)).toHaveLength(2)
     const next = lastRound(e)
@@ -233,7 +231,7 @@ describe("cloud house", () => {
   })
 
   it("kick re-queues a round the queue lost", async () => {
-    const e = env(twoSteps)
+    const e = env(twoRuns())
     await e.store.pushInbox({ type: "mission", text: "x" })
     await kick(e)
     expect(rounds(e)).toHaveLength(1)
@@ -258,7 +256,7 @@ describe("cloud house", () => {
     expect((await e.store.eventsAfter(0)).latest).toBe(latest)
     expect((await e.store.loadState<CloudState>())?.lastRoundQueuedAt).toBe(later)
     await runStep({ ...e, now: () => later }, { kind: "round", roundId: 2 })
-    expect(e.computer.calls).toContain("goto")
+    expect(e.runs()).toBe(1)
     expect(rounds(e)).toHaveLength(3)
   })
 

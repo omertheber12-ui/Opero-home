@@ -4,7 +4,6 @@ import { join } from "node:path"
 import { WebSocketServer, type WebSocket } from "ws"
 import { HouseLoop } from "../agent/loop.js"
 import { createStatusBoard } from "../agent/work-status.js"
-import { createPlanner, type Planner } from "../agent/planner.js"
 import { loadEnvFile } from "../boot/env.js"
 import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
 import { FakeComputer } from "../computer/computer.js"
@@ -21,8 +20,6 @@ import {
   DEFAULT_PORT,
   GRACE_POLL_MS,
   HOUSE_HEALTH,
-  MISSING_GROK_KEY,
-  MISSING_GROK_KEY_SHORT,
   RESTART_QUESTION,
   SCREEN_INTERVAL_MS,
   VIEWPORT_HEIGHT,
@@ -42,7 +39,6 @@ const port = Number(process.env.PORT ?? DEFAULT_PORT)
 const bindHost = process.env.HOST?.trim() || BIND_HOST
 const dataDir = process.env.OPERO_DATA_DIR ?? join(process.cwd(), "data")
 const mode = process.env.MODEL ?? "live"
-const plannerModel = process.env.OPERO_PLANNER_MODEL ?? DEFAULT_MODEL
 const actorModel = process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL
 await ensureVaultKey(dataDir)
 let xaiKey = mode === "fake" ? "fake" : await loadXaiKey(dataDir)
@@ -57,47 +53,6 @@ const computer: Computer =
   mode === "fake" ? new FakeComputer(house.profileDir) : await openStagehand(dataDir, { model: actorModel })
 if (computer instanceof FakeComputer) computer.text = "plan ready"
 
-function fakePlanner(): Planner {
-  return {
-    async plan({ request }) {
-      return {
-        type: "plan",
-        end: "plan ready",
-        outcome: "read",
-        steps: [{
-          id: "s1",
-          text: request,
-          site: "the site named in the mission",
-          doneWhen: "plan ready",
-          commit: false,
-          status: "pending",
-          pause: false,
-          userPause: false,
-        }],
-      }
-    },
-    async converse() {
-      return { type: "reply", text: "Still on the current mission." }
-    },
-  }
-}
-
-function missingKeyPlanner(): Planner {
-  return {
-    async plan() {
-      throw new Error(MISSING_GROK_KEY)
-    },
-    async converse() {
-      return { type: "reply", text: MISSING_GROK_KEY_SHORT }
-    },
-  }
-}
-
-function currentPlanner(): Planner {
-  if (mode === "fake") return fakePlanner()
-  if (!xaiKey) return missingKeyPlanner()
-  return createPlanner(plannerModel)
-}
 const sockets = new Set<WebSocket>()
 
 function send(socket: WebSocket, event: unknown): void {
@@ -169,14 +124,12 @@ const houseEmit = createHouseEmit({
 })
 
 const loop = new HouseLoop({
-  planner: currentPlanner(),
   computer,
   vault,
   level: house.level,
   language: house.language,
   status: workStatus,
   trace,
-  recentThread: () => conversation.recentThread(),
   emit: houseEmit.emit,
 })
 
@@ -213,7 +166,6 @@ wss.on("connection", (socket) => {
     messages: conversation.snapshot().messages,
     mission: loop.mission,
     lastMission: missions.at(-1) ?? null,
-    pendingCredential: loop.pendingCredential,
   })) {
     send(socket, event)
   }

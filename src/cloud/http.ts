@@ -163,8 +163,6 @@ async function hello(env: HttpEnv, workStatus: unknown): Promise<Response> {
       messages: (state?.conversation?.messages ?? []).map((m) => ({ role: m.role, text: m.text })),
       mission: state?.loop?.mission ?? null,
       lastMission: state?.conversation?.missions?.at(-1) ?? null,
-      // The cloud loop shows no sign-in card.
-      pendingCredential: null,
     }),
   }
   // A newer screen (saved after the state) comes with the next poll instead.

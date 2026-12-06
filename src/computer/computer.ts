@@ -16,10 +16,9 @@ export type PageView = {
 /** A secret the agent may type. The model sees `%name%` and the description, never the value. */
 export type AgentVariable = { value: string; description: string }
 
-/** One finished agent step, in Stagehand's own terms: the tool it called and what it said. */
+/** One finished agent step: the tool it called and what it said. Tool inputs are never surfaced. */
 export type AgentStep = {
   tool: string
-  detail: string
   reasoning: string
 }
 
@@ -36,6 +35,8 @@ export type AgentOutcome = {
   message: string
   steps: number
   url: string
+  /** The run hit its wall-clock limit; the page may be partly done. */
+  timedOut: boolean
 }
 
 export type Computer = {
@@ -66,8 +67,8 @@ export class FakeComputer implements Computer {
   currentUrl = BLANK_URL
   awake = false
   runs: AgentRun[] = []
-  /** Played in order by runAgent. When empty, the agent finishes with the page text. */
-  outcomes: Array<Partial<AgentOutcome> & { steps?: number }> = []
+  /** Played in order by runAgent. When empty, the agent finishes with the page text. `error` makes the run throw. */
+  outcomes: Array<Partial<AgentOutcome> & { error?: string }> = []
 
   constructor(readonly profileDir: string) {}
 
@@ -104,13 +105,15 @@ export class FakeComputer implements Computer {
     this.runs.push(run)
     const next = this.outcomes.shift() ?? {}
     const steps = next.steps ?? 1
-    for (let i = 0; i < steps; i++) run.onStep({ tool: "act", detail: `step ${i + 1}`, reasoning: "" })
+    for (let i = 0; i < steps; i++) run.onStep({ tool: "act", reasoning: "" })
+    if (next.error !== undefined) throw new Error(next.error)
     return {
       completed: next.completed ?? true,
       success: next.success ?? true,
       message: next.message ?? this.text,
       steps,
       url: next.url ?? this.currentUrl,
+      timedOut: next.timedOut ?? false,
     }
   }
 

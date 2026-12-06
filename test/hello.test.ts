@@ -12,7 +12,6 @@ const base = {
   messages: [{ role: "user" as const, text: "hi" }],
   mission: null,
   lastMission: null,
-  pendingCredential: null,
 }
 
 describe("helloEvents", () => {
@@ -33,13 +32,11 @@ describe("helloEvents", () => {
     expect(events[4]).toEqual({ type: "plan", mission: live })
   })
 
-  it("falls back to the last mission, then a pending credential request", () => {
+  it("falls back to the last mission", () => {
     const last = blankMission("m-last", "Last", 2)
-    const request = { id: "c1", reason: "sign in", fields: [] } as never
-    const events = helloEvents({ ...base, lastMission: last, pendingCredential: request })
-    expect(events.map((e) => e.type)).toEqual(["settings", "ready", "vault", "thread", "plan", "credential_request"])
+    const events = helloEvents({ ...base, lastMission: last })
+    expect(events.map((e) => e.type)).toEqual(["settings", "ready", "vault", "thread", "plan"])
     expect(events[4]).toEqual({ type: "plan", mission: last })
-    expect(events[5]).toEqual({ type: "credential_request", request })
   })
 
   it("keeps only role and text in the thread", () => {

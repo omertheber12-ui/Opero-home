@@ -1,4 +1,4 @@
-import type { V3Options } from "@browserbasehq/stagehand"
+import { AgentAbortError, type V3Options } from "@browserbasehq/stagehand"
 import { FakeComputer, type PageView } from "../../src/computer/computer.js"
 import { BLANK_URL } from "../../src/config.js"
 import type { SessionPort, StagehandLike, StagehandPage } from "../../src/computer/stagehand-computer.js"
@@ -70,7 +70,7 @@ export function fakeStagehand() {
   let closes = 0
   let initFails = false
   let execute: Execute = async (options) => {
-    options.callbacks.onStepFinish({ text: "clicking", toolCalls: [{ toolName: "act", input: { action: "click Go" } }] })
+    options.callbacks.onStepFinish({ text: "clicking", toolCalls: [{ toolName: "act" }] })
     return { success: true, completed: true, message: "heading visible", actions: [] }
   }
   const page: StagehandPage = {
@@ -105,6 +105,13 @@ export function fakeStagehand() {
     setExecute: (next: Execute) => { execute = next },
   }
 }
+
+/** An agent run that waits for its signal, then rejects the way Stagehand 3.7 does. */
+export const executeUntilAborted: Execute = (options) =>
+  new Promise((_resolve, reject) => {
+    options.callbacks.onStepFinish({ text: "", toolCalls: [{ toolName: "act" }] })
+    options.signal.addEventListener("abort", () => reject(new AgentAbortError("aborted")), { once: true })
+  })
 
 /** A SessionPort that hands out session ids. Counts opens, releases and stored releases. */
 export function fakeSessionPort() {

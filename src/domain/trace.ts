@@ -6,7 +6,7 @@ export type TraceEvent = {
   at: number
   missionId: string
   /** `agent_step` is one Stagehand tool call; `agent_result` is the end of one agent run. */
-  kind: "plan" | "verdict" | "agent_step" | "agent_result" | "completion" | "ask"
+  kind: "agent_step" | "agent_result" | "completion" | "ask"
   class?: "site" | "reasoning"
   detail: Record<string, unknown>
 }
@@ -54,19 +54,5 @@ export function redactDetail(detail: Record<string, unknown>, secrets: string[])
     return JSON.parse(cleaned) as Record<string, unknown>
   } catch {
     return { redacted: cleaned }
-  }
-}
-
-export function summarizeTrace(lines: TraceEvent[]): {
-  agentSteps: number
-  agentRuns: number
-  asks: number
-  completions: number
-} {
-  return {
-    agentSteps: lines.filter((line) => line.kind === "agent_step").length,
-    agentRuns: lines.filter((line) => line.kind === "agent_result").length,
-    asks: lines.filter((line) => line.kind === "ask").length,
-    completions: lines.filter((line) => line.kind === "completion").length,
   }
 }

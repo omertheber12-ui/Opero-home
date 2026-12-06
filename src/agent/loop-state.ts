@@ -1,4 +1,3 @@
-import type { CredentialRequest } from "../vault/credential-request.js"
 import type { Language, Level, Mission } from "../domain/types.js"
 
 /**
@@ -8,12 +7,9 @@ import type { Language, Level, Mission } from "../domain/types.js"
 export type LoopSnapshot = {
   v: 1
   mission: Mission | null
-  pendingCredential: CredentialRequest | null
-  queue: string[]
   driver: "agent" | "user"
   lastActivityMs: number
   notes: string[]
-  carryNotes: string[]
   level: Level
   language: Language
   id: number
@@ -23,7 +19,7 @@ export type LoopSnapshot = {
 
 export function emptyLoopSnapshot(language: Language, level: Level, nowMs = Date.now()): LoopSnapshot {
   return {
-    v: 1, mission: null, pendingCredential: null, queue: [], driver: "agent", lastActivityMs: nowMs,
-    notes: [], carryNotes: [], level, language, id: 1, pendingLine: null, roundScheduled: false,
+    v: 1, mission: null, driver: "agent", lastActivityMs: nowMs,
+    notes: [], level, language, id: 1, pendingLine: null, roundScheduled: false,
   }
 }

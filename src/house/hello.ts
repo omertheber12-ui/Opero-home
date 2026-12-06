@@ -1,5 +1,4 @@
 import type { Language, Level, Mission } from "../domain/types.js"
-import type { CredentialRequest } from "../vault/credential-request.js"
 import type { VaultEntryView } from "../vault/vault.js"
 
 export type HelloInput = {
@@ -14,7 +13,6 @@ export type HelloInput = {
   mission: Mission | null
   /** The last mission in the conversation, sent when there is no live one. */
   lastMission: Mission | null
-  pendingCredential: CredentialRequest | null
 }
 
 export type HelloEvent =
@@ -23,7 +21,6 @@ export type HelloEvent =
   | { type: "vault"; items: VaultEntryView[] }
   | { type: "thread"; messages: Array<{ role: "user" | "agent"; text: string }> }
   | { type: "plan"; mission: Mission }
-  | { type: "credential_request"; request: CredentialRequest }
 
 /** The events a page gets when it connects, in the order the socket sends them. */
 export function helloEvents(input: HelloInput): HelloEvent[] {
@@ -38,6 +35,5 @@ export function helloEvents(input: HelloInput): HelloEvent[] {
   ]
   if (input.mission) events.push({ type: "plan", mission: input.mission })
   else if (input.lastMission) events.push({ type: "plan", mission: input.lastMission })
-  if (input.pendingCredential) events.push({ type: "credential_request", request: input.pendingCredential })
   return events
 }

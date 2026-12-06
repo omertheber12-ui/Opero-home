@@ -9,21 +9,10 @@ export type HouseSettings = { level: Level; language: Language }
 
 /** What one inbound page message may touch. Shared by the socket and the HTTP house. */
 export type InboundCtx = {
-  loop: Pick<
-    HouseLoop,
-    | "level"
-    | "language"
-    | "driver"
-    | "acceptMission"
-    | "editEnd"
-    | "setDriver"
-    | "resume"
-    | "saveCredentials"
-    | "skipCredentials"
-  >
+  loop: Pick<HouseLoop, "level" | "language" | "driver" | "acceptMission" | "setDriver" | "resume">
   /** Must be the loop's own computer: user input goes to the page the loop is driving. */
   computer: Pick<Computer, "pointer" | "userScroll" | "userType" | "userPress">
-  /** Must be the loop's own vault: credential saves go through the loop and are listed from here. */
+  /** Must be the loop's own vault: the agent's variables come from it. */
   vault: Pick<Vault, "list" | "save" | "remove" | "upsert" | "delete" | "reveal">
   /** The current settings. Read again after `setHouse`. */
   readonly house: HouseSettings
@@ -47,7 +36,6 @@ export type InboundCtx = {
 export type InboundEvent = {
   type: string
   text?: string
-  end?: string
   level?: Level
   language?: Language
   x?: number
@@ -61,7 +49,6 @@ export type InboundEvent = {
   name?: string
   website?: string
   fields?: unknown
-  requestId?: string
 }
 
 export const CLOUD_VAULT_MESSAGE = "The vault is not available in the cloud yet."
@@ -140,18 +127,6 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
     if (value !== null) ctx.reply({ type: "vault_reveal", id: event.id, fieldId: event.fieldId, value })
     return
   }
-  if (event.type === "credential_save" && typeof event.requestId === "string" && Array.isArray(event.fields)) {
-    await loop.saveCredentials(
-      event.requestId,
-      readFields(event.fields).map((field) => ({ label: field.label, secret: field.secret, value: field.value ?? "" })),
-    )
-    ctx.broadcast(vaultState(vault))
-    return
-  }
-  if (event.type === "credential_skip" && typeof event.requestId === "string") {
-    await loop.skipCredentials(event.requestId)
-    return
-  }
   if ((event.type === "mission" || event.type === "steer" || event.type === "answer") && event.text) {
     if (!ctx.canThink) {
       ctx.reply({ type: "message", role: "agent", text: MISSING_GROK_KEY_SHORT })
@@ -162,7 +137,6 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
     loop.language = ctx.house.language
     await loop.acceptMission(event.text)
   }
-  if (event.type === "edit_end" && event.end) loop.editEnd(event.end)
   if (event.type === "level" && (event.level === 1 || event.level === 2)) {
     ctx.setHouse({ level: event.level, language: ctx.house.language })
     loop.level = event.level

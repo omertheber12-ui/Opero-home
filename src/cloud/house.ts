@@ -4,7 +4,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { HouseLoop } from "../agent/loop.js"
 import { emptyLoopSnapshot, type LoopSnapshot } from "../agent/loop-state.js"
-import type { Planner } from "../agent/planner.js"
 import { createStatusBoard, type WorkStatus } from "../agent/work-status.js"
 import type { Computer } from "../computer/computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
@@ -40,7 +39,6 @@ export type CloudEnv = {
   scheduler: Scheduler
   /** Must not connect: the loop wakes the computer when it needs the browser. */
   makeComputer: () => Promise<Computer>
-  brain: () => { planner: Planner }
   now?: () => number
   /** Optional test override. Production omits this; the cloud house is always ready. */
   canThink?: boolean
@@ -316,26 +314,21 @@ async function withHouse(env: CloudEnv, job: Job): Promise<Outcome> {
         persist: () => undefined,
         getMission: () => loop.mission,
       })
-      const { planner } = env.brain()
       const loop = new HouseLoop({
-        planner,
         computer: live,
         vault: liveVault,
         level: state.house.level,
         language: state.house.language,
         emit: houseEmit.emit,
         status,
-        recentThread: () => conversation.recentThread(),
         schedule: (delayMs) => requestRound(delayMs ?? 0),
         now: clock,
-        // No vault in the cloud yet: a missing detail is asked for in chat.
-        credentialCards: false,
       })
       current = loop
       return { saved, status, houseEmit, loop }
     }
 
-    // Any throw while building is transient (brain, store): it takes the normal throw path.
+    // Any throw while building is transient (store): it takes the normal throw path.
     let house = assemble()
     if (!reset) {
       try {

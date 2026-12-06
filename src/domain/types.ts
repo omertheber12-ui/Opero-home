@@ -25,9 +25,6 @@ export type Mission = {
   question: string | null
   questionReason: AskReason | null
   outcome: Outcome
-  /** Agent tool calls plus planner calls this mission may spend. */
-  budget: number
-  modelCalls: number
   startedAt: number
 }
 

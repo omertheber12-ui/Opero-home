@@ -5,7 +5,6 @@ import type { CloudState } from "../src/cloud/house.js"
 import { memoryScheduler } from "../src/cloud/queue.js"
 import { memoryStore } from "../src/cloud/store.js"
 import { CloudFakeComputer } from "./helpers/cloud-fakes.js"
-import { fakeBrain } from "./helpers/loop-fakes.js"
 
 function env(): HttpEnv & { scheduler: ReturnType<typeof memoryScheduler> } {
   const computer = new CloudFakeComputer("/tmp/x")
@@ -14,7 +13,6 @@ function env(): HttpEnv & { scheduler: ReturnType<typeof memoryScheduler> } {
     store: memoryStore(),
     scheduler: memoryScheduler(),
     makeComputer: async () => computer,
-    brain: () => fakeBrain(),
   }
 }
 

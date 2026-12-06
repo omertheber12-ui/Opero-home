@@ -3,8 +3,9 @@ import { loadBrowserbaseKey } from "../boot/secrets.js"
 import {
   AGENT_LOG_MESSAGE_LIMIT,
   AGENT_MODE,
+  AGENT_RUN_MS,
   AGENT_SYSTEM_PROMPT,
-  AGENT_TOOL_DETAIL_LIMIT,
+  AGENT_TOOL_TIMEOUT_MS,
   BLANK_URL,
   DOM_SETTLE_MS,
   MISSING_BROWSERBASE_KEY,
@@ -40,7 +41,7 @@ export type StagehandPage = {
   scroll(x: number, y: number, deltaX: number, deltaY: number): Promise<unknown>
 }
 
-type StepEvent = { text?: string; toolCalls?: Array<{ toolName: string; input?: unknown }> }
+type StepEvent = { text?: string; toolCalls?: Array<{ toolName: string }> }
 
 /** The slice of a Stagehand instance this computer uses. Tests pass a fake through `create`. */
 export type StagehandLike = {
@@ -52,6 +53,7 @@ export type StagehandLike = {
       instruction: string
       maxSteps: number
       variables: Record<string, { value: string; description: string }>
+      toolTimeout: number
       signal: AbortSignal
       callbacks: { onStepFinish(event: StepEvent): void }
     }): Promise<Pick<AgentResult, "success" | "completed" | "message" | "actions">>
@@ -67,6 +69,8 @@ export type StagehandDeps = {
   /** Model for Stagehand's agent, without the provider prefix. */
   model?: string
   create?: (options: V3Options) => StagehandLike
+  /** Wall clock for one agent run. Defaults to AGENT_RUN_MS. */
+  runMs?: number
 }
 
 function forwardLog(line: LogLine): void {
@@ -109,6 +113,8 @@ export async function openStagehand(dataDir: string, deps: StagehandDeps = {}): 
       keepAlive: true,
       model,
       disableAPI: true,
+      // Stagehand 3.7 refuses agent callbacks and abort signals without it.
+      experimental: true,
       disablePino: true,
       verbose: 0,
       logger: forwardLog,
@@ -217,41 +223,55 @@ export async function openStagehand(dataDir: string, deps: StagehandDeps = {}): 
     async runAgent(run: AgentRun): Promise<AgentOutcome> {
       freeze()
       if (!stagehand) throw new Error("Browser page is not open")
-      const controller = new AbortController()
-      running = controller
+      const takeover = new AbortController()
+      running = takeover
+      const deadline = AbortSignal.timeout(deps.runMs ?? AGENT_RUN_MS)
       let steps = 0
+      const timedOut = (): AgentOutcome => ({
+        completed: false,
+        success: false,
+        message: "",
+        steps,
+        url: page?.url() ?? BLANK_URL,
+        timedOut: true,
+      })
       try {
         const result = await stagehand.agent({ model, systemPrompt: AGENT_SYSTEM_PROMPT, mode: AGENT_MODE }).execute({
           instruction: run.instruction,
           maxSteps: run.maxSteps,
           variables: run.variables,
-          signal: controller.signal,
+          toolTimeout: AGENT_TOOL_TIMEOUT_MS,
+          signal: AbortSignal.any([takeover.signal, deadline]),
           callbacks: {
             onStepFinish(event) {
               for (const call of event.toolCalls ?? []) {
                 steps += 1
-                run.onStep({
-                  tool: call.toolName,
-                  detail: JSON.stringify(call.input ?? {}).slice(0, AGENT_TOOL_DETAIL_LIMIT),
-                  reasoning: event.text ?? "",
-                })
+                run.onStep({ tool: call.toolName, reasoning: event.text ?? "" })
               }
             },
           },
         })
-        if (controller.signal.aborted) throw new AgentFrozen()
+        if (takeover.signal.aborted) throw new AgentFrozen()
+        if (deadline.aborted && !result.completed) return timedOut()
         return {
           completed: result.completed,
           success: result.success,
           message: result.message,
           steps: steps || result.actions.length,
           url: page?.url() ?? BLANK_URL,
+          timedOut: false,
         }
       } catch (error) {
-        if (controller.signal.aborted) throw new AgentFrozen()
+        // Stagehand rejects with AgentAbortError on either signal: which one fired decides.
+        if (takeover.signal.aborted) throw new AgentFrozen()
+        if (deadline.aborted) {
+          logCloud({ level: "info", where: "computer.agent", message: "agent run hit its time limit", fields: { steps } })
+          return timedOut()
+        }
+        logCloud({ level: "warn", where: "computer.agent", message: "agent run failed", err: error, fields: { steps } })
         throw error
       } finally {
-        if (running === controller) running = null
+        if (running === takeover) running = null
       }
     },
     async pointer(x: number, y: number) {

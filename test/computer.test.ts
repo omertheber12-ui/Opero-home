@@ -4,7 +4,8 @@ import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 import { AgentFrozen, FakeComputer, type AgentStep } from "../src/computer/computer.js"
 import { openStagehand } from "../src/computer/stagehand-computer.js"
-import { fakeSessionPort, fakeStagehand } from "./helpers/cloud-fakes.js"
+import { AGENT_TOOL_TIMEOUT_MS } from "../src/config.js"
+import { executeUntilAborted, fakeSessionPort, fakeStagehand } from "./helpers/cloud-fakes.js"
 
 const dirs: string[] = []
 
@@ -66,6 +67,7 @@ describe("Stagehand computer", () => {
       browserbaseSessionID: "s1",
       keepAlive: true,
       disableAPI: true,
+      experimental: true,
       model: { modelName: "xai/grok-4.7" },
     })
     expect(sh.calls).toContain("viewport")
@@ -90,21 +92,57 @@ describe("Stagehand computer", () => {
     await computer.wake()
     const steps: AgentStep[] = []
     const outcome = await computer.runAgent(run((step) => steps.push(step)))
-    expect(steps).toEqual([{ tool: "act", detail: '{"action":"click Go"}', reasoning: "clicking" }])
-    expect(outcome).toEqual({ completed: true, success: true, message: "heading visible", steps: 1, url: "https://example.com/" })
+    expect(steps).toEqual([{ tool: "act", reasoning: "clicking" }])
+    expect(outcome).toEqual({
+      completed: true,
+      success: true,
+      message: "heading visible",
+      steps: 1,
+      url: "https://example.com/",
+      timedOut: false,
+    })
   })
 
-  it("passes the variables to Stagehand untouched so the model only sees placeholders", async () => {
+  it("passes the variables untouched and bounds each tool call", async () => {
     const sh = fakeStagehand()
     let seen: Record<string, { value: string; description: string }> = {}
+    let toolTimeout = 0
     sh.setExecute(async (options) => {
       seen = options.variables
+      toolTimeout = options.toolTimeout
       return { success: true, completed: true, message: "", actions: [] }
     })
     const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create })
     await computer.wake()
     await computer.runAgent(run())
     expect(seen).toEqual({ detail_1_1: { value: "pa55", description: "Site Password" } })
+    expect(toolTimeout).toBe(AGENT_TOOL_TIMEOUT_MS)
+  })
+
+  it("throws AgentFrozen when the person takes the screen and Stagehand rejects the abort", async () => {
+    const sh = fakeStagehand()
+    sh.setExecute(executeUntilAborted)
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create })
+    await computer.wake()
+    const running = computer.runAgent(run())
+    computer.setDriver("user")
+    await expect(running).rejects.toBeInstanceOf(AgentFrozen)
+  })
+
+  it("returns a timed-out outcome when the run hits its wall clock", async () => {
+    const sh = fakeStagehand()
+    sh.setExecute(executeUntilAborted)
+    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create, runMs: 20 })
+    await computer.wake()
+    const outcome = await computer.runAgent(run())
+    expect(outcome).toEqual({
+      completed: false,
+      success: false,
+      message: "",
+      steps: 1,
+      url: "https://example.com/",
+      timedOut: true,
+    })
   })
 
   it("stops a running agent when the person takes the screen", async () => {
