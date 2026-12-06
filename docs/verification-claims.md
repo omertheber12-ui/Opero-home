@@ -42,7 +42,7 @@ Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with e
 
 **Behavior.** When the house reports `ready: false`, pressing Send after typing a mission and pressing Check my insurance on the insurance view do not open a key card and do not add thread activity or change the mission pill.
 
-**How to reach it.** Start live house with no xAI key (`OPERO_DATA_DIR` without `xai.key`, `XAI_API_KEY` unset), page on 8788; open house panel and insurance.
+**How to reach it.** Start live house with both API keys unset (`XAI_API_KEY` and `BROWSERBASE_API_KEY` unset), page on 8788; open house panel and insurance.
 
 **Proof.** Before/after `state.json`: same thread text, no Connect Grok overlay, no mission WebSocket frames from those clicks. Evidence under `evidence/not-ready-actions-silent/`.
 

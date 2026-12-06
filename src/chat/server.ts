@@ -5,7 +5,7 @@ import { WebSocketServer, type WebSocket } from "ws"
 import { HouseLoop } from "../agent/loop.js"
 import { createStatusBoard } from "../agent/work-status.js"
 import { loadEnvFile } from "../boot/env.js"
-import { ensureVaultKey, loadBrowserbaseKey } from "../boot/secrets.js"
+import { ensureVaultKey } from "../boot/secrets.js"
 import { FakeComputer } from "../computer/computer.js"
 import { openPlaywrightMcp } from "../computer/playwright-mcp-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
@@ -45,7 +45,7 @@ let house = saved.house
 const vault = new Vault(house.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
 await vault.load().catch(() => undefined)
 
-const browserbaseKey = mode === "fake" ? null : await loadBrowserbaseKey(dataDir)
+const browserbaseKey = mode === "fake" ? null : process.env.BROWSERBASE_API_KEY?.trim() || null
 const computer: Computer = mode === "fake" ? new FakeComputer(house.profileDir) : await openPlaywrightMcp(dataDir)
 if (computer instanceof FakeComputer) computer.text = "plan ready"
 

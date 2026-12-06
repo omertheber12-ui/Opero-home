@@ -21,31 +21,3 @@ export async function ensureVaultKey(dataDir: string): Promise<string> {
   process.env.OPERO_VAULT_KEY = key
   return key
 }
-
-export async function loadBrowserbaseKey(dataDir: string): Promise<string | null> {
-  if (process.env.BROWSERBASE_API_KEY?.trim()) return process.env.BROWSERBASE_API_KEY.trim()
-  const path = join(dataDir, "browserbase.key")
-  try {
-    const key = (await readFile(path, "utf8")).trim()
-    if (!key) return null
-    process.env.BROWSERBASE_API_KEY = key
-    return key
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
-    throw error
-  }
-}
-
-export async function loadXaiKey(dataDir: string): Promise<string | null> {
-  if (process.env.XAI_API_KEY?.trim()) return process.env.XAI_API_KEY.trim()
-  const path = join(dataDir, "xai.key")
-  try {
-    const key = (await readFile(path, "utf8")).trim()
-    if (!key) return null
-    process.env.XAI_API_KEY = key
-    return key
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
-    throw error
-  }
-}
