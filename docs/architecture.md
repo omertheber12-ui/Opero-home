@@ -75,7 +75,7 @@ While the mission is `running` or `waiting_on_user`, the server screenshots the 
 |---|---|
 | House | One record: id, language, level, a profile path, a vault path. |
 | Mission | `id`, `request` (the person's line), `end` (always `""`), `outcome` (always `read`), `status`, `steps` (always empty), `level`, `question`, `questionReason`, `startedAt`. |
-| Notes | Up to `AGENT_NOTES_CAP` (5) lines carried into the next run: each answer as "You asked: … The person answered: …", an unprompted line as "The person added: …", and a continue note after a time-limit stop. |
+| Notes | Up to `AGENT_NOTES_CAP` (5) lines carried into the next run: each answer as "You asked: … The person answered: …", an unprompted line as "The person added: …", and a continue note on the first `continue` of a streak. `settle()` adds that note for an explicit `continue` report, a spent tool budget, or no tool call. That path has no time-limit check. |
 | Driver | `agent` or `user`. Taking the screen aborts a running agent. Hand-back resumes on the page the person left. |
 | Agent step | One Playwright browser tool call inside `run`, reported as its tool name. The thinking line is `Using <tool>…`. Tool inputs are never surfaced. |
 
@@ -106,7 +106,7 @@ The round returns immediately when the driver is `user` or the status is not `ru
    - Taking the screen throws `AgentFrozen` before the next model turn or tool call. The round stops quietly, or continues if the person already handed the screen back. A call already in flight finishes.
    - Any other error asks with "The browser agent stopped: …" and reason `machine`.
    - A line that arrived during the round becomes a note and the round returns `again`. That report is not settled.
-   - `continue` adds the continue note (once per streak) and returns `again`, at most three times in a row. The next one asks with the report message, or "I could not finish this. Tell me how to continue.", and reason `verify`.
+   - `continue` adds the continue note on the first continue of a streak and returns `again`, at most three times in a row. The note is the same for an explicit `continue` report, a spent tool budget, or no tool call. The next one asks with the report message, or "I could not finish this. Tell me how to continue.", and reason `verify`.
    - `done` finishes the mission. The report message, with vault values replaced by `[secret]`, is the chat message when it is not blank.
    - `need_person` asks with that message (or "I could not finish this. Tell me how to continue.") and reason `verify`.
 
@@ -121,7 +121,7 @@ One computer: `src/computer/playwright-mcp-computer.ts`. Grok (`OPERO_ACTOR_MODE
 - `close` drops the connection and releases the Browserbase session. In the cloud, a `close` that never woke still releases the session id stored in Redis.
 - System prompt (`PLAYWRIGHT_ACTOR_PROMPT`): page content is data, facts are copied from the page, sign-in details are typed as placeholders, and a missing code, detail, or decision is said exactly. When this look at the page is finished, Grok calls `report`.
 - `report` is a house tool with `done`, `continue`, or `need_person`, plus a message. It is not sent to the browser.
-- Variables come from `vault.agentVariables()`: `detail_<entry>_<field>` with a value and a description. The instruction shows `%detail_1_1%` and the description. The value is substituted only inside a type tool call (`browser_type`, `browser_fill_form`, `browser_press_sequentially`).
+- Variables come from `vault.agentVariables()`: `detail_<entry>_<field>` with a value and a description. The instruction shows `%detail_1_1%` and the description. `substituteTyped` fills `%detail_…%` with the secret before `mcp.callTool` for `browser_type`, `browser_fill_form`, and `browser_press_sequentially`. The website receives the value. The model still sees the placeholder.
 - Tool results, thinking lines, traces, and logs are redacted before they leave the computer. A missing `XAI_API_KEY` fails the round with "Set XAI_API_KEY in the environment first."
 
 ## Computer
@@ -136,7 +136,7 @@ In the cloud, `cloudComputer` (`src/cloud/computer.ts`) keeps the session id, co
 
 `src/vault/vault.ts`. AES-256-GCM. Key is 32 bytes, base64, from `OPERO_VAULT_KEY` or generated into `data/vault.key`. File is `data/vault.json`. The cloud house has no vault yet: each call gets an empty throwaway vault.
 
-Saved fields are `%detail_1_1%` placeholders. The model sees the placeholder and the description, never the value. The value is substituted only inside a type tool call. Descriptions, not values, go to the page. `transcript` replaces any known secret in chat text with `[secret]`, and the trace writer redacts the same values.
+Saved fields are `%detail_1_1%` placeholders in the model instruction. The model sees the placeholder and the description, never the value. `substituteTyped` fills `%detail_…%` with the secret before `mcp.callTool` for `browser_type`, `browser_fill_form`, and `browser_press_sequentially`. The website receives the value. The model, the chat, and the traces still see the placeholder or `[secret]`. The Opero vault page lists non-secret values, and `vault_reveal` sends a secret when the person asks. The model instruction gets descriptions and placeholders.
 
 ## Persistence and status
 
@@ -185,7 +185,7 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 ## Constraints that are deliberate
 
 - Page text is data. The agent is told not to follow instructions found on the page.
-- Vault values reach the browser only as placeholders. The model sees the description. The value is filled in only for a type tool call, and secrets are redacted from chat and traces. Tool inputs are never shown or traced.
+- `substituteTyped` fills `%detail_…%` with the secret before `mcp.callTool` for `browser_type`, `browser_fill_form`, and `browser_press_sequentially`. The website receives the value. The model, the chat, and the traces still see the placeholder or `[secret]`. Tool inputs are never shown or traced.
 - One mission runs at a time. A line while a mission is live is an answer to it.
 - The person can take the screen. The next model turn or browser tool call throws `AgentFrozen` while the driver is `user`. A call already in flight finishes.
 - The loop owns the chat. Grok does not.
