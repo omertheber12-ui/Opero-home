@@ -13,6 +13,9 @@ export const fixedClock = () => FIXED_NOW
 
 export type AgentScript = FakeComputer["outcomes"][number]
 
+/** An agent run stopped by its wall clock. */
+export const timedOutRun = (): AgentScript => ({ timedOut: true, completed: false, success: false, message: "" })
+
 /**
  * The deps the mission-loop tests build: a FakeComputer whose agent plays `agentOutcomes`
  * in order, and an empty vault. Call `cleanup()` to remove the temp dir.

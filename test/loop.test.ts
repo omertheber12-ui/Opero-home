@@ -9,7 +9,7 @@ import {
   AGENT_NOTES_CAP,
   AGENT_STUCK_QUESTION,
 } from "../src/config.js"
-import { fakeDeps, fixedClock } from "./helpers/loop-fakes.js"
+import { fakeDeps, fixedClock, timedOutRun } from "./helpers/loop-fakes.js"
 
 const cleanups: Array<() => void> = []
 
@@ -110,13 +110,13 @@ describe("mission loop on Stagehand's agent", () => {
     }
     await loop.acceptMission("Read the heading")
     expect(made.computer.runs).toHaveLength(2)
-    expect(made.computer.runs[1]!.instruction).toContain("You asked: nothing. The person answered: Also check the price")
+    expect(made.computer.runs[1]!.instruction).toContain("The person added: Also check the price")
     expect(agentMessages(events)).not.toContain("first")
     expect(agentMessages(events)).toContain("second")
   })
 
   it("continues with another run after a time-limit stop", async () => {
-    const made = deps({ agentOutcomes: [{ timedOut: true, completed: false, success: false }, { message: "done" }] })
+    const made = deps({ agentOutcomes: [timedOutRun(), { message: "done" }] })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading")
     expect(made.computer.runs).toHaveLength(2)
@@ -125,7 +125,7 @@ describe("mission loop on Stagehand's agent", () => {
   })
 
   it("asks the person after too many time-limit stops in a row", async () => {
-    const made = deps({ agentOutcomes: Array.from({ length: 10 }, () => ({ timedOut: true, completed: false, success: false, message: "" })) })
+    const made = deps({ agentOutcomes: Array.from({ length: 10 }, timedOutRun) })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading")
     expect(made.computer.runs).toHaveLength(AGENT_MAX_CONTINUES + 1)
@@ -136,7 +136,7 @@ describe("mission loop on Stagehand's agent", () => {
 
   it("queues one cloud round per agent run", async () => {
     let scheduled = 0
-    const made = deps({ schedule: () => { scheduled += 1 }, agentOutcomes: [{ timedOut: true, completed: false }, { message: "done" }] })
+    const made = deps({ schedule: () => { scheduled += 1 }, agentOutcomes: [timedOutRun(), { message: "done" }] })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading")
     expect(scheduled).toBe(1)

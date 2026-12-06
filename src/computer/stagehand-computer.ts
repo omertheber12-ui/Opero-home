@@ -9,7 +9,6 @@ import {
   BLANK_URL,
   DOM_SETTLE_MS,
   MISSING_BROWSERBASE_KEY,
-  NAV_TIMEOUT_MS,
   SCREENSHOT_QUALITY,
   SCROLL_DELTA,
   STAGEHAND_MODEL_PREFIX,
@@ -18,7 +17,7 @@ import {
 } from "../config.js"
 import { logCloud } from "../log/cloud-log.js"
 import { browserbaseApi, openCloudSession, type SessionCreateApi } from "./browserbase.js"
-import { AgentFrozen, type AgentOutcome, type AgentRun, type Computer, type PageView } from "./computer.js"
+import { AgentFrozen, type AgentOutcome, type AgentRun, type Computer } from "./computer.js"
 
 /** Opens (or finds) a keep-alive Browserbase session. `release` ends the session for good. */
 export type SessionPort = {
@@ -29,17 +28,16 @@ export type SessionPort = {
 
 /** The slice of a Stagehand page this computer uses. */
 export type StagehandPage = {
-  goto(url: string, options?: { waitUntil?: "domcontentloaded"; timeoutMs?: number }): Promise<unknown>
   url(): string
-  title(): Promise<string>
   screenshot(options?: { type?: "jpeg"; quality?: number }): Promise<Buffer>
-  evaluate<R>(fn: () => R): Promise<R>
   setViewportSize(width: number, height: number): Promise<void>
   click(x: number, y: number): Promise<unknown>
   type(text: string): Promise<void>
   keyPress(key: string): Promise<void>
   scroll(x: number, y: number, deltaX: number, deltaY: number): Promise<unknown>
 }
+
+type RunResult = Pick<AgentResult, "success" | "completed" | "message" | "actions">
 
 type StepEvent = { text?: string; toolCalls?: Array<{ toolName: string }> }
 
@@ -56,7 +54,7 @@ export type StagehandLike = {
       toolTimeout: number
       signal: AbortSignal
       callbacks: { onStepFinish(event: StepEvent): void }
-    }): Promise<Pick<AgentResult, "success" | "completed" | "message" | "actions">>
+    }): Promise<RunResult>
   }
 }
 
@@ -98,10 +96,6 @@ export async function openStagehand(dataDir: string, deps: StagehandDeps = {}): 
   const requirePage = (): StagehandPage => {
     if (!page) throw new Error("Browser page is not open")
     return page
-  }
-
-  const freeze = () => {
-    if (driver === "user") throw new AgentFrozen()
   }
 
   const attach = async (sessionId: string, apiKey: string) => {
@@ -207,34 +201,27 @@ export async function openStagehand(dataDir: string, deps: StagehandDeps = {}): 
         return Buffer.from("")
       })
     },
-    async page(): Promise<PageView> {
-      if (!page) return { url: BLANK_URL, title: "", text: "" }
-      const current = page
-      const [title, text] = await Promise.all([
-        current.title().catch(() => ""),
-        current.evaluate(() => document.body?.innerText ?? "").catch(() => ""),
-      ])
-      return { url: current.url(), title, text }
-    },
-    async goto(url: string) {
-      freeze()
-      await requirePage().goto(url, { waitUntil: "domcontentloaded", timeoutMs: NAV_TIMEOUT_MS })
-    },
     async runAgent(run: AgentRun): Promise<AgentOutcome> {
-      freeze()
+      if (driver === "user") throw new AgentFrozen()
       if (!stagehand) throw new Error("Browser page is not open")
       const takeover = new AbortController()
       running = takeover
       const deadline = AbortSignal.timeout(deps.runMs ?? AGENT_RUN_MS)
       let steps = 0
-      const timedOut = (): AgentOutcome => ({
-        completed: false,
-        success: false,
-        message: "",
-        steps,
-        url: page?.url() ?? BLANK_URL,
-        timedOut: true,
-      })
+      /** `null` is a run stopped by its wall clock. */
+      const outcome = (result: RunResult | null): AgentOutcome => {
+        if (result === null) {
+          logCloud({ level: "warn", where: "computer.agent", message: "agent run hit its time limit", fields: { steps } })
+        }
+        return {
+          completed: result?.completed ?? false,
+          success: result?.success ?? false,
+          message: result?.message ?? "",
+          steps: steps || (result?.actions.length ?? 0),
+          url: page?.url() ?? BLANK_URL,
+          timedOut: result === null,
+        }
+      }
       try {
         const result = await stagehand.agent({ model, systemPrompt: AGENT_SYSTEM_PROMPT, mode: AGENT_MODE }).execute({
           instruction: run.instruction,
@@ -252,22 +239,11 @@ export async function openStagehand(dataDir: string, deps: StagehandDeps = {}): 
           },
         })
         if (takeover.signal.aborted) throw new AgentFrozen()
-        if (deadline.aborted && !result.completed) return timedOut()
-        return {
-          completed: result.completed,
-          success: result.success,
-          message: result.message,
-          steps: steps || result.actions.length,
-          url: page?.url() ?? BLANK_URL,
-          timedOut: false,
-        }
+        return outcome(deadline.aborted && !result.completed ? null : result)
       } catch (error) {
         // Stagehand rejects with AgentAbortError on either signal: which one fired decides.
         if (takeover.signal.aborted) throw new AgentFrozen()
-        if (deadline.aborted) {
-          logCloud({ level: "info", where: "computer.agent", message: "agent run hit its time limit", fields: { steps } })
-          return timedOut()
-        }
+        if (deadline.aborted) return outcome(null)
         logCloud({ level: "warn", where: "computer.agent", message: "agent run failed", err: error, fields: { steps } })
         throw error
       } finally {

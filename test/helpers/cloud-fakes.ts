@@ -1,6 +1,5 @@
 import { AgentAbortError, type V3Options } from "@browserbasehq/stagehand"
-import { FakeComputer, type PageView } from "../../src/computer/computer.js"
-import { BLANK_URL } from "../../src/config.js"
+import { FakeComputer } from "../../src/computer/computer.js"
 import type { SessionPort, StagehandLike, StagehandPage } from "../../src/computer/stagehand-computer.js"
 
 /**
@@ -24,17 +23,6 @@ export class CloudFakeComputer extends FakeComputer {
       return
     }
     await super.close()
-  }
-
-  /** An unwoken call has no page, so it reads blank. */
-  override async page(): Promise<PageView> {
-    if (!this.awake) return { url: BLANK_URL, title: "", text: "" }
-    return super.page()
-  }
-
-  override async goto(url: string): Promise<void> {
-    this.connected()
-    await super.goto(url)
   }
 
   override async pointer(x: number, y: number): Promise<void> {
@@ -74,11 +62,8 @@ export function fakeStagehand() {
     return { success: true, completed: true, message: "heading visible", actions: [] }
   }
   const page: StagehandPage = {
-    async goto(url) { calls.push(`goto:${url}`) },
     url: () => "https://example.com/",
-    async title() { return "Example" },
     async screenshot() { return Buffer.from("jpeg") },
-    async evaluate() { return "heading visible" as never },
     async setViewportSize() { calls.push("viewport") },
     async click(x, y) { calls.push(`click:${x},${y}`) },
     async type(text) { calls.push(`type:${text}`) },

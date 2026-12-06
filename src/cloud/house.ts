@@ -10,6 +10,7 @@ import { jpegSize } from "../computer/jpeg-size.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "../config.js"
 import { GRACE_MS, graceOpen } from "../domain/grace.js"
 import { logCloud } from "../log/cloud-log.js"
+import { errorText } from "../log/error-text.js"
 import { createHouseEmit } from "../house/emit.js"
 import { applyInbound, type HouseSettings, type InboundCtx } from "../house/inbound.js"
 import { createConversationStore, type ConversationSnapshot } from "../store/conversation-store.js"
@@ -125,10 +126,6 @@ function freshState(nowMs: number): CloudState {
     lastRoundQueuedAt: null,
     graceDueAt: null,
   }
-}
-
-function errorText(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
 }
 
 function isUserInput(event: unknown): boolean {

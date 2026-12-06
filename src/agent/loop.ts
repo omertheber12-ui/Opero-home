@@ -1,14 +1,14 @@
-import { AgentFrozen, type AgentOutcome, type AgentStep, type Computer } from "../computer/computer.js"
+import { AgentFrozen, type AgentOutcome, type AgentStep, type AgentVariable, type Computer } from "../computer/computer.js"
 import type { StatusBoard, WorkPhase } from "./work-status.js"
 import { emptyLoopSnapshot, type LoopSnapshot } from "./loop-state.js"
 import {
+  AGENT_ADDED_NOTE,
   AGENT_ANSWER_NOTE,
   AGENT_CONTINUE_NOTE,
   AGENT_FAILED_PREFIX,
   AGENT_INSTRUCTION,
   AGENT_MAX_CONTINUES,
   AGENT_MAX_STEPS,
-  AGENT_NO_QUESTION,
   AGENT_NOTES_CAP,
   AGENT_STEP_THINKING,
   AGENT_STUCK_QUESTION,
@@ -27,6 +27,7 @@ import { blankMission, canStart, isLiveMission, withAborted } from "../domain/mi
 import type { TraceEvent, TraceWriter } from "../domain/trace.js"
 import type { AskReason, Language, Level, Mission } from "../domain/types.js"
 import { logCloud } from "../log/cloud-log.js"
+import { errorText } from "../log/error-text.js"
 import { transcript, type Vault } from "../vault/vault.js"
 
 export type LoopEvent =
@@ -81,14 +82,13 @@ export class HouseLoop {
     return this.roundScheduled
   }
 
+  private readonly now: () => number
+
   constructor(private readonly deps: Deps) {
     this.level = deps.level
     this.language = deps.language
+    this.now = deps.now ?? (() => Date.now())
     this.lastActivityMs = this.now()
-  }
-
-  private now(): number {
-    return this.deps.now ? this.deps.now() : Date.now()
   }
 
   /** Every persistent field, JSON-safe. */
@@ -180,9 +180,6 @@ export class HouseLoop {
     await this.hear(text)
   }
 
-  readonly steer = (text: string) => this.acceptMission(text)
-  readonly answer = (text: string) => this.acceptMission(text)
-
   /** Taking the screen stops a running agent; the computer aborts it. */
   setDriver(driver: "agent" | "user"): void {
     this.driver = driver
@@ -200,9 +197,9 @@ export class HouseLoop {
     let result: RoundResult = "stop"
     this.working = true
     try {
-      if (this.mission && (this.shouldDrive() || this.pendingLine !== null)) result = await this.round()
+      result = await this.round()
     } catch (error) {
-      this.block(errorText(error) || MISSION_STOPPED)
+      this.block(errorText(error, MISSION_STOPPED))
     } finally {
       this.working = false
     }
@@ -235,7 +232,7 @@ export class HouseLoop {
         await this.go()
       }
     } catch (error) {
-      this.block(errorText(error) || MISSION_STOPPED)
+      this.block(errorText(error, MISSION_STOPPED))
     } finally {
       this.working = false
     }
@@ -260,7 +257,8 @@ export class HouseLoop {
   private answerWith(text: string): void {
     if (!this.mission) return
     this.continues = 0
-    this.addNote(AGENT_ANSWER_NOTE(this.mission.question ?? AGENT_NO_QUESTION, text))
+    const question = this.mission.question
+    this.addNote(question === null ? AGENT_ADDED_NOTE(text) : AGENT_ANSWER_NOTE(question, text))
     if (this.mission.status === "running" && this.mission.question === null) return
     this.mission = { ...this.mission, status: "running", question: null, questionReason: null }
     this.deps.emit({ type: "status", status: "running" })
@@ -279,7 +277,10 @@ export class HouseLoop {
 
   /** One Stagehand agent run toward the person's request. */
   private async round(): Promise<RoundResult> {
-    if (this.pendingLine !== null && isLiveMission(this.mission)) this.answerWith(this.takeLine()!)
+    if (isLiveMission(this.mission)) {
+      const waiting = this.takeLine()
+      if (waiting !== null) this.answerWith(waiting)
+    }
     if (!this.mission || !this.shouldDrive()) return "stop"
     const missionId = this.mission.id
     this.think(THINKING_PROGRESS)
@@ -293,19 +294,21 @@ export class HouseLoop {
       return "stop"
     }
 
+    const variables = this.deps.vault.agentVariables()
+    const secrets = this.deps.vault.values()
     let outcome: AgentOutcome
     try {
       outcome = await this.deps.computer.runAgent({
-        instruction: this.instruction(),
+        instruction: this.instruction(variables),
         maxSteps: AGENT_MAX_STEPS,
-        variables: this.deps.vault.agentVariables(),
-        onStep: (agentStep) => this.onAgentStep(agentStep),
+        variables,
+        onStep: (agentStep) => this.onAgentStep(agentStep, secrets),
       })
     } catch (error) {
       // A hand-back that landed before the abort surfaced keeps the mission going.
       if (error instanceof AgentFrozen) return this.driver === "agent" ? "again" : "stop"
-      const message = this.redact(errorText(error) || MISSION_STOPPED)
-      void this.trace("agent_result", { error: message })
+      const message = redact(errorText(error, MISSION_STOPPED), secrets)
+      void this.trace("agent_result", { error: message }, secrets)
       this.ask(`${AGENT_FAILED_PREFIX}${message}`, "machine")
       return "stop"
     }
@@ -316,7 +319,7 @@ export class HouseLoop {
       timedOut: outcome.timedOut,
       steps: outcome.steps,
       url: outcome.url,
-    })
+    }, secrets)
 
     const line = this.takeLine()
     if (line !== null) {
@@ -325,26 +328,26 @@ export class HouseLoop {
     }
     if (outcome.timedOut && this.continues < AGENT_MAX_CONTINUES) {
       this.continues += 1
-      if (this.notes.at(-1) !== AGENT_CONTINUE_NOTE) this.addNote(AGENT_CONTINUE_NOTE)
+      if (this.continues === 1) this.addNote(AGENT_CONTINUE_NOTE)
       return "again"
     }
     this.continues = 0
-    const message = this.redact(outcome.message)
+    const message = redact(outcome.message, secrets)
     if (outcome.completed && outcome.success) this.finish(message)
     else this.ask(message.trim() || AGENT_STUCK_QUESTION, "verify")
     return "stop"
   }
 
-  private instruction(): string {
-    const variables = Object.entries(this.deps.vault.agentVariables()).map(([name, item]) => `%${name}%: ${item.description}`)
-    return AGENT_INSTRUCTION(this.mission?.request ?? "", this.notes, variables)
+  private instruction(variables: Record<string, AgentVariable>): string {
+    const placeholders = Object.entries(variables).map(([name, item]) => `%${name}%: ${item.description}`)
+    return AGENT_INSTRUCTION(this.mission?.request ?? "", this.notes, placeholders)
   }
 
-  private onAgentStep(agentStep: AgentStep): void {
-    const reasoning = this.redact(agentStep.reasoning.trim()).slice(0, AGENT_THINKING_LIMIT)
+  private onAgentStep(agentStep: AgentStep, secrets: string[]): void {
+    const reasoning = redact(agentStep.reasoning.trim(), secrets).slice(0, AGENT_THINKING_LIMIT)
     this.think(reasoning || AGENT_STEP_THINKING(agentStep.tool))
     this.noteStatus("browsing", reasoning || agentStep.tool, agentStep.tool)
-    void this.trace("agent_step", { tool: agentStep.tool })
+    void this.trace("agent_step", { tool: agentStep.tool }, secrets)
   }
 
   private finish(message: string): void {
@@ -388,10 +391,6 @@ export class HouseLoop {
     return this.driver === "agent" && this.mission?.status === "running"
   }
 
-  private redact(text: string): string {
-    return transcript([text], this.deps.vault.values())
-  }
-
   private think(text: string): void {
     this.deps.emit({ type: "thinking", text })
   }
@@ -409,12 +408,16 @@ export class HouseLoop {
     })
   }
 
-  private async trace(kind: TraceEvent["kind"], detail: Record<string, unknown>): Promise<void> {
+  private async trace(
+    kind: TraceEvent["kind"],
+    detail: Record<string, unknown>,
+    secrets = this.deps.vault.values(),
+  ): Promise<void> {
     if (!this.mission || !this.deps.trace) return
-    await this.deps.trace.append({ at: this.now(), missionId: this.mission.id, kind, detail }, this.deps.vault.values())
+    await this.deps.trace.append({ at: this.now(), missionId: this.mission.id, kind, detail }, secrets)
   }
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : ""
+function redact(text: string, secrets: string[]): string {
+  return transcript([text], secrets)
 }

@@ -46,7 +46,6 @@ describe("fake computer", () => {
     const computer = new FakeComputer(dir)
     computer.setDriver("user")
     await expect(computer.runAgent(run())).rejects.toBeInstanceOf(AgentFrozen)
-    await expect(computer.goto("https://example.com")).rejects.toBeInstanceOf(AgentFrozen)
     computer.setDriver("agent")
     await computer.close()
     expect((await stat(dir)).isDirectory()).toBe(true)
@@ -159,14 +158,6 @@ describe("Stagehand computer", () => {
     computer.setDriver("agent")
     await computer.pointer(10, 20)
     expect(sh.calls).toContain("click:10,20")
-  })
-
-  it("reads the page title and text", async () => {
-    const sh = fakeStagehand()
-    const computer = await openStagehand(await tempDir(), { apiKey: "k", api: fakeApi().api, create: sh.create })
-    expect(await computer.page()).toEqual({ url: "about:blank", title: "", text: "" })
-    await computer.wake()
-    expect(await computer.page()).toEqual({ url: "https://example.com/", title: "Example", text: "heading visible" })
   })
 })
 

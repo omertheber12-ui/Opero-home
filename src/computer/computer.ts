@@ -7,12 +7,6 @@ export class AgentFrozen extends Error {
   }
 }
 
-export type PageView = {
-  url: string
-  title: string
-  text: string
-}
-
 /** A secret the agent may type. The model sees `%name%` and the description, never the value. */
 export type AgentVariable = { value: string; description: string }
 
@@ -45,8 +39,6 @@ export type Computer = {
   /** Drop the connection but keep the remote browser session alive for the next wake(). */
   detach(): Promise<void>
   screenshot(): Promise<Buffer>
-  page(): Promise<PageView>
-  goto(url: string): Promise<void>
   /** Stagehand's agent works the page until the instruction is done or maxSteps runs out. */
   runAgent(run: AgentRun): Promise<AgentOutcome>
   pointer(x: number, y: number): Promise<void>
@@ -63,7 +55,6 @@ export class FakeComputer implements Computer {
   calls: string[] = []
   typedChars: string[] = []
   text = ""
-  title = ""
   currentUrl = BLANK_URL
   awake = false
   runs: AgentRun[] = []
@@ -89,15 +80,6 @@ export class FakeComputer implements Computer {
   async screenshot(): Promise<Buffer> {
     this.calls.push("screenshot")
     return Buffer.from("screenshot")
-  }
-
-  async page(): Promise<PageView> {
-    return { url: this.currentUrl, title: this.title, text: this.text }
-  }
-
-  async goto(url: string): Promise<void> {
-    this.guard("goto")
-    this.currentUrl = url
   }
 
   async runAgent(run: AgentRun): Promise<AgentOutcome> {

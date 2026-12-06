@@ -7,7 +7,6 @@ export type TraceEvent = {
   missionId: string
   /** `agent_step` is one Stagehand tool call; `agent_result` is the end of one agent run. */
   kind: "agent_step" | "agent_result" | "completion" | "ask"
-  class?: "site" | "reasoning"
   detail: Record<string, unknown>
 }
 

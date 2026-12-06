@@ -19,7 +19,7 @@ import { openStagehand } from "../src/computer/stagehand-computer.js"
 import { GRACE_MS } from "../src/domain/grace.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP } from "../src/config.js"
 import { CloudFakeComputer, fakeSessionPort, fakeStagehand } from "./helpers/cloud-fakes.js"
-import type { AgentScript } from "./helpers/loop-fakes.js"
+import { timedOutRun, type AgentScript } from "./helpers/loop-fakes.js"
 
 type Env = CloudEnv & {
   scheduler: ReturnType<typeof memoryScheduler>
@@ -57,7 +57,7 @@ async function editState(store: CloudStore, edit: (state: CloudState) => void): 
 }
 
 /** The first run hits its time limit, so the mission takes two rounds. */
-const twoRuns = (): AgentScript[] => [{ timedOut: true, completed: false, success: false }, {}]
+const twoRuns = (): AgentScript[] => [timedOutRun(), {}]
 
 describe("cloud house", () => {
   it("a mission sent through the inbox is shown and a round is queued", async () => {

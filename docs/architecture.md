@@ -73,7 +73,7 @@ While the mission is `running` or `waiting_on_user`, the server screenshots the 
 |---|---|
 | House | One record: id, language, level, a profile path, a vault path. |
 | Mission | `id`, `request` (the person's line), `end` (always `""`), `outcome` (always `read`), `status`, `steps` (always empty), `level`, `question`, `questionReason`, `startedAt`. |
-| Notes | Up to `AGENT_NOTES_CAP` (5) lines carried into the next run: each answer as "You asked: … The person answered: …", and a continue note after a time-limit stop. |
+| Notes | Up to `AGENT_NOTES_CAP` (5) lines carried into the next run: each answer as "You asked: … The person answered: …", an unprompted line as "The person added: …", and a continue note after a time-limit stop. |
 | Driver | `agent` or `user`. Taking the screen aborts a running agent. Hand-back resumes on the page the person left. |
 | Agent step | One Stagehand tool call (`act`, `goto`, `extract`, `scroll`, …), reported through `onStepFinish` as its tool name and reasoning. Tool inputs are never surfaced. |
 
@@ -104,7 +104,7 @@ The round returns immediately when the driver is `user` or the status is not `ru
    - Taking the screen mid-run throws `AgentFrozen`; the round stops quietly (or continues, if the person already handed back).
    - Any other error asks with "The browser agent stopped: …" and reason `machine`.
    - A line that arrived during the run becomes a note and the round returns `again`, whatever the run reported.
-   - A time-limit stop adds the continue note (once in a row) and returns `again`.
+   - A time-limit stop adds the continue note (once per streak) and returns `again`, at most `AGENT_MAX_CONTINUES` (3) times in a row; then it asks the stuck question.
    - A completed, successful run finishes the mission; the agent's reply, with vault values replaced by `[secret]`, is the chat message.
    - Anything else asks with the agent's own message (or "I could not finish this. Tell me how to continue.") and reason `verify`.
 
@@ -121,7 +121,7 @@ Stagehand 3.7 (`@browserbasehq/stagehand`), wrapped by `src/computer/stagehand-c
 
 ## Computer
 
-Interface: `src/computer/computer.ts` — `wake`, `close`, `detach`, `screenshot`, `page` (url, title, text), `goto`, `runAgent`, the person's `pointer` / `userType` / `userPress` / `userScroll`, `liveView`, and `setDriver`.
+Interface: `src/computer/computer.ts` — `wake`, `close`, `detach`, `screenshot`, `runAgent`, the person's `pointer` / `userType` / `userPress` / `userScroll`, `liveView`, and `setDriver`.
 
 `wake` creates a Browserbase session (`src/computer/browserbase.ts`) and attaches Stagehand to it by id. Viewport is 1280×800. Later `wake` calls do nothing while attached. If attaching fails, the new session is released.
 
@@ -155,7 +155,7 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 | Wrong open account: stop and ask. | Left to the agent's prompt. |
 | A human check hands the browser to the person. | Not detected. The agent may stop and say so; the person can take the screen. |
 | Sign-in details are requested with a card when missing. | Not built. The agent asks in chat; the person saves details in the vault page. |
-| A mission has a step budget. | Only per run: 15 tool calls and 240 s. A mission that keeps hitting the time limit keeps continuing. |
+| A mission has a step budget. | Per run: 15 tool calls and 240 s. At most 3 time-limit continues in a row, then the person is asked. |
 | Grace then machine off. | Grace closes the Browserbase session after 10 quiet minutes. Process shutdown also closes it. |
 
 ## File map
