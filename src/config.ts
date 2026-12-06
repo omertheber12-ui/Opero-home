@@ -5,6 +5,8 @@ export const HOUSE_HEALTH = { service: "opero-home", ok: true } as const
 export const OBSERVE_ACT_LIMIT = 8
 /** A model request, browser connection, or browser tool call gets at most this long. */
 export const AGENT_TOOL_TIMEOUT_MS = 30_000
+/** One `run()` returns continue after this long. */
+export const AGENT_RUN_MS = 240_000
 /** The agent's instruction carries at most this many notes (answers and continues). */
 export const AGENT_NOTES_CAP = 5
 export const AGENT_LOG_MESSAGE_LIMIT = 200
@@ -23,7 +25,7 @@ export const AGENT_INSTRUCTION = (request: string, notes: string[], variables: s
       ? `Saved sign-in details (type the placeholder; the value is filled in for you):\n${variables.join("\n")}`
       : "",
     "The page may already be partly done; do not repeat finished actions such as submitting a form twice.",
-    "When the task is finished, reply with the facts copied exactly from the page.",
+    "When the task is finished, call report with status done and the facts copied exactly from the page.",
   ]
     .filter(Boolean)
     .join("\n")

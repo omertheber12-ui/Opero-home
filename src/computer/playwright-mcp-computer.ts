@@ -5,6 +5,7 @@ import { chromium } from "playwright-core"
 import { loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
 import {
   AGENT_LOG_MESSAGE_LIMIT,
+  AGENT_RUN_MS,
   AGENT_STEP_THINKING,
   AGENT_TOOL_TIMEOUT_MS,
   BROWSER_PAGE_NOT_OPEN,
@@ -92,6 +93,8 @@ export type PlaywrightMcpDeps = {
   /** Frees the stored Browserbase session when wake() never captured one. */
   releaseStored?: () => Promise<void>
   completeTurn?: (input: { model: string; messages: ChatMessage[]; tools: ToolSpec[] }) => Promise<ModelTurn>
+  /** Clock for the run deadline. Defaults to `Date.now`. */
+  now?: () => number
 }
 
 export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps = {}): Promise<Computer> {
@@ -99,6 +102,7 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
   const connectOverCDP = deps.connectOverCDP ?? (async (url: string) => chromium.connectOverCDP(url, { timeout: AGENT_TOOL_TIMEOUT_MS }) as unknown as CdpBrowser)
   const openMcp = deps.openMcp ?? connectMcp
   const completeTurn = deps.completeTurn ?? ((input) => completeWithTools({ ...input, model: input.model }))
+  const now = deps.now ?? Date.now
 
   let browser: CdpBrowser | null = null
   let context: CdpContext | null = null
@@ -274,8 +278,11 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
         { role: "user", content: instruction },
       ]
       let browserCalls = 0
+      const startedAt = now()
+      const runTimedOut = () => now() - startedAt >= AGENT_RUN_MS
       for (let turn = 0; turn < OBSERVE_ACT_LIMIT && browserCalls < OBSERVE_ACT_LIMIT; turn++) {
         freeze()
+        if (runTimedOut()) return { status: "continue", message: "" }
         const response = await completeTurn({ model: OPERO_ACTOR_MODEL, messages, tools })
         if (response.toolCalls.length === 0) return { status: "continue", message: scrub(response.content, secrets) }
         const calls = response.toolCalls.map((call, index) => ({
@@ -295,6 +302,7 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
           freeze()
           if (call.name === REPORT_TOOL) return scrubRead(readReport(call.arguments), secrets)
           if (browserCalls >= OBSERVE_ACT_LIMIT) return { status: "continue", message: "" }
+          if (runTimedOut()) return { status: "continue", message: "" }
           const parsed = parseArgs(call.arguments)
           let text = parsed ? "" : TOOL_ARGUMENTS_NOT_JSON
           let success = parsed !== null

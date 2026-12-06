@@ -12,6 +12,7 @@ import {
   type PlaywrightMcpDeps,
 } from "../src/computer/playwright-mcp-computer.js"
 import {
+  AGENT_RUN_MS,
   MISSING_CDP_URL,
   MISSING_GROK_KEY_SHORT,
   OBSERVE_ACT_LIMIT,
@@ -312,6 +313,27 @@ describe("Playwright MCP computer", () => {
     expect(read).toEqual({ status: "continue", message: "" })
     expect(rig.toolCalls).toHaveLength(OBSERVE_ACT_LIMIT)
     expect(rig.seen).toHaveLength(OBSERVE_ACT_LIMIT)
+  })
+
+  it("returns continue when the clock is already at the run deadline and does not call the model", async () => {
+    let turns = 0
+    const rig = harness([])
+    let clock = 0
+    rig.deps.now = () => {
+      const reading = clock
+      clock = AGENT_RUN_MS
+      return reading
+    }
+    rig.deps.completeTurn = async () => {
+      turns += 1
+      return { content: "", toolCalls: [] }
+    }
+    const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
+    await computer.wake()
+    const read = await computer.run("Read the heading", {}, () => undefined)
+    expect(read).toEqual({ status: "continue", message: "" })
+    expect(turns).toBe(0)
+    expect(rig.toolCalls).toHaveLength(0)
   })
 
   it("fails the round when the xAI key is missing", async () => {
