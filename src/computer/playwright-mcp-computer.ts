@@ -16,6 +16,8 @@ import {
   OBSERVE_ACT_LIMIT,
   OPERO_ACTOR_MODEL,
   PLAYWRIGHT_ACTOR_PROMPT,
+  ROUND_NO_PAGE,
+  ROUND_UNFINISHED,
   SCREENSHOT_QUALITY,
   SCROLL_DELTA,
   TOOL_ARGUMENTS_NOT_JSON,
@@ -27,7 +29,7 @@ import { logCloud } from "../log/cloud-log.js"
 import { completeWithTools, type ChatMessage, type ModelTurn, type ToolSpec } from "../model/chat-client.js"
 import { transcript } from "../vault/vault.js"
 import { browserbaseApi, openCloudSession } from "./browserbase.js"
-import { AgentFrozen, type AgentVariable, type Computer, type PageRead } from "./computer.js"
+import { AgentFrozen, type AgentVariable, type BlockerKind, type Computer, type PageRead, type RoundEnd } from "./computer.js"
 
 const REPORT_TOOL = "report"
 const TYPE_TOOLS = new Set(["browser_type", "browser_fill_form", "browser_press_sequentially"])
@@ -36,11 +38,14 @@ const REPORT_PARAMETERS: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
   properties: {
-    status: { type: "string", enum: ["done", "continue", "need_person"] },
+    status: { type: "string", enum: ["done", "continue", "need_person", "blocked"] },
     message: { type: "string" },
+    blocker: { type: "string", enum: ["country", "captcha", "bot", "sign_in", "other"] },
   },
   required: ["status", "message"],
 }
+
+const BLOCKERS = new Set<BlockerKind>(["country", "captcha", "bot", "sign_in", "other"])
 
 export type McpToolInfo = { name: string; description?: string; inputSchema?: Record<string, unknown> }
 
@@ -85,7 +90,7 @@ export type PlaywrightSession = {
 export type PlaywrightMcpDeps = {
   apiKey?: string
   projectId?: string
-  connect?: () => Promise<PlaywrightSession>
+  connect?: (country?: string) => Promise<PlaywrightSession>
   connectOverCDP?: (url: string) => Promise<CdpBrowser>
   openMcp?: (context: CdpContext) => Promise<McpHandle>
   /** When set, including an empty string, this is the xAI key. Unset loads it from the environment. */
@@ -98,7 +103,9 @@ export type PlaywrightMcpDeps = {
 }
 
 export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps = {}): Promise<Computer> {
-  const connectSession = deps.connect ?? (() => openLocalSession(dataDir, deps.apiKey, deps.projectId))
+  let wantedCountry = ""
+  const connectSession = (country?: string) =>
+    deps.connect ? deps.connect(country) : openLocalSession(dataDir, deps.apiKey, deps.projectId, country)
   const connectOverCDP = deps.connectOverCDP ?? (async (url: string) => chromium.connectOverCDP(url, { timeout: AGENT_TOOL_TIMEOUT_MS }) as unknown as CdpBrowser)
   const openMcp = deps.openMcp ?? connectMcp
   const completeTurn = deps.completeTurn ?? ((input) => completeWithTools({ ...input, model: input.model }))
@@ -114,6 +121,7 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
   let connectUrl = ""
   let liveViewUrl = ""
   let driver: "agent" | "user" = "agent"
+  let shotInFlight = false
 
   const freeze = () => {
     if (driver === "user") throw new AgentFrozen()
@@ -209,7 +217,7 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
       }
       let opened: PlaywrightSession
       try {
-        opened = await connectSession()
+        opened = await connectSession(wantedCountry || undefined)
       } catch (err) {
         logCloud({ level: "error", where: "computer.session", message: "session open failed", err: logged(err) })
         throw logged(err)
@@ -252,12 +260,16 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
     },
     async screenshot() {
       if (!context) return Buffer.from("")
+      if (shotInFlight) return Buffer.from("")
+      shotInFlight = true
       try {
         const bytes = await currentPage().screenshot({ type: "jpeg", quality: SCREENSHOT_QUALITY })
         return Buffer.from(bytes)
       } catch (err) {
         logCloud({ level: "warn", where: "computer.screenshot", message: "screenshot failed", err: logged(err) })
         return Buffer.from("")
+      } finally {
+        shotInFlight = false
       }
     },
     async run(instruction, variables, onStep) {
@@ -269,22 +281,35 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
         throw new Error(MISSING_GROK_KEY_SHORT)
       }
       const secrets = Object.values(variables).map((item) => item.value)
-      const tools: ToolSpec[] = [
-        ...modelTools,
-        { name: REPORT_TOOL, description: "Finish this look at the page.", parameters: REPORT_PARAMETERS },
-      ]
+      const reportTool: ToolSpec = { name: REPORT_TOOL, description: "Finish this look at the page.", parameters: REPORT_PARAMETERS }
+      const tools: ToolSpec[] = [...modelTools, reportTool]
       const messages: ChatMessage[] = [
         { role: "system", content: PLAYWRIGHT_ACTOR_PROMPT },
         { role: "user", content: instruction },
       ]
       let browserCalls = 0
+      let lastText = ""
       const startedAt = now()
       const runTimedOut = () => now() - startedAt >= AGENT_RUN_MS
+      const unfinished = (ended: RoundEnd): PageRead => {
+        const excerpt = scrub(lastText, secrets).slice(0, AGENT_LOG_MESSAGE_LIMIT).trim()
+        return { status: "continue", message: excerpt ? `${ROUND_UNFINISHED} ${excerpt}` : ROUND_UNFINISHED, ended }
+      }
+      const salvage = async (ended: RoundEnd): Promise<PageRead> => {
+        if (browserCalls === 0) return { status: "continue", message: ROUND_NO_PAGE, ended }
+        const response = await completeTurn({ model: OPERO_ACTOR_MODEL, messages, tools: [reportTool] })
+        const reportCall = response.toolCalls.find((call) => call.name === REPORT_TOOL)
+        if (!reportCall) return unfinished(ended)
+        return { ...scrubRead(readReport(reportCall.arguments), secrets), ended }
+      }
       for (let turn = 0; turn < OBSERVE_ACT_LIMIT && browserCalls < OBSERVE_ACT_LIMIT; turn++) {
         freeze()
-        if (runTimedOut()) return { status: "continue", message: "" }
+        if (runTimedOut()) return browserCalls === 0 ? { status: "continue", message: ROUND_NO_PAGE, ended: "timeout" } : await salvage("timeout")
         const response = await completeTurn({ model: OPERO_ACTOR_MODEL, messages, tools })
-        if (response.toolCalls.length === 0) return { status: "continue", message: scrub(response.content, secrets) }
+        if (response.toolCalls.length === 0) {
+          const spoken = scrub(response.content, secrets).trim()
+          return { status: "continue", message: spoken || ROUND_UNFINISHED }
+        }
         const calls = response.toolCalls.map((call, index) => ({
           ...call,
           id: call.id && call.id !== call.name ? call.id : `${call.name}-${browserCalls}-${index}`,
@@ -301,8 +326,8 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
         for (const call of calls) {
           freeze()
           if (call.name === REPORT_TOOL) return scrubRead(readReport(call.arguments), secrets)
-          if (browserCalls >= OBSERVE_ACT_LIMIT) return { status: "continue", message: "" }
-          if (runTimedOut()) return { status: "continue", message: "" }
+          if (browserCalls >= OBSERVE_ACT_LIMIT) return await salvage("budget")
+          if (runTimedOut()) return await salvage("timeout")
           const parsed = parseArgs(call.arguments)
           let text = parsed ? "" : TOOL_ARGUMENTS_NOT_JSON
           let success = parsed !== null
@@ -325,13 +350,14 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
             }
           }
           const safe = scrub(text || BROWSER_TOOL_FAILED, secrets)
+          lastText = safe
           onStep({ tool: call.name, text: scrub(AGENT_STEP_THINKING(call.name), secrets), success })
           messages.push({ role: "tool", tool_call_id: call.id, content: safe })
           browserCalls += 1
-          if (browserCalls >= OBSERVE_ACT_LIMIT) return { status: "continue", message: "" }
+          if (browserCalls >= OBSERVE_ACT_LIMIT) return await salvage("budget")
         }
       }
-      return { status: "continue", message: "" }
+      return await salvage("budget")
     },
     async pointer(x, y) {
       await currentPage().mouse.click(x, y)
@@ -364,13 +390,21 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
     setDriver(next) {
       driver = next
     },
+    setExit(country) {
+      wantedCountry = country.trim().toUpperCase()
+    },
   }
 }
 
-async function openLocalSession(dataDir: string, apiKey: string | undefined, projectId: string | undefined): Promise<PlaywrightSession> {
+async function openLocalSession(
+  dataDir: string,
+  apiKey: string | undefined,
+  projectId: string | undefined,
+  country?: string,
+): Promise<PlaywrightSession> {
   const key = apiKey ?? (await loadBrowserbaseKey(dataDir)) ?? ""
   if (!key) throw new Error(MISSING_BROWSERBASE_KEY)
-  const session = await openCloudSession(dataDir, browserbaseApi(key), projectId)
+  const session = await openCloudSession(dataDir, browserbaseApi(key), projectId, country)
   return { connectUrl: session.connectUrl, liveView: session.liveView, release: session.release }
 }
 
@@ -454,30 +488,40 @@ function replaceTypedValues(value: unknown, variables: Record<string, AgentVaria
   return out
 }
 
+function blockerOf(value: unknown): BlockerKind | undefined {
+  return typeof value === "string" && BLOCKERS.has(value as BlockerKind) ? value as BlockerKind : undefined
+}
+
 function readReport(raw: string): PageRead {
   try {
-    const parsed = JSON.parse(raw) as { status?: unknown; message?: unknown }
-    const message = typeof parsed.message === "string" ? parsed.message : ""
+    const parsed = JSON.parse(raw) as { status?: unknown; message?: unknown; blocker?: unknown }
+    const rawMessage = typeof parsed.message === "string" ? parsed.message : ""
+    const message = rawMessage.trim() ? rawMessage : ROUND_UNFINISHED
     switch (parsed.status) {
       case "done":
       case "continue":
       case "need_person":
         return { status: parsed.status, message }
+      case "blocked":
+        return { status: "blocked", message, blocker: blockerOf(parsed.blocker) ?? "other" }
       default:
         return { status: "continue", message }
     }
   } catch {
-    return { status: "continue", message: "" }
+    return { status: "continue", message: ROUND_UNFINISHED }
   }
 }
 
 function scrubRead(read: PageRead, secrets: string[]): PageRead {
   const message = transcript([read.message], secrets)
+  const ended = read.ended ? { ended: read.ended } : {}
   switch (read.status) {
     case "done":
     case "continue":
     case "need_person":
-      return { status: read.status, message }
+      return { status: read.status, message, ...ended }
+    case "blocked":
+      return { status: "blocked", message, blocker: read.blocker ?? "other", ...ended }
     default: {
       const unreachable: never = read.status
       return unreachable

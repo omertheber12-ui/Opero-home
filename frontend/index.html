@@ -826,7 +826,7 @@
       }
       html[dir="rtl"] .msg.agent { border-radius: 18px 18px 6px 18px; }
       html[dir="rtl"] .msg.user { border-radius: 18px 18px 18px 6px; }
-      .msg.thinking { align-self: flex-start; background: none; padding: 4px 2px; color: var(--text-3); font-style: italic; }
+      .msg.thinking { align-self: flex-start; background: none; padding: 2px 2px 8px; color: var(--text-2); font-size: 13px; font-style: italic; }
       form#composer {
         display: flex;
         align-items: flex-end;
@@ -1593,8 +1593,9 @@
           for (const line of message.messages) add(line.role, line.text)
         }
         if (message.type === "message") {
-          clearThinking()
+          if (message.role === "agent") clearThinking()
           add(message.role, message.text)
+          if (message.role === "user") showThinking(labels.statusWorking)
         }
         if (message.type === "thinking") showThinking(message.text)
         if (message.type === "question") {

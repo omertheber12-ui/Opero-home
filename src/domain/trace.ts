@@ -20,7 +20,7 @@ export function failureClass(
     return reason === "machine" || reason === "code" ? "site" : "reasoning"
   }
   if (kind === "act" || kind === "extract") {
-    if (detail.error) return "site"
+    if (detail.error || detail.status === "blocked") return "site"
     if (detail.success === false || detail.status === "need_person") return "reasoning"
   }
   return null

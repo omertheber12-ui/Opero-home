@@ -5,9 +5,12 @@ import { AgentFrozen } from "../src/computer/computer.js"
 import {
   AGENT_MAX_CONTINUES,
   BROWSE_CAP,
+  LOOK_FIRST_NOTICE,
+  EXIT_ALREADY_CHANGED,
   HAND_BACK_NOTICE,
   MODEL_REQUEST_FAILED,
   PERSON_TOOK_SCREEN,
+  SAME_TASK_REFUSED,
 } from "../src/config.js"
 import { fakeDeps, fixedClock } from "./helpers/loop-fakes.js"
 
@@ -42,6 +45,31 @@ describe("chat grok", () => {
     expect(loop.mission).toBeNull()
     expect(agentMessages(events)).toEqual(["Hello"])
     expect(questions(events)).toHaveLength(0)
+  })
+
+  it("does not post a refusal copied from the thread before a browse", async () => {
+    const events: LoopEvent[] = []
+    const notices: Array<string | null> = []
+    const made = deps({
+      events,
+      agentOutcomes: [{ message: "Shufersal Deal, 2.1 km" }],
+      chat: async (input) => {
+        notices.push(input.notice)
+        if (input.report) return { action: "speak", text: input.report.message, finish: true }
+        if (input.notice) return { action: "browse", task: "Find the nearest supermarkets", text: "Looking." }
+        return { action: "speak", text: "I still could not check.", finish: false }
+      },
+    })
+    const loop = new HouseLoop(made)
+    loop.loadThread([
+      { role: "user", text: "earlier" },
+      { role: "agent", text: "I still could not check." },
+    ])
+    await loop.acceptMission("Check the stores near me")
+    expect(notices[0]).toBeNull()
+    expect(notices[1]).toBe(LOOK_FIRST_NOTICE)
+    expect(made.computer.runs).toHaveLength(1)
+    expect(agentMessages(events)).toEqual(["Looking.", "Shufersal Deal, 2.1 km"])
   })
 
   it("browses once and the chat speaks the report, not a canned line", async () => {
@@ -249,6 +277,68 @@ describe("chat grok", () => {
     expect(loop.mission?.status).toBe("done")
   })
 
+  it("does not repeat a country wall on the same exit", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({
+      events,
+      agentOutcomes: [{ status: "blocked", blocker: "country", message: "open in selected countries only" }],
+      chat: async (input) => {
+        if (!input.report) return { action: "browse", task: "Check Shufersal", text: "" }
+        if (input.report.status === "blocked") return { action: "browse", task: "Check Shufersal", text: "" }
+        return { action: "speak", text: input.report.message, finish: false }
+      },
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Check Shufersal")
+    expect(made.computer.runs).toHaveLength(1)
+    expect(made.computer.calls).not.toContain("close")
+    expect(agentMessages(events)).toEqual([SAME_TASK_REFUSED])
+  })
+
+  it("reopens once through a new country and ignores a second country", async () => {
+    const events: LoopEvent[] = []
+    const made = deps({
+      events,
+      agentOutcomes: [
+        { status: "blocked", blocker: "country", message: "open in selected countries only" },
+        { status: "done", message: "delivery is 20" },
+      ],
+      chat: async (input) => {
+        if (!input.report) return { action: "browse", task: "Check Shufersal", text: "" }
+        if (input.report.status === "blocked") return { action: "browse", task: "Check Shufersal", text: "", country: "IL" }
+        if (input.report.status === "done") return { action: "browse", task: "Check Shufersal", text: "", country: "US" }
+        return { action: "speak", text: input.report.message, finish: false }
+      },
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Which supermarkets deliver")
+    expect(made.computer.runs).toHaveLength(2)
+    expect(made.computer.calls.filter((call) => call === "close")).toEqual(["close"])
+    expect(made.computer.calls).toContain("exit:IL")
+    expect(agentMessages(events)).toEqual([EXIT_ALREADY_CHANGED])
+    expect(loop.mission?.status).toBe("waiting_on_user")
+  })
+
+  it("after a cut-off round, a different task may run and the same task may not", async () => {
+    const made = deps({
+      agentOutcomes: [
+        { status: "continue", ended: "budget", message: "partial" },
+        { status: "done", message: "fees" },
+      ],
+      chat: async (input) => {
+        if (!input.report) return { action: "browse", task: "Check Shufersal", text: "" }
+        if (input.report.status === "continue" && input.report.ended) return { action: "browse", task: "Check Shufersal", text: "" }
+        if (input.report.message === SAME_TASK_REFUSED) return { action: "browse", task: "Check Rami Levy", text: "" }
+        return { action: "speak", text: input.report.message, finish: true }
+      },
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Check delivery fees")
+    expect(made.computer.runs).toHaveLength(2)
+    expect(made.computer.runs[1]!.instruction).toContain("Task: Check Rami Levy")
+    expect(loop.mission?.status).toBe("done")
+  })
+
   it("restores a snapshot saved by an older house, ignoring the fields it no longer has", () => {
     const made = deps({ now: fixedClock })
     const loop = new HouseLoop(made)
@@ -261,7 +351,7 @@ describe("chat grok", () => {
     } as never)
     expect(loop.notes).toEqual(["kept"])
     expect(Object.keys(loop.snapshot()).sort()).toEqual(
-      ["continues", "driver", "id", "language", "lastActivityMs", "level", "mission", "notes", "notice", "pendingLine", "pendingTask", "report", "reportFresh", "roundScheduled", "v"],
+      ["continues", "driver", "exitChanged", "exitCountry", "holdForPerson", "id", "language", "lastActivityMs", "lastTask", "level", "mission", "notes", "notice", "pendingCountry", "pendingLine", "pendingTask", "repeatRefused", "report", "reportFresh", "roundScheduled", "signInBrowse", "v"],
     )
   })
 })

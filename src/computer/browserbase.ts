@@ -7,6 +7,7 @@ import { logCloud } from "../log/cloud-log.js"
 export type BrowserbaseSessionBody = {
   keepAlive: true
   projectId?: string
+  proxies?: Array<{ type: "browserbase"; geolocation: { country: string } }>
   browserSettings: {
     solveCaptchas: false
     verified: false
@@ -22,7 +23,7 @@ export type BrowserbaseApi = {
   release(sessionId: string): Promise<void>
 }
 
-export function sessionBody(contextId: string, projectId?: string): BrowserbaseSessionBody {
+export function sessionBody(contextId: string, projectId?: string, country?: string): BrowserbaseSessionBody {
   const body: BrowserbaseSessionBody = {
     keepAlive: true,
     browserSettings: {
@@ -32,6 +33,7 @@ export function sessionBody(contextId: string, projectId?: string): BrowserbaseS
     },
   }
   if (projectId) body.projectId = projectId
+  if (country) body.proxies = [{ type: "browserbase", geolocation: { country } }]
   return body
 }
 
@@ -82,11 +84,12 @@ export async function openCloudSession(
   dataDir: string,
   api: SessionCreateApi,
   projectId?: string,
+  country?: string,
 ): Promise<{ sessionId: string; connectUrl: string; liveView: string; release: () => Promise<void> }> {
   const contextId = await ensureContext(dataDir, api, projectId)
   let session: { id: string; connectUrl: string }
   try {
-    session = await api.createSession(sessionBody(contextId, projectId))
+    session = await api.createSession(sessionBody(contextId, projectId, country))
   } catch (err) {
     logCloud({ level: "error", where: "computer.session", message: "session create failed", err })
     throw err

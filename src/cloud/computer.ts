@@ -8,6 +8,7 @@ import type { CloudStore } from "./store.js"
 const SESSION_KEY = "bb:session"
 const CONTEXT_KEY = "bb:context"
 const LIVE_KEY = "bb:live"
+const EXIT_KEY = "bb:exit"
 const PENDING_POLLS = 3
 const PENDING_POLL_MS = 500
 const ENDED = new Set(["COMPLETED", "ERROR", "TIMED_OUT"])
@@ -35,7 +36,7 @@ export async function cloudComputer(store: CloudStore): Promise<Computer> {
   return openPlaywrightMcp("/tmp/opero", {
     apiKey,
     projectId,
-    connect: () => playwrightCloudConnect(store, api, projectId),
+    connect: (country) => playwrightCloudConnect(store, api, projectId, undefined, country),
     releaseStored: () => releaseStoredSession(store, api),
   })
 }
@@ -49,6 +50,7 @@ export async function playwrightCloudConnect(
   api: BrowserbaseApi,
   projectId?: string,
   wait?: (ms: number) => Promise<void>,
+  country?: string,
 ): Promise<{ connectUrl: string; liveView: string; release: () => Promise<void> }> {
   const pause = wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
   const releaseAndForget = (id: string) => releaseSessionId(store, api, id)
@@ -73,8 +75,18 @@ export async function playwrightCloudConnect(
     return id
   }
 
+  const wanted = (country ?? "").trim().toUpperCase()
+  const storedExit = ((await store.get(EXIT_KEY)) || "").trim().toUpperCase()
   const storedId = (await store.get(SESSION_KEY)) || ""
-  if (storedId) {
+  if (storedId && storedExit !== wanted) {
+    await api.release(storedId).catch((err) => {
+      logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id: storedId } })
+    })
+    if ((await store.get(SESSION_KEY)) === storedId) {
+      await store.set(SESSION_KEY, "")
+      await store.set(LIVE_KEY, "")
+    }
+  } else if (storedId) {
     let s = await api.retrieve(storedId).catch((err) => {
       logCloud({ level: "warn", where: "computer.retrieve", message: "retrieve failed", err, fields: { id: storedId } })
       return null
@@ -103,7 +115,8 @@ export async function playwrightCloudConnect(
   const context = await contextId()
   let session: { id: string; connectUrl: string }
   try {
-    session = await api.createSession(sessionBody(context, projectId))
+    await store.set(EXIT_KEY, wanted)
+    session = await api.createSession(sessionBody(context, projectId, wanted || undefined))
   } catch (err) {
     logCloud({ level: "error", where: "computer.session", message: "session create failed", err })
     throw err

@@ -15,6 +15,8 @@ import {
   AGENT_STEP_THINKING,
   AGENT_THINKING_LIMIT,
   BROWSE_CAP,
+  LOOK_FIRST_NOTICE,
+  EXIT_ALREADY_CHANGED,
   COMPUTER_DID_NOT_WAKE,
   HAND_BACK_NOTICE,
   MISSION_ABORT_MS,
@@ -24,8 +26,10 @@ import {
   PERSON_IS_DRIVING,
   PERSON_TOOK_SCREEN,
   RESTART_QUESTION,
+  SAME_TASK_REFUSED,
   STATUS_MISSION_FINISHED,
   THINKING_PROGRESS,
+  WALL_NEEDS_PERSON,
 } from "../config.js"
 import { blankMission, canStart, isLiveMission, withAborted } from "../domain/mission.js"
 import type { TraceEvent, TraceWriter } from "../domain/trace.js"
@@ -73,6 +77,14 @@ export class HouseLoop {
   private reportFresh = false
   private notice: string | null = null
   private continues = 0
+  private exitCountry = ""
+  private exitChanged = false
+  private lastTask = ""
+  private repeatRefused = false
+  private holdForPerson = false
+  private signInBrowse = false
+  private usedSignIn = false
+  private pendingCountry: string | null = null
   private thread: ThreadLine[] = []
   private readonly now: () => number
   private readonly chat: Consult
@@ -87,9 +99,12 @@ export class HouseLoop {
     return structuredClone({
       v: 1 as const, mission: this.mission, driver: this.driver, lastActivityMs: this.lastActivityMs,
       notes: this.notes, level: this.level, language: this.language, id: this.id,
-      pendingLine: this.pendingLine, pendingTask: this.pendingTask, report: this.report, reportFresh: this.reportFresh,
+      pendingLine: this.pendingLine, pendingTask: this.pendingTask, pendingCountry: this.pendingCountry,
+      report: this.report, reportFresh: this.reportFresh,
       notice: this.notice,
       roundScheduled: this.roundIsScheduled, continues: this.continues,
+      exitCountry: this.exitCountry, exitChanged: this.exitChanged, lastTask: this.lastTask,
+      repeatRefused: this.repeatRefused, holdForPerson: this.holdForPerson, signInBrowse: this.signInBrowse,
     })
   }
   restore(saved: Partial<LoopSnapshot> & { v?: number }): void {
@@ -106,11 +121,18 @@ export class HouseLoop {
     this.id = s.id
     this.pendingLine = s.pendingLine
     this.pendingTask = s.pendingTask
+    this.pendingCountry = s.pendingCountry
     this.report = s.report
     this.reportFresh = s.reportFresh
     this.notice = s.notice
     this.roundIsScheduled = s.roundScheduled
     this.continues = s.continues
+    this.exitCountry = s.exitCountry
+    this.exitChanged = s.exitChanged
+    this.lastTask = s.lastTask
+    this.repeatRefused = s.repeatRefused
+    this.holdForPerson = s.holdForPerson
+    this.signInBrowse = s.signInBrowse
   }
   restoreMission(mission: Mission, runtime?: { driver?: "agent" | "user"; notes?: string[]; lastActivityMs?: number }): void {
     this.mission = mission
@@ -148,6 +170,7 @@ export class HouseLoop {
     }
   }
   async acceptMission(text: string): Promise<void> {
+    this.holdForPerson = false
     this.touchActivity()
     this.deps.emit({ type: "message", role: "user", text })
     if (this.working || (this.deps.schedule && this.roundIsScheduled)) {
@@ -163,6 +186,7 @@ export class HouseLoop {
   }
   async resume(): Promise<void> {
     if (this.driver !== "agent") return
+    this.holdForPerson = false
     this.notice = HAND_BACK_NOTICE
     await this.hear()
   }
@@ -204,10 +228,14 @@ export class HouseLoop {
   private async progress(defer: boolean): Promise<RoundResult> {
     if (this.pendingTask) {
       const task = this.pendingTask
+      const country = this.pendingCountry
       this.pendingTask = null
+      this.pendingCountry = null
+      await this.openExit(country ?? undefined)
       await this.executeBrowse(task)
     }
     let browsed = false
+    let askedToLook = false
     for (;;) {
       this.flushPending()
       let decision: ChatDecision
@@ -222,16 +250,36 @@ export class HouseLoop {
         this.deps.emit({ type: "message", role: "agent", text: MODEL_REQUEST_FAILED })
         return "stop"
       }
+      const hadReport = this.reportFresh
       this.reportFresh = false
       this.notice = null
       switch (decision.action) {
-        case "speak":
+        case "speak": {
+          const heardBefore = this.thread.some((line) => line.role === "agent")
+          if (!hadReport && !browsed && heardBefore && !askedToLook) {
+            askedToLook = true
+            this.notice = LOOK_FIRST_NOTICE
+            continue
+          }
           this.speak(decision.text, decision.finish)
           return "stop"
-        case "browse":
+        }
+        case "browse": {
           if (decision.text.trim()) this.say(decision.text)
+          const refusal = this.refusal(decision)
+          if (refusal) {
+            if (this.repeatRefused) {
+              this.noteReport({ status: "error", message: BROWSE_CAP })
+              continue
+            }
+            this.repeatRefused = true
+            this.noteReport({ status: "error", message: refusal })
+            continue
+          }
+          this.repeatRefused = false
           if (browsed && defer) {
             this.pendingTask = decision.task
+            this.pendingCountry = decision.country ?? null
             return "again"
           }
           if (this.continues >= AGENT_MAX_CONTINUES) {
@@ -242,9 +290,15 @@ export class HouseLoop {
             this.noteReport({ status: "error", message: BROWSE_CAP })
             continue
           }
+          if (this.signInBrowse) {
+            this.signInBrowse = false
+            this.usedSignIn = true
+          }
+          await this.openExit(decision.country)
           await this.executeBrowse(decision.task)
           browsed = true
           break
+        }
         default: {
           const unreachable: never = decision
           return unreachable
@@ -290,6 +344,7 @@ export class HouseLoop {
     }
     const live = Boolean(this.mission && isLiveMission(this.mission))
     this.ensureMission(task)
+    this.lastTask = task
     this.continues += 1
     this.deps.emit({ type: "thinking", text: THINKING_PROGRESS })
     this.noteStatus("browsing", THINKING_PROGRESS)
@@ -315,12 +370,41 @@ export class HouseLoop {
       return
     }
     const message = transcript([read.message], secrets)
-    this.trace("extract", { status: read.status }, secrets)
-    this.noteReport({ status: read.status, message })
+    this.trace("extract", {
+      status: read.status,
+      ...(read.blocker ? { blocker: read.blocker } : {}),
+      ...(read.ended ? { ended: read.ended } : {}),
+    }, secrets)
+    this.noteReport({
+      status: read.status,
+      message,
+      ...(read.blocker ? { blocker: read.blocker } : {}),
+      ...(read.ended ? { ended: read.ended } : {}),
+    })
+  }
+  private refusal(decision: { task: string; country?: string }): string | null {
+    if (decision.country && this.exitChanged) return EXIT_ALREADY_CHANGED
+    if (decision.country && this.report?.blocker === "country") return null
+    if (this.holdForPerson) return WALL_NEEDS_PERSON
+    const blocker = this.report?.status === "blocked" ? this.report.blocker : undefined
+    if (blocker === "captcha" || blocker === "bot") return WALL_NEEDS_PERSON
+    if (blocker === "sign_in") return this.signInBrowse ? null : WALL_NEEDS_PERSON
+    const sameExit = blocker === "country" || blocker === "other" || Boolean(this.report?.ended)
+    if (sameExit && decision.task === this.lastTask) return SAME_TASK_REFUSED
+    return null
+  }
+  private async openExit(country?: string): Promise<void> {
+    if (!country || this.exitChanged || this.report?.blocker !== "country") return
+    this.deps.computer.setExit(country)
+    await this.deps.computer.close()
+    this.exitCountry = country
+    this.exitChanged = true
   }
   private noteReport(report: ChatReport): void {
     this.report = report
     this.reportFresh = true
+    if (report.blocker === "captcha" || report.blocker === "bot") this.holdForPerson = true
+    if (report.blocker === "sign_in" && !this.usedSignIn) this.signInBrowse = true
   }
   private ensureMission(task: string): void {
     if (this.mission && isLiveMission(this.mission)) {
@@ -332,6 +416,13 @@ export class HouseLoop {
     }
     const request = [...this.thread].reverse().find((line) => line.role === "user")?.text || task
     this.continues = 0
+    this.exitChanged = false
+    this.exitCountry = ""
+    this.lastTask = ""
+    this.repeatRefused = false
+    this.holdForPerson = false
+    this.signInBrowse = false
+    this.usedSignIn = false
     this.mission = { ...blankMission(`m${this.id++}`, request, this.level, this.now()), status: "running" }
     this.setDriver("agent")
     this.deps.emit({ type: "driver", driver: "agent" })

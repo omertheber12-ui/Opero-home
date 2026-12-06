@@ -30,7 +30,7 @@ flowchart TD
 
 ## What a round is
 
-A browse is one `computer.run`. Inside that run the browser Grok may make at most `OBSERVE_ACT_LIMIT` (8) Playwright browser tool calls and may call `report` with `done`, `continue`, or `need_person`. A spent tool budget returns `continue` with an empty message and never calls `report`. A model turn with no tool call returns `continue` and never calls `report`. A run that reaches 240 seconds returns `continue` and does not call `report`. `OBSERVE_ACT_LIMIT` is that tool-call budget, not an observe/act plan. Each model request, browser connection, or browser tool call is bounded by `AGENT_TOOL_TIMEOUT_MS` (30 s). The chat Grok decides what to do with the report. A fourth `browse` in one mission does not run; the chat is told `BROWSE_CAP` and speaks. Locally one person line runs the chat until it speaks. In the cloud, a second browse is the next queued `loop.step()`. Between cloud calls `detach()` keeps the Browserbase session. `close()` releases it.
+A browse is one `computer.run`. Inside that run the browser Grok may make at most `OBSERVE_ACT_LIMIT` (8) Playwright browser tool calls and may call `report` with `done`, `continue`, `need_person`, or `blocked`. A wall is `blocked` with the sentence from the page. A spent tool budget or a 240 second run makes one last model call whose only tool is `report`. If that call does not report, the result is `continue` with `ended` set and a short excerpt of the last page text. A deadline before any page read is `continue` with `ended: timeout` and a fixed sentence. The message is never empty. `OBSERVE_ACT_LIMIT` is that tool-call budget, not an observe/act plan. Each model request, browser connection, or browser tool call is bounded by `AGENT_TOOL_TIMEOUT_MS` (30 s). The chat Grok decides what to do with the report. A fourth `browse` in one mission does not run; the chat is told `BROWSE_CAP` and speaks. Locally one person line runs the chat until it speaks. In the cloud, a second browse is the next queued `loop.step()`. Between cloud calls `detach()` keeps the Browserbase session. `close()` releases it.
 
 ## Process and chat
 
@@ -94,7 +94,7 @@ The house does not send `question`. A waiting mission is status `waiting_on_user
    - Any other throw is a report. The chat Grok speaks.
 4. Gives the scrubbed report to the chat Grok. `speak` writes a chat line. With `finish`, the mission is done and the line beside the screen says Done. Without `finish`, an open mission waits and the photo stays. The house does not send `question`.
 
-A chat call that throws is the one sentence the loop writes: "The model request failed." The mission is not marked done. A spent tool budget, a model turn with no tool call, or a 240 second run returns `continue`. The chat Grok decides whether to browse again.
+A chat call that throws is the one sentence the loop writes: "The model request failed." The mission is not marked done. After a wall or a cut-off round, the house refuses the same task on the same exit. A country wall may reopen the browser once, through a proxy country the chat names. A second country in that mission does not open a session. The chat Grok decides whether to browse again, within those limits.
 
 ## Browser
 
@@ -112,9 +112,9 @@ One computer: `src/computer/playwright-mcp-computer.ts`. Grok (`OPERO_ACTOR_MODE
 
 Interface: `src/computer/computer.ts` — `wake`, `close`, `detach`, `screenshot`, `run`, the person's `pointer` / `userType` / `userPress` / `userScroll`, `liveView`, and `setDriver`.
 
-Session settings live in `src/computer/browserbase.ts`: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. Locally the context id is stored in `data/browserbase-context.id` and reused. The house field `profileDir` is only passed into `FakeComputer`.
+Session settings live in `src/computer/browserbase.ts`: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. A country the chat names after a country wall adds a Browserbase proxy geolocation. The session region is not set to that country. Locally the context id is stored in `data/browserbase-context.id` and reused. The house field `profileDir` is only passed into `FakeComputer`.
 
-In the cloud, `cloudComputer` (`src/cloud/computer.ts`) keeps the session id, context id, and live-view URL in Redis. A running stored session is retrieved for its CDP url. A missing one is created with the Browserbase SDK and stored. `detach()` ends a round without releasing the session. `close()` releases the session, including a close that never woke.
+In the cloud, `cloudComputer` (`src/cloud/computer.ts`) keeps the session id, context id, exit country, and live-view URL in Redis. A running stored session is retrieved for its CDP url when the exit country matches. A different exit releases it. A missing one is created with the Browserbase SDK and stored. `detach()` ends a round without releasing the session. `close()` releases the session, including a close that never woke.
 
 ## Vault
 
@@ -124,7 +124,7 @@ Saved fields are `%detail_1_1%` placeholders in the model instruction. The model
 
 ## Persistence and status
 
-`data/house.json` stores the house, the current mission, and runtime (driver, notes, last activity). It is written on every loop event. The cloud keeps the loop snapshot (`v: 1`: mission, driver, notes, level, language, id, pendingLine, pendingTask, report, reportFresh, notice, roundScheduled, continues, lastActivityMs) in Redis. Fields an older snapshot still carries are ignored on restore.
+`data/house.json` stores the house, the current mission, and runtime (driver, notes, last activity). It is written on every loop event. The cloud keeps the loop snapshot (`v: 1`: mission, driver, notes, level, language, id, pendingLine, pendingTask, pendingCountry, report, reportFresh, notice, roundScheduled, continues, lastActivityMs, exitCountry, exitChanged, lastTask, repeatRefused, holdForPerson, signInBrowse) in Redis. Fields an older snapshot still carries are ignored on restore.
 
 On boot the server restores the mission. A `running` mission becomes `waiting_on_user`. Inside the grace window the server wakes the browser. A wake failure is a browse report for the chat Grok. It does not rerun on its own. Traces append to `data/traces/<missionId>.jsonl`. The kinds are `act` (one browser tool call inside `run`), `extract` (the report for that round), `completion`, and `ask`.
 

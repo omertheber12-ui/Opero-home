@@ -53,6 +53,27 @@ describe("playwright cloud session", () => {
     expect(await store.get("bb:session")).toBe("")
   })
 
+  it("releases a running session when the exit country changes", async () => {
+    const store = memoryStore()
+    const f = fakeApi()
+    const bodies: unknown[] = []
+    const createSession = f.api.createSession
+    f.api.createSession = async (body: unknown) => {
+      bodies.push(body)
+      return createSession()
+    }
+    await store.set("bb:session", "s1")
+    await store.set("bb:context", "ctx1")
+    await store.set("bb:exit", "")
+    const opened = await playwrightCloudConnect(store, f.api, undefined, undefined, "IL")
+    expect(f.calls).toContain("release:s1")
+    expect(f.calls).toContain("createSession")
+    expect(bodies[0]).toMatchObject({ proxies: [{ type: "browserbase", geolocation: { country: "IL" } }] })
+    expect(bodies[0]).not.toHaveProperty("region")
+    expect(opened.connectUrl).toBe("wss://new")
+    expect(await store.get("bb:exit")).toBe("IL")
+  })
+
   it("reattaches to a running session for its cdp url", async () => {
     const store = memoryStore()
     const f = fakeApi()

@@ -17,6 +17,8 @@ import {
   MISSING_GROK_KEY_SHORT,
   OBSERVE_ACT_LIMIT,
   OPERO_ACTOR_MODEL,
+  ROUND_NO_PAGE,
+  ROUND_UNFINISHED,
 } from "../src/config.js"
 import type { ChatMessage, ModelTurn } from "../src/model/chat-client.js"
 
@@ -310,9 +312,10 @@ describe("Playwright MCP computer", () => {
     const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
     const read = await computer.run("Keep going", {}, () => undefined)
-    expect(read).toEqual({ status: "continue", message: "" })
+    expect(read).toEqual({ status: "continue", ended: "budget", message: `${ROUND_UNFINISHED} page` })
     expect(rig.toolCalls).toHaveLength(OBSERVE_ACT_LIMIT)
-    expect(rig.seen).toHaveLength(OBSERVE_ACT_LIMIT)
+    expect(rig.seen).toHaveLength(OBSERVE_ACT_LIMIT + 1)
+    expect(rig.toolNames.at(-1)).toEqual(["report"])
   })
 
   it("returns continue when the clock is already at the run deadline and does not call the model", async () => {
@@ -331,9 +334,71 @@ describe("Playwright MCP computer", () => {
     const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
     await computer.wake()
     const read = await computer.run("Read the heading", {}, () => undefined)
-    expect(read).toEqual({ status: "continue", message: "" })
+    expect(read).toEqual({ status: "continue", message: ROUND_NO_PAGE, ended: "timeout" })
     expect(turns).toBe(0)
     expect(rig.toolCalls).toHaveLength(0)
+  })
+
+  it("reports a country wall before the browser budget is spent", async () => {
+    const rig = harness([
+      { content: "", toolCalls: [{ id: "1", name: "browser_snapshot", arguments: "{}" }] },
+      {
+        content: "",
+        toolCalls: [{
+          id: "2",
+          name: "report",
+          arguments: JSON.stringify({ status: "blocked", blocker: "country", message: "open in selected countries only" }),
+        }],
+      },
+    ])
+    const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
+    await computer.wake()
+    const read = await computer.run("Check delivery", {}, () => undefined)
+    expect(read).toEqual({ status: "blocked", blocker: "country", message: "open in selected countries only" })
+    expect(rig.toolCalls.length).toBeLessThan(OBSERVE_ACT_LIMIT)
+  })
+
+  it("a report-only turn after the budget can name the wall", async () => {
+    const snap = { content: "", toolCalls: [{ id: "s", name: "browser_snapshot", arguments: "{}" }] }
+    const rig = harness([
+      ...Array.from({ length: OBSERVE_ACT_LIMIT }, () => snap),
+      {
+        content: "",
+        toolCalls: [{
+          id: "r",
+          name: "report",
+          arguments: JSON.stringify({ status: "blocked", blocker: "country", message: "open in selected countries only" }),
+        }],
+      },
+    ])
+    const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
+    await computer.wake()
+    const read = await computer.run("Check delivery", {}, () => undefined)
+    expect(read).toEqual({
+      status: "blocked",
+      blocker: "country",
+      ended: "budget",
+      message: "open in selected countries only",
+    })
+    expect(rig.toolCalls).toHaveLength(OBSERVE_ACT_LIMIT)
+    expect(rig.toolNames.at(-1)).toEqual(["report"])
+  })
+
+  it("redacts a secret in the excerpt when the report-only turn says nothing", async () => {
+    const secret = "pa55word-unique"
+    const snap = { content: "", toolCalls: [{ id: "s", name: "browser_snapshot", arguments: "{}" }] }
+    const rig = harness(
+      [...Array.from({ length: OBSERVE_ACT_LIMIT }, () => snap), { content: "", toolCalls: [] }],
+      { toolText: `wall ${secret}` },
+    )
+    const computer = await openPlaywrightMcp(await tempDir(), rig.deps)
+    await computer.wake()
+    const read = await computer.run("Check delivery", { detail_1_1: { value: secret, description: "Site Password" } }, () => undefined)
+    expect(read.status).toBe("continue")
+    expect(read.ended).toBe("budget")
+    expect(read.message.length).toBeGreaterThan(0)
+    expect(read.message).not.toContain(secret)
+    expect(read.message).toContain("[secret]")
   })
 
   it("fails the round when the xAI key is missing", async () => {

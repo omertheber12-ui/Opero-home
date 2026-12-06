@@ -3,7 +3,12 @@ import { completeWithTools, type ChatMessage, type ModelTurn, type ToolSpec } fr
 
 export type ThreadLine = { role: "user" | "agent"; text: string }
 
-export type ChatReport = { status: string; message: string }
+export type ChatReport = {
+  status: string
+  message: string
+  blocker?: "country" | "captcha" | "bot" | "sign_in" | "other"
+  ended?: "budget" | "timeout"
+}
 
 export type ConsultInput = {
   thread: ThreadLine[]
@@ -13,17 +18,17 @@ export type ConsultInput = {
 
 export type ChatDecision =
   | { action: "speak"; text: string; finish: boolean }
-  | { action: "browse"; task: string; text: string }
+  | { action: "browse"; task: string; text: string; country?: string }
 
 export type Consult = (input: ConsultInput) => Promise<ChatDecision>
 
 const BROWSE_TOOL: ToolSpec = {
   name: "browse",
-  description: "Send the browser agent to do one task. The result is a report, not something to paste into the chat.",
+  description: "Send the browser agent to do one task. The result is a report, not something to paste into the chat. country is an ISO code, and only after a country wall.",
   parameters: {
     type: "object",
     additionalProperties: false,
-    properties: { task: { type: "string" } },
+    properties: { task: { type: "string" }, country: { type: "string" } },
     required: ["task"],
   },
 }
@@ -62,17 +67,21 @@ export function chatMessages(input: ConsultInput): ChatMessage[] {
   ]
   if (input.notice) messages.push({ role: "user", content: input.notice })
   if (input.report) {
-    messages.push({
-      role: "user",
-      content: `Browser report\nstatus: ${input.report.status}\nmessage: ${input.report.message}`,
-    })
+    const lines = ["Browser report", `status: ${input.report.status}`]
+    if (input.report.blocker) lines.push(`blocker: ${input.report.blocker}`)
+    if (input.report.ended) lines.push(`ended: ${input.report.ended}`)
+    lines.push(`message: ${input.report.message}`)
+    messages.push({ role: "user", content: lines.join("\n") })
   }
   return messages
 }
 
 export function decisionFrom(turn: ModelTurn): ChatDecision {
   const browse = turn.toolCalls.find((call) => call.name === "browse")
-  if (browse) return { action: "browse", task: taskOf(browse.arguments), text: turn.content }
+  if (browse) {
+    const country = countryOf(browse.arguments)
+    return { action: "browse", task: taskOf(browse.arguments), text: turn.content, ...(country ? { country } : {}) }
+  }
   const finish = turn.toolCalls.some((call) => call.name === "finish")
   return { action: "speak", text: turn.content, finish }
 }
@@ -83,5 +92,16 @@ function taskOf(raw: string): string {
     return typeof parsed.task === "string" ? parsed.task : ""
   } catch {
     return ""
+  }
+}
+
+function countryOf(raw: string): string | undefined {
+  try {
+    const parsed = JSON.parse(raw) as { country?: unknown }
+    if (typeof parsed.country !== "string") return undefined
+    const code = parsed.country.trim().toUpperCase()
+    return /^[A-Z]{2}$/.test(code) ? code : undefined
+  } catch {
+    return undefined
   }
 }

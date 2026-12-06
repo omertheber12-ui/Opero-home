@@ -10,10 +10,18 @@ export class AgentFrozen extends Error {
 /** A secret the browser may type. The model sees `%name%` and the description, never the value. */
 export type AgentVariable = { value: string; description: string }
 
-/** What `run()` reports for the round. */
+/** Why the page stopped the task. */
+export type BlockerKind = "country" | "captcha" | "bot" | "sign_in" | "other"
+
+/** Why a round ended before the browser called report on its own. */
+export type RoundEnd = "budget" | "timeout"
+
+/** What `run()` reports for the round. `message` is never empty. */
 export type PageRead = {
-  status: "done" | "continue" | "need_person"
+  status: "done" | "continue" | "need_person" | "blocked"
   message: string
+  blocker?: BlockerKind
+  ended?: RoundEnd
 }
 
 /** One browser tool call inside `run()`. `text` is already safe to show. */
@@ -25,7 +33,7 @@ export type Computer = {
   /** Drop the connection but keep the remote browser session alive for the next wake(). */
   detach(): Promise<void>
   screenshot(): Promise<Buffer>
-  /** One round of browser tool calls. Settles with done, continue, or need_person. */
+  /** One round of browser tool calls. Settles with done, continue, need_person, or blocked. */
   run(
     instruction: string,
     variables: Record<string, AgentVariable>,
@@ -38,6 +46,8 @@ export type Computer = {
   liveView(): string
   /** Must be synchronous and side-effect-free; called on restore before wake. */
   setDriver(driver: "agent" | "user"): void
+  /** The next wake opens through this proxy country. Empty keeps the session with no proxy. */
+  setExit(country: string): void
 }
 
 export class FakeComputer implements Computer {
@@ -52,7 +62,17 @@ export class FakeComputer implements Computer {
    * Played in order by run(). `error` throws before a read is returned.
    * `status` is that read. `timedOut` continues. success false or completed false asks the person.
    */
-  outcomes: Array<{ message?: string; success?: boolean; completed?: boolean; timedOut?: boolean; error?: string; status?: PageRead["status"] }> = []
+  exit = ""
+  outcomes: Array<{
+    message?: string
+    success?: boolean
+    completed?: boolean
+    timedOut?: boolean
+    error?: string
+    status?: PageRead["status"]
+    blocker?: PageRead["blocker"]
+    ended?: PageRead["ended"]
+  }> = []
 
   constructor(readonly profileDir: string) {}
 
@@ -85,7 +105,14 @@ export class FakeComputer implements Computer {
     const next = this.outcomes.shift()
     if (next?.error) throw new Error(next.error)
     if (!next) return { status: "done", message: this.text }
-    if (next.status) return { status: next.status, message: next.message ?? "" }
+    if (next.status) {
+      return {
+        status: next.status,
+        message: next.message ?? "",
+        ...(next.blocker ? { blocker: next.blocker } : {}),
+        ...(next.ended ? { ended: next.ended } : {}),
+      }
+    }
     if (next.timedOut) return { status: "continue", message: next.message ?? "" }
     if (next.success === false || next.completed === false) return { status: "need_person", message: next.message ?? "" }
     return { status: "done", message: next.message ?? this.text }
@@ -114,6 +141,11 @@ export class FakeComputer implements Computer {
 
   setDriver(driver: "agent" | "user"): void {
     this.driver = driver
+  }
+
+  setExit(country: string): void {
+    this.exit = country
+    this.calls.push(`exit:${country}`)
   }
 
   private guard(call: string): void {
