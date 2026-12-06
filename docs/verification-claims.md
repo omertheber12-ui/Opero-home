@@ -28,7 +28,7 @@ Use [verification-before-completion](../.cursor/skills/verification-before-compl
 
 ## This build — Remove Connect Grok key overlay
 
-Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with empty `OPERO_DATA_DIR` and unset `XAI_API_KEY` for claim 2. Doctor and drives use 8788.
+Branch `page/remove-grok-key-overlay`. Fake house for claim 1; live house with `XAI_API_KEY` and `BROWSERBASE_API_KEY` unset for claim 2. Doctor and drives use 8788.
 
 ### Cold boot never shows the Grok key screen
 

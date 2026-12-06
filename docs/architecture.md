@@ -49,7 +49,7 @@ There is one in-memory `HouseLoop`, one `Computer`, one `Vault`, and one house r
 
 The conversation thread in `data/conversation.json` is the source of truth: lines are replayed on connect, and a mission quiet for 30 minutes becomes `aborted` so it cannot block the next request.
 
-`MODEL=fake` uses `FakeComputer` and does not open a browser. Live mode needs `BROWSERBASE_API_KEY`. Without it, a mission line is answered with "Add BROWSERBASE_API_KEY to .env.local. Live mode uses Browserbase Chrome." and nothing starts. Live mode also needs `XAI_API_KEY` (or an existing `data/xai.key`). A round that reaches `run` without that key fails with "Set XAI_API_KEY in the environment first."
+`MODEL=fake` uses `FakeComputer` and does not open a browser. Live mode needs `BROWSERBASE_API_KEY`. Without it, a mission line is answered with "Add BROWSERBASE_API_KEY to .env.local. Live mode uses Browserbase Chrome." and nothing starts. Live mode also needs `XAI_API_KEY` in the environment or `.env.local`. A round that reaches `run` without that key fails with "Set XAI_API_KEY in the environment first."
 
 The page talks to the server with JSON messages:
 
