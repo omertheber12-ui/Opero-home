@@ -17,7 +17,7 @@ npm run dev:page
 
 Open [http://127.0.0.1:8788](http://127.0.0.1:8788). The house socket and health JSON stay on [http://127.0.0.1:8787](http://127.0.0.1:8787). Message types and field shapes live in [frontend/socket-contract.json](frontend/socket-contract.json). [frontend/CONTRACT.md](frontend/CONTRACT.md) explains the boundary. `npm run lanes` fails a diff that mixes the page and the house, or that edits the contract inside a feature change.
 
-Live mode needs `XAI_API_KEY` in the environment (or an existing `data/xai.key` on this machine).
+Live mode needs `XAI_API_KEY` in the environment (or an existing `data/xai.key` on this machine). The default computer is Grok plus Playwright MCP on Browserbase, so live mode needs `XAI_API_KEY` and `BROWSERBASE_API_KEY`. `COMPUTER=stagehand` uses the old Stagehand computer until it is removed.
 
 Optional: create a gitignored `.env.local` with `XAI_API_KEY` and `BROWSERBASE_API_KEY` (and optionally `BROWSERBASE_PROJECT_ID`).
 

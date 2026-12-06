@@ -5,8 +5,8 @@ import { transcript } from "../vault/vault.js"
 export type TraceEvent = {
   at: number
   missionId: string
-  /** `agent_step` is one Stagehand tool call; `agent_result` is the end of one agent run. */
-  kind: "agent_step" | "agent_result" | "completion" | "ask"
+  /** `observe` plans the page, `act` replays one action, `extract` decides the round. */
+  kind: "observe" | "act" | "extract" | "completion" | "ask"
   detail: Record<string, unknown>
 }
 
@@ -19,9 +19,9 @@ export function failureClass(
     const reason = String(detail.reason ?? "")
     return reason === "machine" || reason === "code" ? "site" : "reasoning"
   }
-  if (kind === "agent_result") {
+  if (kind === "observe" || kind === "act" || kind === "extract") {
     if (detail.error) return "site"
-    if (detail.success === false || detail.completed === false) return "reasoning"
+    if (detail.success === false || detail.status === "need_person") return "reasoning"
   }
   return null
 }

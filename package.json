@@ -16,9 +16,12 @@
   },
   "dependencies": {
     "@browserbasehq/sdk": "^2.29.0",
-    "@browserbasehq/stagehand": "^3.7.4",
+    "@browserbasehq/stagehand": "^4.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@playwright/mcp": "^0.0.86",
     "@upstash/redis": "^1.41.1",
     "@vercel/queue": "^0.11.0",
+    "playwright-core": "^1.65.2",
     "tsx": "^4.20.6",
     "ws": "^8.18.3",
     "zod": "^4.6.7"

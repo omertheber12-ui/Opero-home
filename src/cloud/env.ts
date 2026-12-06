@@ -10,6 +10,5 @@ export function productionEnv(): HttpEnv {
     store,
     scheduler: vercelScheduler(),
     makeComputer: () => cloudComputer(store),
-    // Vercel always supplies XAI_API_KEY. A missing key fails at the model call, not a soft gate.
   }
 }

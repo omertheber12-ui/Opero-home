@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import Browserbase from "@browserbasehq/sdk"
+import { MISSING_CDP_URL } from "../config.js"
 import { logCloud } from "../log/cloud-log.js"
 
 export type BrowserbaseSessionBody = {
@@ -76,17 +77,30 @@ export async function ensureContext(dataDir: string, api: Pick<BrowserbaseApi, "
   return created.id
 }
 
-/** A fresh keep-alive session on the saved context. Stagehand attaches to it by id. */
+/** A fresh keep-alive session on the saved context. `connectUrl` is the CDP address. */
 export async function openCloudSession(
   dataDir: string,
   api: SessionCreateApi,
   projectId?: string,
-): Promise<{ sessionId: string; liveView: string; release: () => Promise<void> }> {
+): Promise<{ sessionId: string; connectUrl: string; liveView: string; release: () => Promise<void> }> {
   const contextId = await ensureContext(dataDir, api, projectId)
-  const session = await api.createSession(sessionBody(contextId, projectId))
+  let session: { id: string; connectUrl: string }
+  try {
+    session = await api.createSession(sessionBody(contextId, projectId))
+  } catch (err) {
+    logCloud({ level: "error", where: "computer.session", message: "session create failed", err })
+    throw err
+  }
+  if (!session.connectUrl) {
+    logCloud({ level: "error", where: "computer.session", message: "session has no cdp url", fields: { id: session.id } })
+    await api.release(session.id).catch((err) => {
+      logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id: session.id } })
+    })
+    throw new Error(MISSING_CDP_URL)
+  }
   const liveView = await api.liveView(session.id).catch((err) => {
     logCloud({ level: "warn", where: "computer.liveView", message: "liveView failed", err, fields: { id: session.id } })
     return ""
   })
-  return { sessionId: session.id, liveView, release: () => api.release(session.id) }
+  return { sessionId: session.id, connectUrl: session.connectUrl, liveView, release: () => api.release(session.id) }
 }

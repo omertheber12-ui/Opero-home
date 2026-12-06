@@ -5,8 +5,9 @@ import { WebSocketServer, type WebSocket } from "ws"
 import { HouseLoop } from "../agent/loop.js"
 import { createStatusBoard } from "../agent/work-status.js"
 import { loadEnvFile } from "../boot/env.js"
-import { ensureVaultKey, loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
+import { ensureVaultKey, loadBrowserbaseKey } from "../boot/secrets.js"
 import { FakeComputer } from "../computer/computer.js"
+import { openPlaywrightMcp } from "../computer/playwright-mcp-computer.js"
 import { openStagehand } from "../computer/stagehand-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import type { Computer } from "../computer/computer.js"
@@ -16,10 +17,10 @@ import { createTraceWriter } from "../domain/trace.js"
 import type { Mission } from "../domain/types.js"
 import {
   BIND_HOST,
-  DEFAULT_MODEL,
   DEFAULT_PORT,
   GRACE_POLL_MS,
   HOUSE_HEALTH,
+  liveComputerKind,
   RESTART_QUESTION,
   SCREEN_INTERVAL_MS,
   VIEWPORT_HEIGHT,
@@ -39,9 +40,7 @@ const port = Number(process.env.PORT ?? DEFAULT_PORT)
 const bindHost = process.env.HOST?.trim() || BIND_HOST
 const dataDir = process.env.OPERO_DATA_DIR ?? join(process.cwd(), "data")
 const mode = process.env.MODEL ?? "live"
-const actorModel = process.env.OPERO_ACTOR_MODEL ?? DEFAULT_MODEL
 await ensureVaultKey(dataDir)
-let xaiKey = mode === "fake" ? "fake" : await loadXaiKey(dataDir)
 
 const saved = await openHouse(dataDir)
 let house = saved.house
@@ -49,8 +48,7 @@ const vault = new Vault(house.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
 await vault.load().catch(() => undefined)
 
 const browserbaseKey = mode === "fake" ? null : await loadBrowserbaseKey(dataDir)
-const computer: Computer =
-  mode === "fake" ? new FakeComputer(house.profileDir) : await openStagehand(dataDir, { model: actorModel })
+const computer: Computer = mode === "fake" ? new FakeComputer(house.profileDir) : await openLiveComputer(dataDir)
 if (computer instanceof FakeComputer) computer.text = "plan ready"
 
 const sockets = new Set<WebSocket>()
@@ -64,7 +62,7 @@ function broadcast(event: unknown): void {
 }
 
 function readyState(): { type: "ready"; ready: boolean; mode: string } {
-  return { type: "ready", ready: mode === "fake" || Boolean(xaiKey), mode }
+  return { type: "ready", ready: mode === "fake" || Boolean(browserbaseKey), mode }
 }
 
 const workStatus = createStatusBoard()
@@ -175,6 +173,20 @@ wss.on("connection", (socket) => {
   socket.on("close", () => sockets.delete(socket))
 })
 
+async function openLiveComputer(dir: string): Promise<Computer> {
+  const kind = liveComputerKind()
+  switch (kind) {
+    case "playwright":
+      return openPlaywrightMcp(dir)
+    case "stagehand":
+      return openStagehand(dir)
+    default: {
+      const unreachable: never = kind
+      return unreachable
+    }
+  }
+}
+
 function inboundCtx(socket: WebSocket): InboundCtx {
   return {
     loop,
@@ -186,7 +198,7 @@ function inboundCtx(socket: WebSocket): InboundCtx {
     setHouse(next) {
       house = withSettings(house, next.level, next.language)
     },
-    canThink: mode === "fake" || Boolean(xaiKey),
+    canThink: mode === "fake" || Boolean(browserbaseKey),
     workStatus,
     reply: (event) => send(socket, event),
     broadcast,
@@ -240,10 +252,7 @@ process.on("SIGTERM", () => {
 })
 
 server.listen(port, bindHost, () => {
-  const waiting = [
-    xaiKey || mode === "fake" ? "" : "missing XAI_API_KEY",
-    browserbaseKey || mode === "fake" ? "" : "waiting for Browserbase key",
-  ].filter(Boolean)
+  const waiting = browserbaseKey || mode === "fake" ? [] : ["waiting for Browserbase key"]
   console.log(`Opero Home → http://${bindHost}:${port} (${mode}${waiting.length ? `, ${waiting.join(", ")}` : ""})`)
 })
 

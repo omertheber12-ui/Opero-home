@@ -1,7 +1,7 @@
 import type { HouseLoop } from "../agent/loop.js"
 import type { StatusBoard } from "../agent/work-status.js"
 import type { Computer } from "../computer/computer.js"
-import { MISSING_GROK_KEY_SHORT } from "../config.js"
+import { MISSING_BROWSERBASE_KEY } from "../config.js"
 import type { Language, Level } from "../domain/types.js"
 import type { Vault, VaultEntryView, VaultFieldInput } from "../vault/vault.js"
 
@@ -129,7 +129,7 @@ export async function applyInbound(ctx: InboundCtx, parsed: unknown): Promise<vo
   }
   if ((event.type === "mission" || event.type === "steer" || event.type === "answer") && event.text) {
     if (!ctx.canThink) {
-      ctx.reply({ type: "message", role: "agent", text: MISSING_GROK_KEY_SHORT })
+      ctx.reply({ type: "message", role: "agent", text: MISSING_BROWSERBASE_KEY })
       return
     }
     ctx.touchActivity()

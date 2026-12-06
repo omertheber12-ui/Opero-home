@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cloudSessionPort } from "../src/cloud/computer.js"
+import { cloudSessionPort, playwrightCloudConnect } from "../src/cloud/computer.js"
 import { memoryStore } from "../src/cloud/store.js"
 
 function fakeApi() {
@@ -40,14 +40,17 @@ function fakeApi() {
 
 
 describe("cloudSessionPort", () => {
-  it("creates a session the first time and stores its id and the context id", async () => {
+  it("returns a context and no session the first time, so Stagehand can launch", async () => {
     const store = memoryStore(); const f = fakeApi()
     const port = cloudSessionPort({ store, api: f.api })
     const opened = await port.open()
-    expect(f.calls).toEqual(["createContext", "createSession", "liveView:s1"])
-    expect(await store.get("bb:session")).toBe("s1")
+    expect(f.calls).toEqual(["createContext"])
+    expect(opened.sessionId).toBeNull()
+    expect(opened.contextId).toBe("ctx1")
     expect(await store.get("bb:context")).toBe("ctx1")
-    expect(opened.liveView).toBe("https://live")
+    const stored = await port.store("s1")
+    expect(await store.get("bb:session")).toBe("s1")
+    expect(stored.liveView).toBe("https://live")
   })
 
   it("reattaches to a running stored session instead of creating one", async () => {
@@ -60,22 +63,24 @@ describe("cloudSessionPort", () => {
     expect(opened.liveView).toBe("https://live")
   })
 
-  it("creates a new session when the stored one is no longer running", async () => {
+  it("hands back no session when the stored one is no longer running", async () => {
     const store = memoryStore(); const f = fakeApi(); f.setStatus("COMPLETED")
     await store.set("bb:session", "old"); await store.set("bb:context", "ctx1")
     const port = cloudSessionPort({ store, api: f.api })
-    await port.open()
-    expect(f.calls).toEqual(["retrieve:old", "createSession", "liveView:s1"])
-    expect(await store.get("bb:session")).toBe("s1")
+    const opened = await port.open()
+    expect(f.calls).toEqual(["retrieve:old"])
+    expect(opened.sessionId).toBeNull()
+    expect(opened.contextId).toBe("ctx1")
   })
 
-  it("creates a new session when retrieve fails", async () => {
+  it("hands back no session when retrieve fails", async () => {
     const store = memoryStore(); const f = fakeApi(); f.failRetrieve()
     await store.set("bb:session", "old"); await store.set("bb:context", "ctx1")
     const port = cloudSessionPort({ store, api: f.api, wait: async () => undefined })
-    await port.open()
-    expect(f.calls).toContain("createSession")
-    expect(await store.get("bb:session")).toBe("s1")
+    const opened = await port.open()
+    expect(f.calls).toContain("retrieve:old")
+    expect(opened.sessionId).toBeNull()
+    expect(await store.get("bb:context")).toBe("ctx1")
   })
 
   it("waits for a PENDING session to become RUNNING and reattaches", async () => {
@@ -95,9 +100,10 @@ describe("cloudSessionPort", () => {
     const waits: number[] = []
     const port = cloudSessionPort({ store, api: f.api, wait: async (ms) => { waits.push(ms) } })
     await port.open()
-    expect(f.calls).toEqual(["retrieve:s0", "retrieve:s0", "retrieve:s0", "retrieve:s0", "release:s0", "createSession", "liveView:s1"])
+    expect(f.calls).toEqual(["retrieve:s0", "retrieve:s0", "retrieve:s0", "retrieve:s0", "release:s0"])
     expect(waits).toEqual([500, 500, 500])
-    expect(await store.get("bb:session")).toBe("s1")
+    const opened = await port.open()
+    expect(opened.sessionId).toBeNull()
   })
 
 
@@ -109,5 +115,46 @@ describe("cloudSessionPort", () => {
     expect(f.calls).not.toContain("release:s0")
   })
 
+})
+
+describe("playwright cloud session", () => {
+  it("creates a session when none is stored and returns its cdp url", async () => {
+    const store = memoryStore()
+    const f = fakeApi()
+    const opened = await playwrightCloudConnect(store, f.api)
+    expect(f.calls).toEqual(["createContext", "createSession", "liveView:s1"])
+    expect(opened.connectUrl).toBe("wss://new")
+    expect(opened.liveView).toBe("https://live")
+    expect(await store.get("bb:session")).toBe("s1")
+    await opened.release()
+    expect(f.calls).toContain("release:s1")
+    expect(await store.get("bb:session")).toBe("")
+  })
+
+  it("reattaches to a running session for its cdp url", async () => {
+    const store = memoryStore()
+    const f = fakeApi()
+    await store.set("bb:session", "s1")
+    await store.set("bb:context", "ctx1")
+    await store.set("bb:live", "https://live")
+    const opened = await playwrightCloudConnect(store, f.api)
+    expect(f.calls).toEqual(["retrieve:s1"])
+    expect(opened.connectUrl).toBe("wss://again")
+    expect(opened.liveView).toBe("https://live")
+  })
+
+  it("creates a session when the stored one has ended", async () => {
+    const store = memoryStore()
+    const f = fakeApi()
+    f.setStatus("COMPLETED")
+    await store.set("bb:session", "old")
+    await store.set("bb:context", "ctx1")
+    const opened = await playwrightCloudConnect(store, f.api)
+    expect(f.calls[0]).toBe("retrieve:old")
+    expect(f.calls).toContain("createSession")
+    expect(f.calls).not.toContain("release:old")
+    expect(opened.connectUrl).toBe("wss://new")
+    expect(await store.get("bb:session")).toBe("s1")
+  })
 })
 
