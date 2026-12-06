@@ -7,7 +7,6 @@ export const OBSERVE_ACT_LIMIT = 8
 export const AGENT_TOOL_TIMEOUT_MS = 30_000
 /** The agent's instruction carries at most this many notes (answers and continues). */
 export const AGENT_NOTES_CAP = 5
-export const DOM_SETTLE_MS = 5_000
 export const AGENT_LOG_MESSAGE_LIMIT = 200
 export const AGENT_THINKING_LIMIT = 160
 export const AGENT_SYSTEM_PROMPT = `You browse for Opero. A person reads only the extracted message, never the screen.
@@ -61,11 +60,6 @@ export const MISSION_ABORTED_QUIET = "That mission was stopped after a long quie
 export const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions"
 /** Grok model for the Playwright computer. `OPERO_ACTOR_MODEL` overrides it. */
 export const OPERO_ACTOR_MODEL = process.env.OPERO_ACTOR_MODEL?.trim() || "grok-4.7"
-export type LiveComputer = "stagehand" | "playwright"
-/** Playwright MCP is the default. `COMPUTER=stagehand` keeps the old Stagehand computer until it is removed. */
-export function liveComputerKind(raw: string | undefined = process.env.COMPUTER): LiveComputer {
-  return raw?.trim() === "stagehand" ? "stagehand" : "playwright"
-}
 export const MISSING_GROK_KEY_SHORT = "Set XAI_API_KEY in the environment first."
 export const MISSING_BROWSERBASE_KEY = "Add BROWSERBASE_API_KEY to .env.local. Live mode uses Browserbase Chrome."
 export const MISSING_CDP_URL = "Browserbase did not return a browser address."

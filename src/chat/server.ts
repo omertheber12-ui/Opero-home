@@ -8,7 +8,6 @@ import { loadEnvFile } from "../boot/env.js"
 import { ensureVaultKey, loadBrowserbaseKey } from "../boot/secrets.js"
 import { FakeComputer } from "../computer/computer.js"
 import { openPlaywrightMcp } from "../computer/playwright-mcp-computer.js"
-import { openStagehand } from "../computer/stagehand-computer.js"
 import { jpegSize } from "../computer/jpeg-size.js"
 import type { Computer } from "../computer/computer.js"
 import { graceOpen } from "../domain/grace.js"
@@ -20,7 +19,6 @@ import {
   DEFAULT_PORT,
   GRACE_POLL_MS,
   HOUSE_HEALTH,
-  liveComputerKind,
   RESTART_QUESTION,
   SCREEN_INTERVAL_MS,
   VIEWPORT_HEIGHT,
@@ -48,7 +46,7 @@ const vault = new Vault(house.vaultPath, loadKey(process.env.OPERO_VAULT_KEY!))
 await vault.load().catch(() => undefined)
 
 const browserbaseKey = mode === "fake" ? null : await loadBrowserbaseKey(dataDir)
-const computer: Computer = mode === "fake" ? new FakeComputer(house.profileDir) : await openLiveComputer(dataDir)
+const computer: Computer = mode === "fake" ? new FakeComputer(house.profileDir) : await openPlaywrightMcp(dataDir)
 if (computer instanceof FakeComputer) computer.text = "plan ready"
 
 const sockets = new Set<WebSocket>()
@@ -172,20 +170,6 @@ wss.on("connection", (socket) => {
   })
   socket.on("close", () => sockets.delete(socket))
 })
-
-async function openLiveComputer(dir: string): Promise<Computer> {
-  const kind = liveComputerKind()
-  switch (kind) {
-    case "playwright":
-      return openPlaywrightMcp(dir)
-    case "stagehand":
-      return openStagehand(dir)
-    default: {
-      const unreachable: never = kind
-      return unreachable
-    }
-  }
-}
 
 function inboundCtx(socket: WebSocket): InboundCtx {
   return {

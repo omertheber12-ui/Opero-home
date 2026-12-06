@@ -12,7 +12,6 @@ import {
   type PlaywrightMcpDeps,
 } from "../src/computer/playwright-mcp-computer.js"
 import {
-  liveComputerKind,
   MISSING_CDP_URL,
   MISSING_GROK_KEY_SHORT,
   OBSERVE_ACT_LIMIT,
@@ -139,15 +138,6 @@ function harness(turns: ModelTurn[], options: { toolText?: string; onTool?: (nam
   }
 }
 
-describe("which live computer", () => {
-  it("uses Playwright MCP unless COMPUTER is stagehand", () => {
-    expect(liveComputerKind("playwright")).toBe("playwright")
-    expect(liveComputerKind(" stagehand ")).toBe("stagehand")
-    expect(liveComputerKind("")).toBe("playwright")
-    expect(liveComputerKind(undefined)).toBe("playwright")
-  })
-})
-
 describe("Playwright MCP computer", () => {
   it("keeps the session on detach and reconnects on the next wake", async () => {
     const rig = harness([])
@@ -172,6 +162,49 @@ describe("Playwright MCP computer", () => {
     await computer.close()
     expect(rig.counts().releases).toBe(1)
     expect(computer.liveView()).toBe("")
+  })
+
+  it("releases a stored session on close when this process never woke", async () => {
+    let stored = 0
+    let connects = 0
+    const computer = await openPlaywrightMcp(await tempDir(), {
+      releaseStored: async () => { stored += 1 },
+      async connect() {
+        connects += 1
+        return { connectUrl: "wss://cdp.example/session", liveView: "https://live", release: async () => {} }
+      },
+    })
+    await computer.close()
+    expect(stored).toBe(1)
+    expect(connects).toBe(0)
+    await computer.detach()
+    expect(stored).toBe(1)
+  })
+
+  it("does not release the stored session after the opened session is released", async () => {
+    let stored = 0
+    let releases = 0
+    const pages = browser()
+    const computer = await openPlaywrightMcp(await tempDir(), {
+      releaseStored: async () => { stored += 1 },
+      async connect() {
+        return { connectUrl: "wss://cdp.example/session", liveView: "https://live", release: async () => { releases += 1 } }
+      },
+      async connectOverCDP() {
+        return pages.browser
+      },
+      async openMcp() {
+        return {
+          async listTools() { return [] },
+          async callTool() { return { text: "", isError: false } },
+          async close() {},
+        }
+      },
+    })
+    await computer.wake()
+    await computer.close()
+    expect(releases).toBe(1)
+    expect(stored).toBe(0)
   })
 
   it("releases a session that has no cdp url", async () => {

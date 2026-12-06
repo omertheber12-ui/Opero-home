@@ -90,6 +90,8 @@ export type PlaywrightMcpDeps = {
   openMcp?: (context: CdpContext) => Promise<McpHandle>
   /** When set, including an empty string, this is the xAI key. Unset loads it from the environment. */
   xaiKey?: string
+  /** Frees the stored Browserbase session when wake() never captured one. */
+  releaseStored?: () => Promise<void>
   completeTurn?: (input: { model: string; messages: ChatMessage[]; tools: ToolSpec[] }) => Promise<ModelTurn>
 }
 
@@ -104,6 +106,8 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
   let mcp: McpHandle | null = null
   let modelTools: ToolSpec[] = []
   let release: (() => Promise<void>) | null = null
+  /** True once wake() owns a session release. close() must not also free whatever Redis names. */
+  let capturedRelease = false
   let connectUrl = ""
   let liveViewUrl = ""
   let driver: "agent" | "user" = "agent"
@@ -214,14 +218,18 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
       }
       if (!opened.connectUrl) {
         logCloud({ level: "error", where: "computer.session", message: "session has no cdp url" })
-        await opened.release().catch((err) => {
+        try {
+          await opened.release()
+          capturedRelease = true
+        } catch (err) {
           logCloud({ level: "warn", where: "computer.release", message: "release failed", err: logged(err) })
-        })
+        }
         throw new Error(MISSING_CDP_URL)
       }
       connectUrl = opened.connectUrl
       liveViewUrl = opened.liveView
       release = opened.release
+      capturedRelease = true
       try {
         await attach(connectUrl)
       } catch (err) {
@@ -233,7 +241,12 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
     },
     async close() {
       await dropQuiet()
-      await releaseSession()
+      if (release) await releaseSession()
+      else if (!capturedRelease) {
+        await deps.releaseStored?.().catch((err) => {
+          logCloud({ level: "warn", where: "computer.release", message: "stored release failed", err: logged(err) })
+        })
+      }
       liveViewUrl = ""
     },
     async detach() {

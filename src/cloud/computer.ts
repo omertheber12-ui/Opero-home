@@ -1,8 +1,7 @@
 import { browserbaseApi, sessionBody, type BrowserbaseApi } from "../computer/browserbase.js"
 import { openPlaywrightMcp } from "../computer/playwright-mcp-computer.js"
-import { openStagehand, type SessionPort } from "../computer/stagehand-computer.js"
 import type { Computer } from "../computer/computer.js"
-import { liveComputerKind, MISSING_CDP_URL } from "../config.js"
+import { MISSING_CDP_URL } from "../config.js"
 import { logCloud } from "../log/cloud-log.js"
 import type { CloudStore } from "./store.js"
 
@@ -13,123 +12,33 @@ const PENDING_POLLS = 3
 const PENDING_POLL_MS = 500
 const ENDED = new Set(["COMPLETED", "ERROR", "TIMED_OUT"])
 
-type PortDeps = {
-  store: CloudStore
-  api: Pick<BrowserbaseApi, "createContext" | "retrieve" | "liveView" | "release">
-  projectId?: string
-  /** Injected so tests do not sleep. */
-  wait?: (ms: number) => Promise<void>
-}
-
-/**
- * A SessionPort that keeps one Browserbase session across function calls.
- * Stagehand launches the session so its extension is there from the start.
- * Only the session id, context id and live-view url are stored.
- *
- * The caller must hold the round lock: two concurrent `open()` calls could
- * each launch a session and the loser's id would be overwritten.
- */
-export function cloudSessionPort(deps: PortDeps): SessionPort {
-  const wait = deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
-  const retrieve = (id: string) =>
-    deps.api.retrieve(id).catch((err) => {
-      logCloud({ level: "warn", where: "computer.retrieve", message: "retrieve failed", err, fields: { id } })
-      return null
-    })
-
-  async function releaseAndForget(id: string) {
-    await deps.api.release(id).catch((err) => {
-      logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id } })
-    })
-    // A newer session may have replaced this one; only forget our own.
-    if ((await deps.store.get(SESSION_KEY)) !== id) return
-    await deps.store.set(SESSION_KEY, "")
-    await deps.store.set(LIVE_KEY, "")
-  }
-
-  async function liveViewFor(id: string): Promise<string> {
-    const liveView = await deps.api.liveView(id).catch((err) => {
-      logCloud({ level: "warn", where: "computer.liveView", message: "liveView failed", err, fields: { id } })
-      return ""
-    })
-    await deps.store.set(LIVE_KEY, liveView)
-    return liveView
-  }
-
-  async function contextId(): Promise<string> {
-    let id = (await deps.store.get(CONTEXT_KEY)) || ""
-    if (id) return id
-    id = (await deps.api.createContext(deps.projectId)).id
-    await deps.store.set(CONTEXT_KEY, id)
-    return id
-  }
-
-  return {
-    async releaseStored() {
-      const storedId = (await deps.store.get(SESSION_KEY)) || ""
-      if (storedId) await releaseAndForget(storedId)
-    },
-    async store(sessionId) {
-      await deps.store.set(SESSION_KEY, sessionId)
-      return { liveView: await liveViewFor(sessionId), release: () => releaseAndForget(sessionId) }
-    },
-    async open() {
-      const storedId = (await deps.store.get(SESSION_KEY)) || ""
-      if (storedId) {
-        let s = await retrieve(storedId)
-        for (let i = 0; i < PENDING_POLLS && s?.status === "PENDING"; i++) {
-          await wait(PENDING_POLL_MS)
-          s = await retrieve(storedId)
-        }
-        if (s?.status === "RUNNING") {
-          const liveView = (await deps.store.get(LIVE_KEY)) || (await liveViewFor(storedId))
-          const context = (await deps.store.get(CONTEXT_KEY)) || ""
-          return { sessionId: storedId, contextId: context, liveView, release: () => releaseAndForget(storedId) }
-        }
-        // Not reusable. Unless it has clearly ended, release it so it is not orphaned.
-        if (!s || !ENDED.has(s.status))
-          await deps.api.release(storedId).catch((err) => {
-            logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id: storedId } })
-          })
-        if ((await deps.store.get(SESSION_KEY)) === storedId) {
-          await deps.store.set(SESSION_KEY, "")
-          await deps.store.set(LIVE_KEY, "")
-        }
-      }
-      // No session yet. Stagehand launches one into this context.
-      return { sessionId: null, contextId: await contextId(), liveView: "", release: async () => {} }
-    },
-  }
+/** Release the id Redis still has. A newer id is left in place. The context id stays. */
+async function releaseStoredSession(store: CloudStore, api: Pick<BrowserbaseApi, "release">): Promise<void> {
+  const id = (await store.get(SESSION_KEY)) || ""
+  if (!id) return
+  await api.release(id).catch((err) => {
+    logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id } })
+  })
+  if ((await store.get(SESSION_KEY)) !== id) return
+  await store.set(SESSION_KEY, "")
+  await store.set(LIVE_KEY, "")
 }
 
 export async function cloudComputer(store: CloudStore): Promise<Computer> {
   const apiKey = process.env.BROWSERBASE_API_KEY?.trim() ?? ""
   const projectId = process.env.BROWSERBASE_PROJECT_ID?.trim() || undefined
   const api = browserbaseApi(apiKey)
-  const kind = liveComputerKind()
-  switch (kind) {
-    case "playwright":
-      return openPlaywrightMcp("/tmp/opero", {
-        apiKey,
-        projectId,
-        connect: () => playwrightCloudConnect(store, api, projectId),
-      })
-    case "stagehand":
-      return openStagehand("/tmp/opero", {
-        apiKey,
-        projectId,
-        session: cloudSessionPort({ store, api, projectId }),
-      })
-    default: {
-      const unreachable: never = kind
-      return unreachable
-    }
-  }
+  return openPlaywrightMcp("/tmp/opero", {
+    apiKey,
+    projectId,
+    connect: () => playwrightCloudConnect(store, api, projectId),
+    releaseStored: () => releaseStoredSession(store, api),
+  })
 }
 
 /**
  * CDP for the Playwright computer. A running stored session is reused.
- * A missing one is created with the Browserbase SDK and stored. No Stagehand launch.
+ * A missing one is created with the Browserbase SDK and stored.
  */
 export async function playwrightCloudConnect(
   store: CloudStore,

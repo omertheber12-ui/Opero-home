@@ -15,10 +15,10 @@ import {
   type CloudEnv,
   type CloudState,
 } from "../src/cloud/house.js"
-import { openStagehand } from "../src/computer/stagehand-computer.js"
+import { openPlaywrightMcp } from "../src/computer/playwright-mcp-computer.js"
 import { GRACE_MS } from "../src/domain/grace.js"
 import { MISSION_ABORT_MS, SAVED_LIST_CAP } from "../src/config.js"
-import { CloudFakeComputer, fakeSessionPort, fakeStagehand } from "./helpers/cloud-fakes.js"
+import { CloudFakeComputer } from "./helpers/cloud-fakes.js"
 import { timedOutRun, type AgentScript } from "./helpers/loop-fakes.js"
 
 type Env = CloudEnv & {
@@ -132,13 +132,23 @@ describe("cloud house", () => {
 
   it("grace check releases the stored cloud session after the quiet period, without waking", async () => {
     const e = env()
-    const f = fakeSessionPort()
-    const cloud = { ...e, makeComputer: () => openStagehand("/tmp/opero-test-unused", { apiKey: "k", session: f.port, create: fakeStagehand().create }) }
+    let storedReleases = 0
+    const connects: string[] = []
+    const cloud = {
+      ...e,
+      makeComputer: () => openPlaywrightMcp("/tmp/opero-test-unused", {
+        releaseStored: async () => { storedReleases += 1 },
+        async connect() {
+          connects.push("connect")
+          return { connectUrl: "wss://cdp.example/session", liveView: "https://live", release: async () => {} }
+        },
+      }),
+    }
     await kick(cloud) // saves state with lastActivityMs = 1_000
     const sentBefore = e.scheduler.sent.length
     await runStep({ ...cloud, now: () => 1_000 + 11 * 60_000 }, { kind: "grace" })
-    expect(f.storedReleases()).toBe(1)
-    expect(f.opens()).toBe(0)
+    expect(storedReleases).toBe(1)
+    expect(connects).toEqual([])
     // a grace check must not queue another grace check (no endless 10-minute loop)
     expect(e.scheduler.sent.slice(sentBefore)).toEqual([])
     expect((await e.store.loadState<CloudState>())?.graceDueAt).toBeNull()
