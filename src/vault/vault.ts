@@ -194,7 +194,7 @@ export class Vault {
     return this.entries.flatMap((entry) => entry.fields.map((field) => this.decrypt(field)))
   }
 
-  /** Stagehand agent variables. The model sees `%detail_1_1%` and the description, never the value. */
+  /** Saved fields as `%detail_1_1%` placeholders. The model sees the placeholder and the description, never the value. */
   agentVariables(): Record<string, { value: string; description: string }> {
     const out: Record<string, { value: string; description: string }> = {}
     this.entries.forEach((entry, i) => {

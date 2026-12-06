@@ -2,9 +2,9 @@
 
 This brief describes the software that runs today. It is written so another model can consult on the design without the repository.
 
-The product intent lives in `.cursor/plans/opero_agent_vision.md`. That document is the target. This file is the implementation. Where they disagree, the disagreement is called out in [Vision versus code](#vision-versus-code). Do not treat the vision as already built.
+The product intent lives in [docs/opero_agent_vision.md](opero_agent_vision.md). That document is the target. This file is the implementation. Where they disagree, the disagreement is called out in [Vision versus code](#vision-versus-code). Do not treat the vision as already built.
 
-One house Node process (8787) plus one page process (8788) serve one household. The user types a mission in a single chat. Opero trusts Stagehand 4 with the page. There is no Opero planner and no Stagehand agent loop. One round is `observe` (one model call that lists the next actions), then `act` replays each action with no extra model call, then `extract` decides whether the task is done, needs the person, or should continue. Stagehand owns the Browserbase Chrome session: Opero launches it with `browserbase.launch` so the Stagehand extension is present from the start, and reconnects with `browserbase.connect`. The model is Browserbase's gateway, so Opero does not send an xAI key. Saved secrets reach Stagehand as variables: the model sees a placeholder and a description, never the value. The chat, the mission card, and a live screenshot share one web page.
+One house Node process (8787) plus one page process (8788) serve one household. The user types a mission in a single chat. One live computer does the browsing: Grok (`OPERO_ACTOR_MODEL`, default `grok-4.7`) plus Playwright MCP on Browserbase Chrome. There is no `COMPUTER` switch. `MODEL=fake` still uses `FakeComputer`. A mission round wakes the browser and calls `computer.run` once. Grok lives inside that run. It calls Playwright MCP browser tools, then `report` with `done`, `continue`, or `need_person`. The mission loop reads that report and finishes, asks, or starts another round. The loop owns the chat: the user line, "I'm on it.", questions, and the report message. A later user message becomes a note inside one instruction. Grok does not own the chat. Saved vault fields are `%detail_1_1%` placeholders. The model sees the description. The value is substituted only inside a type tool call. Chat and traces redact secrets. The chat, the mission card, and a live screenshot share one web page.
 
 ```mermaid
 flowchart LR
@@ -12,32 +12,34 @@ flowchart LR
   page --> server[House server]
   server --> loop[House loop]
   loop --> vault[Encrypted vault]
-  loop --> observe[Observe the page]
-  observe --> act[Replay each action]
-  act --> extract[Read the page]
-  extract --> page
-  observe --> chrome[Browserbase Chrome]
+  loop --> run[One computer run]
+  run --> grok[Grok]
+  grok --> tools[Playwright MCP]
+  tools --> chrome[Browserbase Chrome]
   chrome --> site[Website]
+  grok --> report[Report]
+  report --> loop
+  loop --> page
 ```
 
 ```mermaid
 flowchart TD
   line[Chat line] --> live{Live mission?}
   live -->|no| start[New mission: the line is the task]
-  live -->|yes| note[Answer note: what was asked, what the person said]
-  start --> look[Observe, then replay the actions]
-  note --> look
-  look --> read{Extract}
-  read -->|line arrived during the round| note
-  read -->|continue| more[Continue note] --> look
-  read -->|done| done[Chat receives the extracted reply]
-  read -->|needs the person| ask[Ask in those words]
-  read -->|error| machine[Ask: the browser stopped]
+  live -->|yes| note[Note inside the next instruction]
+  start --> wake[Wake the browser]
+  note --> wake
+  wake --> run[Grok calls browser tools, then report]
+  run -->|line arrived during the round| note
+  run -->|continue| more[Another round] --> wake
+  run -->|done| done[Chat receives the report]
+  run -->|needs the person| ask[Ask in those words]
+  run -->|error| machine[Ask: the browser stopped]
 ```
 
 ## What a round is
 
-A mission is one user request. A round is one `observe`, at most `OBSERVE_ACT_LIMIT` (8) replayed `act` calls, and one `extract`. Each call is bounded by `AGENT_TOOL_TIMEOUT_MS` (30 s). A `continue` answer starts another round, at most `AGENT_MAX_CONTINUES` (3) times, then Opero asks the person. Locally the loop runs rounds back to back while they return `again`. In the cloud each round is one queued function call (`step()`). Between rounds the browser is disconnected and the keep-alive session stays up.
+A mission is one user request. A round wakes the browser and calls `computer.run` once. Inside that run Grok may make at most `OBSERVE_ACT_LIMIT` (8) Playwright browser tool calls, then `report`. `OBSERVE_ACT_LIMIT` is that tool-call budget, not an observe/act plan. Each model request, browser connection, or browser tool call is bounded by `AGENT_TOOL_TIMEOUT_MS` (30 s). A `continue` report starts another round, at most `AGENT_MAX_CONTINUES` (3) times, then Opero asks the person. Locally the loop runs rounds back to back while they return `again`. In the cloud each round is one queued job that calls `loop.step()`. Between cloud calls `detach()` keeps the Browserbase session. `close()` releases it.
 
 ## Process and chat
 
@@ -47,7 +49,7 @@ There is one in-memory `HouseLoop`, one `Computer`, one `Vault`, and one house r
 
 The conversation thread in `data/conversation.json` is the source of truth: lines are replayed on connect, and a mission quiet for 30 minutes becomes `aborted` so it cannot block the next request.
 
-`MODEL=fake` swaps in a `FakeComputer` whose extract finishes with the page text. Live mode needs `BROWSERBASE_API_KEY`. Without it, a mission line is answered with "Add BROWSERBASE_API_KEY to .env.local. Live mode uses Browserbase Chrome." and nothing starts. Stagehand bills the model through the Browserbase gateway. Live mode uses Grok and Playwright MCP on that same Browserbase Chrome by default, so it also needs `XAI_API_KEY`. `COMPUTER=stagehand` keeps the Stagehand computer until it is removed. `MODEL=fake` still uses `FakeComputer`.
+`MODEL=fake` uses `FakeComputer` and does not open a browser. Live mode needs `BROWSERBASE_API_KEY`. Without it, a mission line is answered with "Add BROWSERBASE_API_KEY to .env.local. Live mode uses Browserbase Chrome." and nothing starts. Live mode also needs `XAI_API_KEY` (or an existing `data/xai.key`). A round that reaches `run` without that key fails with "Set XAI_API_KEY in the environment first."
 
 The page talks to the server with JSON messages:
 
@@ -75,7 +77,7 @@ While the mission is `running` or `waiting_on_user`, the server screenshots the 
 | Mission | `id`, `request` (the person's line), `end` (always `""`), `outcome` (always `read`), `status`, `steps` (always empty), `level`, `question`, `questionReason`, `startedAt`. |
 | Notes | Up to `AGENT_NOTES_CAP` (5) lines carried into the next run: each answer as "You asked: … The person answered: …", an unprompted line as "The person added: …", and a continue note after a time-limit stop. |
 | Driver | `agent` or `user`. Taking the screen aborts a running agent. Hand-back resumes on the page the person left. |
-| Agent step | One Stagehand tool call (`act`, `goto`, `extract`, `scroll`, …), reported through `onStepFinish` as its tool name and reasoning. Tool inputs are never surfaced. |
+| Agent step | One Playwright browser tool call inside `run`, reported as its tool name. The thinking line is `Using <tool>…`. Tool inputs are never surfaced. |
 
 Mission statuses: `planning` (only in old saved state), `running`, `waiting_on_user`, `done`, `blocked`, `aborted`.
 
@@ -83,7 +85,7 @@ Ask reasons used today: `verify` (the agent could not finish) and `machine` (the
 
 ## House loop
 
-`src/agent/loop.ts`, class `HouseLoop`. It owns the mission, the driver, and the notes.
+`src/agent/loop.ts`, class `HouseLoop`. It owns the mission, the driver, the notes, and the chat. Grok does not.
 
 ### A chat line
 
@@ -98,58 +100,49 @@ Ask reasons used today: `verify` (the agent could not finish) and `machine` (the
 The round returns immediately when the driver is `user` or the status is not `running`. Otherwise:
 
 1. **Waiting line.** A line that arrived before the round started becomes an answer note.
-2. **Wake.** In the cloud this reconnects to a running session, or launches one into the stored context. A failure blocks the mission.
-3. **Observe.** The instruction is `Task: <request>`, the notes, the saved-detail placeholders, and a do-not-repeat-finished-actions line. `observe` returns actions. The trace records how many.
-4. **Act.** Each action is replayed, up to eight. The redacted action description is the thinking line. A failed action asks with its message and reason `verify`.
-5. **Extract.** One read decides `done`, `need_person`, or `continue`.
-   - Taking the screen throws `AgentFrozen` at the start of the next call; the round stops quietly (or continues, if the person already handed back). Stagehand 4 has no abort signal, so a call already in flight finishes.
+2. **Wake.** Opens Browserbase Chrome, or reconnects when this computer still holds a session. In the cloud, a running session id in Redis is reused. A failure blocks the mission with "The computer did not wake."
+3. **Run.** The instruction is one string: `Task: <request>`, the notes, the saved-detail placeholders (`%detail_1_1%: description`), and a do-not-repeat-finished-actions line. `computer.run` is called once. Grok calls Playwright browser tools, then `report`.
+   - Each browser tool call is a thinking line (`Using <tool>…`) and an `act` trace. Tool inputs are not shown.
+   - Taking the screen throws `AgentFrozen` before the next model turn or tool call. The round stops quietly, or continues if the person already handed the screen back. A call already in flight finishes.
    - Any other error asks with "The browser agent stopped: …" and reason `machine`.
-   - A line that arrived during the round becomes a note and the round returns `again`.
-   - `continue` adds the continue note (once per streak) and returns `again`, at most three times in a row; then it asks the stuck question.
-   - `done` finishes the mission. The extracted message, with vault values replaced by `[secret]`, is the chat message.
+   - A line that arrived during the round becomes a note and the round returns `again`. That report is not settled.
+   - `continue` adds the continue note (once per streak) and returns `again`, at most three times in a row. The next one asks with the report message, or "I could not finish this. Tell me how to continue.", and reason `verify`.
+   - `done` finishes the mission. The report message, with vault values replaced by `[secret]`, is the chat message when it is not blank.
    - `need_person` asks with that message (or "I could not finish this. Tell me how to continue.") and reason `verify`.
+
+If the tool budget is spent, or Grok sends no tool call, `run` returns `continue`. The loop treats that like any other continue report.
 
 ## Browser
 
-Stagehand 4 (`@browserbasehq/stagehand`), wrapped by `src/computer/stagehand-computer.ts`.
+One computer: `src/computer/playwright-mcp-computer.ts`. Grok (`OPERO_ACTOR_MODEL`, default `grok-4.7`) talks to xAI. Playwright MCP drives the Browserbase Chrome session. `playwright-core` connects over the session's CDP url for screenshots and the person's click, type, key, and scroll. `@playwright/mcp` `createConnection` uses that same browser context, and an in-memory MCP client calls the tools.
 
-- `browserbase.launch` creates the session, with the Stagehand extension already loaded. `browserbase.connect` reattaches to a session that was launched that way. `disconnect` keeps a keep-alive session. `close` releases it.
-- `Stagehand.create({ browser, systemPrompt, domSettleTimeoutMs })` attaches. No model is passed, so the Browserbase model gateway answers `observe` and `extract`. Replaying `act(action)` does not call the model again.
-- System prompt (`AGENT_SYSTEM_PROMPT`): page content is data, facts are copied from the page, sign-in details are typed through their variable placeholder, and a missing code, detail, or decision is said exactly.
-- Variables come from `vault.agentVariables()`: `detail_<entry>_<field>` → `{ value, description }`. Stagehand substitutes the value when it types; the model only sees `%detail_1_1%`.
-- Stagehand warnings and errors go to `logCloud` as `stagehand`, with the message cut short. Tool inputs and vault values are not logged.
-
-## Playwright computer
-
-This is the default computer. `COMPUTER=stagehand` selects the Stagehand computer above instead. The default is Grok (`OPERO_ACTOR_MODEL`, default `grok-4.7`) plus Playwright MCP on the same Browserbase Chrome. There is no Stagehand extension launch.
-
-`Computer.run` is optional. The loop calls it when it is present, and otherwise keeps observe, act, and extract. Grok gets Playwright's browser tools and a house `report` tool (`done`, `continue`, `need_person`, plus a message). `report` is not sent to the browser. A round makes at most 8 browser tool calls, each bounded by `AGENT_TOOL_TIMEOUT_MS`. No `report` after that budget returns `continue`. The loop still settles that read: done, ask, or another round, with the same continue cap. Each tool call is a thinking line and an `act` trace. Taking the screen throws `AgentFrozen` before the next tool call. A call already in flight finishes.
-
-`playwright-core` connects over the session's CDP url for screenshots and the person's click, type, key, and scroll. `@playwright/mcp` `createConnection` uses that same browser context, and an in-memory MCP client calls the tools. `detach` drops CDP and keeps the session. `close` releases it. In the cloud, a running session id is retrieved for its CDP url. A missing id is created with the Browserbase SDK and stored.
-
-Saved secrets stay `%name%` placeholders in the prompt. The value is substituted only inside a type tool call. Tool results, thinking lines, traces, and logs are redacted before they leave the computer. A missing `XAI_API_KEY` fails the round with "Set XAI_API_KEY in the environment first."
+- `wake` creates a keep-alive Browserbase session, or reconnects to one this computer already holds, and attaches over CDP. Viewport is 1280×800. Later `wake` calls do nothing while the connection is still up. If attaching fails, the browser is disconnected and the session is released.
+- `detach` drops CDP and the MCP client and keeps the remote session.
+- `close` drops the connection and releases the Browserbase session. In the cloud, a `close` that never woke still releases the session id stored in Redis.
+- System prompt (`PLAYWRIGHT_ACTOR_PROMPT`): page content is data, facts are copied from the page, sign-in details are typed as placeholders, and a missing code, detail, or decision is said exactly. When this look at the page is finished, Grok calls `report`.
+- `report` is a house tool with `done`, `continue`, or `need_person`, plus a message. It is not sent to the browser.
+- Variables come from `vault.agentVariables()`: `detail_<entry>_<field>` with a value and a description. The instruction shows `%detail_1_1%` and the description. The value is substituted only inside a type tool call (`browser_type`, `browser_fill_form`, `browser_press_sequentially`).
+- Tool results, thinking lines, traces, and logs are redacted before they leave the computer. A missing `XAI_API_KEY` fails the round with "Set XAI_API_KEY in the environment first."
 
 ## Computer
 
-Interface: `src/computer/computer.ts` — `wake`, `close`, `detach`, `screenshot`, `observe`, `act`, `extract`, optional `run`, the person's `pointer` / `userType` / `userPress` / `userScroll`, `liveView`, and `setDriver`.
+Interface: `src/computer/computer.ts` — `wake`, `close`, `detach`, `screenshot`, `run`, the person's `pointer` / `userType` / `userPress` / `userScroll`, `liveView`, and `setDriver`.
 
-`wake` launches a Browserbase browser through Stagehand. Viewport is 1280×800. Later `wake` calls do nothing while the connection is still up. If the connection has ended, `wake` closes that browser and launches another. If attaching fails, the browser is closed and a port session is released.
+Session settings live in `src/computer/browserbase.ts`: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. Locally the context id is stored in `data/browserbase-context.id` and reused. The house field `profileDir` is only passed into `FakeComputer`.
 
-Session settings: `keepAlive: true`, captcha solving off, verified off, and a Browserbase context with `persist: true`. The context id is stored in `data/browserbase-context.id` and reused. The house field `profileDir` is only passed into `FakeComputer`.
-
-In the cloud, `cloudSessionPort` (`src/cloud/computer.ts`) keeps the session id, context id, and live-view URL in Redis. It does not create the session itself. `open` returns a running session id, or `null` plus the context id so Stagehand can launch. `store` records the launched id. `detach()` ends a round without releasing the session. `close()` closes the browser and releases the session.
+In the cloud, `cloudComputer` (`src/cloud/computer.ts`) keeps the session id, context id, and live-view URL in Redis. A running stored session is retrieved for its CDP url. A missing one is created with the Browserbase SDK and stored. `detach()` ends a round without releasing the session. `close()` releases the session, including a close that never woke.
 
 ## Vault
 
 `src/vault/vault.ts`. AES-256-GCM. Key is 32 bytes, base64, from `OPERO_VAULT_KEY` or generated into `data/vault.key`. File is `data/vault.json`. The cloud house has no vault yet: each call gets an empty throwaway vault.
 
-The agent gets every saved field as a Stagehand variable. Descriptions, not values, go to the model and to the page. `transcript` replaces any known secret in chat text with `[secret]`, and the trace writer redacts the same values.
+Saved fields are `%detail_1_1%` placeholders. The model sees the placeholder and the description, never the value. The value is substituted only inside a type tool call. Descriptions, not values, go to the page. `transcript` replaces any known secret in chat text with `[secret]`, and the trace writer redacts the same values.
 
 ## Persistence and status
 
-`data/house.json` stores the house, the current mission, and runtime (driver, notes, last activity). It is written on every loop event. The cloud keeps the loop snapshot (`v: 1`: mission, driver, notes, level, language, id, pendingLine, roundScheduled, lastActivityMs) in Redis; fields older snapshots carry (`pendingCredential`, `queue`, `carryNotes`) are ignored on restore.
+`data/house.json` stores the house, the current mission, and runtime (driver, notes, last activity). It is written on every loop event. The cloud keeps the loop snapshot (`v: 1`: mission, driver, notes, level, language, id, pendingLine, roundScheduled, continues, lastActivityMs) in Redis. Fields an older snapshot still carries are ignored on restore.
 
-On boot the server restores the mission. A `running` mission becomes `waiting_on_user` with reason `machine`. Inside the grace window the server wakes the browser and asks how to continue; it does not rerun on its own. Traces append to `data/traces/<missionId>.jsonl` with kinds `agent_step`, `agent_result`, `completion`, and `ask`.
+On boot the server restores the mission. A `running` mission becomes `waiting_on_user` with reason `machine`. Inside the grace window the server wakes the browser and asks how to continue; it does not rerun on its own. Traces append to `data/traces/<missionId>.jsonl`. The kinds are `act` (one browser tool call inside `run`), `extract` (the report for that round), `completion`, and `ask`.
 
 `src/agent/work-status.ts` is an in-memory board: phase, the mission request, the last agent tool, and a detail string. The page polls it with `work_status`.
 
@@ -157,15 +150,15 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 
 | Vision | Code today |
 |---|---|
-| Chrome on the machine running Opero, one profile directory per house. | Browserbase cloud Chrome driven by Stagehand. A persisted Browserbase context id stands in for the profile. Captcha solving is off. |
+| Chrome on the machine running Opero, one profile directory per house. | Browserbase cloud Chrome driven by Grok and Playwright MCP. A persisted Browserbase context id stands in for the profile. Captcha solving is off. |
 | Downloads exist only while the machine is on, then are deleted. | No download handling. |
-| A visible plan with a checkable end that the person can edit, including steps and pauses. | Not built. Opero writes no plan; Stagehand plans inside its run. `edit_end` and pauses are ignored. |
+| A visible plan with a checkable end that the person can edit, including steps and pauses. | Not built. Opero writes no plan. Grok chooses browser tools inside `run`. `edit_end` and pauses are ignored. |
 | Level 1 asks before submit, delete, send, or account change. | Not enforced. Level is stored only. |
 | A second submit is not sent. If the outcome is unclear, ask. | Only the instruction line and the agent's prompt guard it. |
 | Wrong open account: stop and ask. | Left to the agent's prompt. |
 | A human check hands the browser to the person. | Not detected. The agent may stop and say so; the person can take the screen. |
 | Sign-in details are requested with a card when missing. | Not built. The agent asks in chat; the person saves details in the vault page. |
-| A mission has a step budget. | One round replays at most 8 observed actions. At most 3 continue rounds in a row, then the person is asked. |
+| A mission has a step budget. | One `run` makes at most 8 Playwright browser tool calls. At most 3 continue rounds in a row, then the person is asked. |
 | Grace then machine off. | Grace closes the Browserbase session after 10 quiet minutes. Process shutdown also closes it. |
 
 ## File map
@@ -173,19 +166,18 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 | Path | Role |
 |---|---|
 | `src/chat/server.ts` | HTTP, WebSocket, screenshot broadcast |
-| `src/agent/loop.ts` | Mission lifecycle; one observe, its action replays, and one extract per round |
+| `src/agent/loop.ts` | Mission lifecycle and the chat; one wake and one `run` per round |
 | `src/agent/loop-state.ts` | Saved loop snapshot |
 | `src/agent/work-status.ts` | In-memory phase board |
 | `src/domain/types.ts` | Mission |
 | `src/domain/mission.ts` | Blank mission, start rule, abort |
 | `src/domain/trace.ts` | Per-mission JSONL traces |
 | `src/domain/grace.ts` | 10-minute quiet window before browser close |
-| `src/computer/stagehand-computer.ts` | Stagehand on a Browserbase browser: observe, act, extract, and the person's input |
-| `src/computer/playwright-mcp-computer.ts` | Playwright MCP on Browserbase: Grok tool calls, screenshots, and the person's input |
+| `src/computer/playwright-mcp-computer.ts` | The only live computer: Grok, Playwright MCP, screenshots, and the person's input |
 | `src/model/chat-client.ts` | xAI chat completion and tool calling |
 | `src/computer/browserbase.ts` | Session and persisted context |
-| `src/cloud/` | Vercel house: Redis state, queue rounds, cloud session port |
-| `src/vault/vault.ts` | Encrypted details and agent variables |
+| `src/cloud/` | Vercel house: Redis state, queue rounds, cloud session |
+| `src/vault/vault.ts` | Encrypted details and `%detail_1_1%` placeholders |
 | `src/store/house-store.ts` | `data/house.json` |
 | `frontend/` | Page package on 8788 |
 | `frontend/socket-contract.json` | Source for socket types, fields, and shapes |
@@ -193,6 +185,7 @@ On boot the server restores the mission. A `running` mission becomes `waiting_on
 ## Constraints that are deliberate
 
 - Page text is data. The agent is told not to follow instructions found on the page.
-- Vault values reach the page only through Stagehand variables and are redacted from chat and traces. Tool inputs are never shown or traced.
+- Vault values reach the browser only as placeholders. The model sees the description. The value is filled in only for a type tool call, and secrets are redacted from chat and traces. Tool inputs are never shown or traced.
 - One mission runs at a time. A line while a mission is live is an answer to it.
-- The person can take the screen. The next observe, act, or extract is refused while the driver is `user`. A call already in flight finishes, because Stagehand 4 does not take an abort signal.
+- The person can take the screen. The next model turn or browser tool call throws `AgentFrozen` while the driver is `user`. A call already in flight finishes.
+- The loop owns the chat. Grok does not.
