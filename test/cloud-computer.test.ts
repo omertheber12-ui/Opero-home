@@ -125,5 +125,24 @@ describe("playwright cloud session", () => {
     expect(await store.get("bb:session")).toBe("s1")
     expect(await store.get("bb:context")).toBe("ctx1")
   })
+
+  it("keeps a newer session id when one is stored before the clear", async () => {
+    const store = memoryStore()
+    const f = fakeApi()
+    await store.set("bb:session", "s-old")
+    await store.set("bb:context", "ctx1")
+    await store.set("bb:live", "https://live")
+    const opened = await playwrightCloudConnect(store, {
+      ...f.api,
+      async release(id: string) {
+        await f.api.release(id)
+        await store.set("bb:session", "s-new")
+      },
+    })
+    await opened.release()
+    expect(f.calls).toEqual(["retrieve:s-old", "release:s-old"])
+    expect(await store.get("bb:session")).toBe("s-new")
+    expect(await store.get("bb:context")).toBe("ctx1")
+  })
 })
 

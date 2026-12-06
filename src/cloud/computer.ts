@@ -12,16 +12,20 @@ const PENDING_POLLS = 3
 const PENDING_POLL_MS = 500
 const ENDED = new Set(["COMPLETED", "ERROR", "TIMED_OUT"])
 
-/** Release the id Redis still has. A newer id is left in place. The context id stays. */
-async function releaseStoredSession(store: CloudStore, api: Pick<BrowserbaseApi, "release">): Promise<void> {
-  const id = (await store.get(SESSION_KEY)) || ""
-  if (!id) return
+/** Release this id, then forget it only if Redis still names it. The context id stays. */
+async function releaseSessionId(store: CloudStore, api: Pick<BrowserbaseApi, "release">, id: string): Promise<void> {
   await api.release(id).catch((err) => {
     logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id } })
   })
   if ((await store.get(SESSION_KEY)) !== id) return
   await store.set(SESSION_KEY, "")
   await store.set(LIVE_KEY, "")
+}
+
+async function releaseStoredSession(store: CloudStore, api: Pick<BrowserbaseApi, "release">): Promise<void> {
+  const id = (await store.get(SESSION_KEY)) || ""
+  if (!id) return
+  await releaseSessionId(store, api, id)
 }
 
 export async function cloudComputer(store: CloudStore): Promise<Computer> {
@@ -47,14 +51,7 @@ export async function playwrightCloudConnect(
   wait?: (ms: number) => Promise<void>,
 ): Promise<{ connectUrl: string; liveView: string; release: () => Promise<void> }> {
   const pause = wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
-  const releaseAndForget = async (id: string) => {
-    await api.release(id).catch((err) => {
-      logCloud({ level: "warn", where: "computer.release", message: "release failed", err, fields: { id } })
-    })
-    if ((await store.get(SESSION_KEY)) !== id) return
-    await store.set(SESSION_KEY, "")
-    await store.set(LIVE_KEY, "")
-  }
+  const releaseAndForget = (id: string) => releaseSessionId(store, api, id)
   const liveViewFor = async (id: string): Promise<string> => {
     const liveView = await api.liveView(id).catch((err) => {
       logCloud({ level: "warn", where: "computer.liveView", message: "liveView failed", err, fields: { id } })
