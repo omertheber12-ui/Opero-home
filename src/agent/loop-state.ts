@@ -15,11 +15,13 @@ export type LoopSnapshot = {
   id: number
   pendingLine: string | null
   roundScheduled: boolean
+  /** Time-limit continues in a row for the current mission. */
+  continues: number
 }
 
 export function emptyLoopSnapshot(language: Language, level: Level, nowMs = Date.now()): LoopSnapshot {
   return {
     v: 1, mission: null, driver: "agent", lastActivityMs: nowMs,
-    notes: [], level, language, id: 1, pendingLine: null, roundScheduled: false,
+    notes: [], level, language, id: 1, pendingLine: null, roundScheduled: false, continues: 0,
   }
 }

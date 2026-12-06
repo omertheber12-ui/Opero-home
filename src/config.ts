@@ -42,6 +42,8 @@ export const AGENT_INSTRUCTION = (request: string, notes: string[], variables: s
 export const AGENT_ANSWER_NOTE = (question: string, answer: string) =>
   `You asked: ${question}. The person answered: ${answer}`
 export const AGENT_NO_QUESTION = "nothing"
+/** Time-limit continues in a row before the loop asks the person instead. */
+export const AGENT_MAX_CONTINUES = 3
 export const AGENT_CONTINUE_NOTE = "The last run stopped at its time limit; continue from the current page."
 
 export const BLANK_URL = "about:blank"

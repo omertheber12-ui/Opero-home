@@ -6,6 +6,7 @@ import {
   AGENT_CONTINUE_NOTE,
   AGENT_FAILED_PREFIX,
   AGENT_INSTRUCTION,
+  AGENT_MAX_CONTINUES,
   AGENT_MAX_STEPS,
   AGENT_NO_QUESTION,
   AGENT_NOTES_CAP,
@@ -72,6 +73,8 @@ export class HouseLoop {
   private pendingLine: string | null = null
   /** Cloud mode: a round is queued and its `step()` has not run yet. Saved in the snapshot. */
   private roundScheduled = false
+  /** Time-limit continues in a row for this mission. Saved, so cloud rounds count too. */
+  private continues = 0
 
   /** Cloud mode: a round is queued and has not started. Same as `snapshot().roundScheduled`, without the clone. */
   get roundIsScheduled(): boolean {
@@ -101,6 +104,7 @@ export class HouseLoop {
       id: this.id,
       pendingLine: this.pendingLine,
       roundScheduled: this.roundScheduled,
+      continues: this.continues,
     })
   }
 
@@ -122,6 +126,7 @@ export class HouseLoop {
     this.id = s.id
     this.pendingLine = s.pendingLine
     this.roundScheduled = s.roundScheduled
+    this.continues = s.continues
   }
 
   restoreMission(
@@ -243,6 +248,7 @@ export class HouseLoop {
 
   private start(request: string): void {
     this.notes = []
+    this.continues = 0
     this.mission = { ...blankMission(`m${this.id++}`, request, this.level, this.now()), status: "running" }
     this.setDriver("agent")
     this.deps.emit({ type: "driver", driver: "agent" })
@@ -253,6 +259,7 @@ export class HouseLoop {
 
   private answerWith(text: string): void {
     if (!this.mission) return
+    this.continues = 0
     this.addNote(AGENT_ANSWER_NOTE(this.mission.question ?? AGENT_NO_QUESTION, text))
     if (this.mission.status === "running" && this.mission.question === null) return
     this.mission = { ...this.mission, status: "running", question: null, questionReason: null }
@@ -316,10 +323,12 @@ export class HouseLoop {
       this.answerWith(line)
       return "again"
     }
-    if (outcome.timedOut) {
+    if (outcome.timedOut && this.continues < AGENT_MAX_CONTINUES) {
+      this.continues += 1
       if (this.notes.at(-1) !== AGENT_CONTINUE_NOTE) this.addNote(AGENT_CONTINUE_NOTE)
       return "again"
     }
+    this.continues = 0
     const message = this.redact(outcome.message)
     if (outcome.completed && outcome.success) this.finish(message)
     else this.ask(message.trim() || AGENT_STUCK_QUESTION, "verify")

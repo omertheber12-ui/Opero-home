@@ -4,6 +4,7 @@ import { AgentFrozen, type AgentOutcome, type AgentRun } from "../src/computer/c
 import {
   AGENT_CONTINUE_NOTE,
   AGENT_FAILED_PREFIX,
+  AGENT_MAX_CONTINUES,
   AGENT_MAX_STEPS,
   AGENT_NOTES_CAP,
   AGENT_STUCK_QUESTION,
@@ -123,6 +124,16 @@ describe("mission loop on Stagehand's agent", () => {
     expect(loop.mission?.status).toBe("done")
   })
 
+  it("asks the person after too many time-limit stops in a row", async () => {
+    const made = deps({ agentOutcomes: Array.from({ length: 10 }, () => ({ timedOut: true, completed: false, success: false, message: "" })) })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Read the heading")
+    expect(made.computer.runs).toHaveLength(AGENT_MAX_CONTINUES + 1)
+    expect(loop.mission?.status).toBe("waiting_on_user")
+    expect(loop.mission?.question).toBe(AGENT_STUCK_QUESTION)
+    expect(loop.mission?.questionReason).toBe("verify")
+  })
+
   it("queues one cloud round per agent run", async () => {
     let scheduled = 0
     const made = deps({ schedule: () => { scheduled += 1 }, agentOutcomes: [{ timedOut: true, completed: false }, { message: "done" }] })
@@ -160,7 +171,7 @@ describe("mission loop on Stagehand's agent", () => {
     } as never)
     expect(loop.notes).toEqual(["kept"])
     expect(Object.keys(loop.snapshot()).sort()).toEqual(
-      ["driver", "id", "language", "lastActivityMs", "level", "mission", "notes", "pendingLine", "roundScheduled", "v"],
+      ["continues", "driver", "id", "language", "lastActivityMs", "level", "mission", "notes", "pendingLine", "roundScheduled", "v"],
     )
   })
 })
