@@ -1,19 +1,128 @@
+import { randomBytes } from "node:crypto"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { HouseLoop } from "../src/agent/loop.js"
-import { createStatusBoard } from "../src/agent/work-status.js"
-import { applyInbound, type InboundCtx } from "../src/house/inbound.js"
-import { fakeDeps } from "./helpers/loop-fakes.js"
+import type { Executor, Planner } from "../src/agents.js"
+import { createStatusBoard, MissionRunner } from "../src/mission-runner.js"
+import type { Computer, PageSnapshot } from "../src/computer.js"
+import { BLANK_URL } from "../src/config.js"
+import { applyInbound, type InboundCtx } from "../src/house.js"
+import type { Step } from "../src/mission-rules.js"
+import { Vault, loadKey } from "../src/vault.js"
 
-let cleanups: Array<() => void> = []
+const cleanups: Array<() => void> = []
 afterEach(() => {
   for (const cleanup of cleanups) cleanup()
-  cleanups = []
+  cleanups.length = 0
 })
 
-function setup(overrides: Partial<InboundCtx> = {}, depOptions: Parameters<typeof fakeDeps>[0] = {}) {
-  const deps = fakeDeps(depOptions)
-  cleanups.push(deps.cleanup)
-  const loop = new HouseLoop(deps)
+/** A computer that never opens a browser. Inbound tests only check that calls happen. */
+function closedComputer(): Computer {
+  const snap = (): PageSnapshot => ({
+    id: "snap",
+    url: BLANK_URL,
+    text: "",
+    title: "",
+    headings: [],
+  })
+  return {
+    async wake() {},
+    async close() {},
+    async detach() {},
+    async screenshot() {
+      return Buffer.alloc(0)
+    },
+    async screenshotForModel() {
+      return Buffer.alloc(0)
+    },
+    async url() {
+      return BLANK_URL
+    },
+    async snapshot() {
+      return snap()
+    },
+    async act() {},
+    async extract() {
+      return ""
+    },
+    async observe() {
+      return ""
+    },
+    async fillSecret() {},
+    async clickAt() {},
+    async userType() {},
+    async userPress() {},
+    async userScroll() {},
+    liveView() {
+      return ""
+    },
+    setDriver() {},
+  }
+}
+
+const step = (): Step => ({
+  id: "s1",
+  text: "Open the site and read the heading",
+  site: "https://example.com",
+  doneWhen: "heading visible",
+  commit: false,
+  status: "pending",
+  pause: false,
+  userPause: false,
+})
+
+function askingPlanner(): Planner {
+  return {
+    async plan() {
+      return { type: "ask", question: "Which site?" }
+    },
+    async review() {
+      return { type: "approve" }
+    },
+    async converse() {
+      return { type: "reply", text: "ok" }
+    },
+  }
+}
+
+function planningPlanner(): Planner {
+  return {
+    async plan() {
+      return { type: "plan", end: "heading visible", outcome: "read", steps: [step()] }
+    },
+    async review() {
+      return { type: "approve" }
+    },
+    async converse() {
+      return { type: "reply", text: "ok" }
+    },
+  }
+}
+
+function doneExecutor(): Executor {
+  return {
+    async next() {
+      return { type: "done", evidence: "heading visible" }
+    },
+  }
+}
+
+function setup(overrides: Partial<InboundCtx> = {}, options: { schedule?: (delayMs?: number) => void } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "opero-inbound-"))
+  cleanups.push(() => rmSync(dir, { recursive: true, force: true }))
+  const computer = closedComputer()
+  const vault = new Vault(join(dir, "vault.json"), loadKey(randomBytes(32).toString("base64")))
+  const loop = new MissionRunner({
+    planner: options.schedule ? planningPlanner() : askingPlanner(),
+    executor: doneExecutor(),
+    computer,
+    vault,
+    level: 2,
+    language: "en",
+    emit: () => undefined,
+    ...(options.schedule ? { schedule: options.schedule } : {}),
+  })
   const state = { house: { level: 2 as 1 | 2, language: "en" as "en" | "he" } }
   const reply = vi.fn()
   const broadcast = vi.fn()
@@ -21,8 +130,8 @@ function setup(overrides: Partial<InboundCtx> = {}, depOptions: Parameters<typeo
   const touchActivity = vi.fn()
   const ctx: InboundCtx = {
     loop,
-    computer: deps.computer,
-    vault: deps.vault,
+    computer,
+    vault,
     get house() {
       return state.house
     },
@@ -37,7 +146,7 @@ function setup(overrides: Partial<InboundCtx> = {}, depOptions: Parameters<typeo
     persist,
     ...overrides,
   }
-  return { ctx, loop, deps, state, reply, broadcast, persist, touchActivity }
+  return { ctx, loop, computer, vault, state, reply, broadcast, persist, touchActivity }
 }
 
 describe("applyInbound", () => {
@@ -118,13 +227,13 @@ describe("applyInbound", () => {
   })
 
   it("user input reaches the computer only while the user drives", async () => {
-    const { ctx, deps } = setup()
-    const pointer = vi.spyOn(deps.computer, "pointer")
+    const { ctx, computer } = setup()
+    const clickAt = vi.spyOn(computer, "clickAt")
     await applyInbound(ctx, { type: "click", x: 1, y: 2 })
-    expect(pointer).not.toHaveBeenCalled()
+    expect(clickAt).not.toHaveBeenCalled()
     await applyInbound(ctx, { type: "driver", text: "user" })
     await applyInbound(ctx, { type: "click", x: 1, y: 2 })
-    expect(pointer).toHaveBeenCalledWith(1, 2)
+    expect(clickAt).toHaveBeenCalledWith(1, 2)
   })
 
   it("ignores a frame that is not an object with a string type", async () => {
@@ -152,12 +261,12 @@ describe("applyInbound", () => {
 
   it("with a schedule dep, a mission returns without running rounds inline and schedules once", async () => {
     const schedule = vi.fn()
-    const { ctx, loop, deps } = setup({}, { schedule })
-    const goto = vi.spyOn(deps.computer, "goto")
+    const { ctx, loop, computer } = setup({}, { schedule })
+    const act = vi.spyOn(computer, "act")
     await applyInbound(ctx, { type: "mission", text: "x" })
     expect(loop.mission).not.toBeNull()
     expect(loop.mission?.status).not.toBe("done")
-    expect(goto).not.toHaveBeenCalled()
+    expect(act).not.toHaveBeenCalled()
     expect(schedule).toHaveBeenCalledTimes(1)
   })
 
@@ -181,14 +290,14 @@ describe("applyInbound", () => {
 
   describe("in the cloud", () => {
     it("vault_list answers an empty vault", async () => {
-      const { ctx, reply, deps } = setup({ cloud: true })
-      await deps.vault.save("Kept locally", "secret")
+      const { ctx, reply, vault } = setup({ cloud: true })
+      await vault.save("Kept locally", "secret")
       await applyInbound(ctx, { type: "vault_list" })
       expect(reply).toHaveBeenCalledWith({ type: "vault", items: [] })
     })
 
     it("vault writes keep nothing and answer an empty vault", async () => {
-      const { ctx, reply, broadcast, deps } = setup({ cloud: true })
+      const { ctx, reply, broadcast, vault } = setup({ cloud: true })
       await applyInbound(ctx, { type: "vault_save", description: "pin", value: "1234" })
       await applyInbound(ctx, {
         type: "vault_upsert",
@@ -198,7 +307,7 @@ describe("applyInbound", () => {
       })
       await applyInbound(ctx, { type: "vault_remove", description: "pin" })
       await applyInbound(ctx, { type: "vault_delete", id: "x" })
-      expect(deps.vault.list()).toEqual([])
+      expect(vault.list()).toEqual([])
       expect(reply).toHaveBeenCalledWith({ type: "vault", items: [] })
       expect(reply).toHaveBeenCalledWith(expect.objectContaining({ type: "vault_result", ok: false }))
       for (const [event] of [...reply.mock.calls, ...broadcast.mock.calls]) {
@@ -207,9 +316,9 @@ describe("applyInbound", () => {
     })
 
     it("vault_reveal answers nothing, as for a missing id", async () => {
-      const { ctx, reply, deps } = setup({ cloud: true })
-      await deps.vault.upsert({ name: "Site", website: "site.example", fields: [{ label: "Password", secret: true, value: "pa55" }] })
-      const [item] = deps.vault.list()
+      const { ctx, reply, vault } = setup({ cloud: true })
+      await vault.upsert({ name: "Site", website: "site.example", fields: [{ label: "Password", secret: true, value: "pa55" }] })
+      const [item] = vault.list()
       await applyInbound(ctx, { type: "vault_reveal", id: item.id, fieldId: item.fields[0].id })
       expect(reply).not.toHaveBeenCalled()
     })

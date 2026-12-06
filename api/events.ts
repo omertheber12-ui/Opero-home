@@ -1,4 +1,3 @@
-import { productionEnv } from "../src/cloud/env.js"
-import { handleEvents, lazyRoute } from "../src/cloud/http.js"
+import { handleEvents, lazyRoute, productionEnv } from "../src/cloud-house.js"
 
 export const GET = lazyRoute(productionEnv, handleEvents)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isBlankUrl, toHttpUrl } from "../src/computer/url.js"
+import { isBlankUrl, toHttpUrl } from "../src/computer.js"
 
 describe("url helpers", () => {
   it("builds https URLs from domains", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { metricsFromTrace } from "../src/domain/metrics.js"
+import { metricsFromTrace } from "../src/mission-rules.js"
 
 describe("metrics", () => {
   it("distinguishes site failures from reasoning failures", () => {

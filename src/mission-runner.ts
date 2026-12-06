@@ -1,11 +1,5 @@
-import type { Computer } from "../computer/computer.js"
-import { isBotChallenge } from "../computer/challenge.js"
-import { pageReading } from "../computer/snapshot.js"
-import type { StatusBoard, WorkPhase, WorkStatus } from "./work-status.js"
-import { emptyLoopSnapshot, type LoopSnapshot } from "./loop-state.js"
+import { isBlankUrl, isBotChallenge, pageReading, toHttpUrl, type Computer } from "./computer.js"
 import {
-  ACTION_WAIT_DEFAULT_MS,
-  ACTION_WAIT_MAX_MS,
   BOT_CHECK_NO_VIEW,
   BOT_CHECK_STATUS,
   BOT_CHECK_THINKING,
@@ -23,6 +17,8 @@ import {
   EMPTY_PAGE_NOTE,
   EMPTY_PAGE_WAIT_MS,
   EMPTY_PAGE_WAITS,
+  EXTRACT_FAILED,
+  FILL_FAILED,
   MISSING_DETAIL_PREFIX,
   MISSION_STOPPED,
   NAVIGATION_FAILED,
@@ -30,6 +26,7 @@ import {
   NEED_DECISION,
   NEED_DIFFERENT_APPROACH,
   NEED_VAULT_DETAIL,
+  OBSERVE_FAILED,
   SIGN_IN_SAVED,
   SIGN_IN_SAVED_ROW,
   SIGN_IN_SKIPPED,
@@ -38,7 +35,6 @@ import {
   PAUSE_QUESTION,
   PLAN_NEEDS_FIELDS,
   PLANNER_FAILED,
-  POINTER_CLICK_FAILED,
   MISSION_ABORTED_FOR_NEW,
   MISSION_ABORTED_QUIET,
   MISSION_ABORT_MS,
@@ -53,9 +49,7 @@ import {
   RESTART_QUESTION,
   RESTART_WAKE_FAILED,
   SITE_ERROR_PAGE,
-  SPARSE_CONTROLS,
   SPARSE_PAGE_TEXT,
-  STALE_REF_NOTE,
   STALL_ACTIONS,
   STATUS_CHOOSING_ACTION,
   STATUS_MISSION_FINISHED,
@@ -69,8 +63,8 @@ import {
   THINKING_PLANNING,
   THINKING_PROGRESS,
   THINKING_READING,
+  THINKING_CHECKING_ANSWER,
   THINKING_REVIEWING,
-  UNGROUNDED_DONE_BROWSE,
   UNGROUNDED_DONE_COPY,
   UNKNOWN_COMMIT_AFTER_DONE,
   UNKNOWN_COMMIT_QUESTION,
@@ -80,38 +74,124 @@ import {
   VERIFY_END_QUESTION,
   WRONG_ACCOUNT_ASK,
   WRONG_DETAIL_ASK,
-} from "../config.js"
-import { isBlankUrl, toHttpUrl } from "../computer/url.js"
-import { checkCompletion, inferOutcome, mayAutoFinish } from "../domain/completion.js"
-import { evidenceOnPage, groundedEvidence, visibleEvidence } from "../domain/evidence.js"
-import { forceAsk } from "../domain/guard.js"
+} from "./config.js"
 import {
+  actionFingerprint,
   blankMission,
+  buildRescuePacket,
   canStart,
-  isLiveMission,
-  stepsAreClear,
-  userEditsEnd,
-  withAborted,
-  withPlan,
-} from "../domain/mission.js"
-import {
+  checkCompletion,
+  consequential,
   consumeApproval,
   decidePolicy,
+  evidenceOnPage,
+  failureClass,
+  forceAsk,
+  groundedEvidence,
+  inferOutcome,
+  isLiveMission,
+  isSiteErrorPage,
+  madeProgress,
   markCommitApplied,
   markCommitStarted,
   markCommitUnknown,
+  mayAutoFinish,
+  needsPlannerReview,
   pauseBlocks,
-} from "../domain/policy.js"
-import { controlSignature, madeProgress } from "../domain/progress.js"
-import { isSiteErrorPage, needsPlannerReview } from "../domain/review.js"
-import { buildRescuePacket, shouldRescue, type RecentResult } from "../domain/rescue.js"
-import { failureClass, type TraceEvent, type TraceWriter } from "../domain/trace.js"
-import type { AgentAction, AskReason, Language, Level, Mission, Step } from "../domain/types.js"
-import type { Executor } from "./executor.js"
-import type { Planner, Steer } from "./planner.js"
-import { credentialForMissing, withRequestId, type CredentialDraft, type CredentialRequest } from "../vault/credential-request.js"
-import { transcript } from "../vault/vault.js"
-import type { Vault } from "../vault/vault.js"
+  planOutline,
+  shouldRescue,
+  stepsAreClear,
+  userEditsEnd,
+  visibleEvidence,
+  withAborted,
+  withPlan,
+  type AgentAction,
+  type AskReason,
+  type Language,
+  type Level,
+  type Mission,
+  type RecentResult,
+  type Step,
+  type TraceEvent,
+  type TraceWriter,
+} from "./mission-rules.js"
+import type { Executor, Planner, Steer } from "./agents.js"
+import { credentialForMissing, transcript, withRequestId, type CredentialRequest, type Vault } from "./vault.js"
+
+export type WorkPhase = "planning" | "browsing" | "challenge" | "waiting" | "done" | "blocked"
+
+export type WorkStatus = {
+  missionId: string
+  phase: WorkPhase
+  stepHint: string
+  lastAction: string
+  challenge: boolean
+  updatedAt: number
+  detail: string
+  stagnantActions?: number
+  failedOpen?: boolean
+  siteError?: boolean
+  budgetUsed?: boolean
+}
+
+export type StatusBoard = {
+  set(status: WorkStatus): void
+  get(): WorkStatus | null
+}
+
+export function createStatusBoard(initial: WorkStatus | null = null): StatusBoard {
+  let current: WorkStatus | null = initial
+  return {
+    set(status) {
+      current = status
+    },
+    get() {
+      return current
+    },
+  }
+}
+
+/**
+ * Everything a MissionRunner needs to continue in a fresh process (one Vercel round per call).
+ * Per-invocation guards (`working`, `reviewing`) are not saved.
+ */
+export type LoopSnapshot = {
+  v: 1
+  mission: Mission | null
+  pendingCredential: CredentialRequest | null
+  queue: string[]
+  driver: "agent" | "user"
+  lastActivityMs: number
+  notes: string[]
+  carryNotes: string[]
+  level: Level
+  language: Language
+  replans: number
+  badQuotes: number
+  emptyPageWaits: number
+  previousAction: AgentAction | null
+  previousUrl: string
+  recent: AgentAction[]
+  recentResults: RecentResult[]
+  actionErrors: number
+  challengeAttempts: number
+  id: number
+  lastSnapshotId: string
+  lastTitle: string
+  lastHeadings: string[]
+  pendingLine: string | null
+  roundScheduled: boolean
+}
+
+export function emptyLoopSnapshot(language: Language, level: Level, nowMs = Date.now()): LoopSnapshot {
+  return {
+    v: 1, mission: null, pendingCredential: null, queue: [], driver: "agent", lastActivityMs: nowMs,
+    notes: [], carryNotes: [], level, language, replans: 0, badQuotes: 0, emptyPageWaits: 0,
+    previousAction: null, previousUrl: "", recent: [], recentResults: [],
+    actionErrors: 0, challengeAttempts: 0, id: 1, lastSnapshotId: "", lastTitle: "", lastHeadings: [],
+    pendingLine: null, roundScheduled: false,
+  }
+}
 
 export type LoopEvent =
   | { type: "message"; role: "user" | "agent"; text: string }
@@ -149,13 +229,12 @@ type Deps = {
 
 export type RoundResult = "again" | "stop"
 
-export class HouseLoop {
+export class MissionRunner {
   mission: Mission | null = null
   pendingCredential: CredentialRequest | null = null
   queue: string[] = []
   driver: "agent" | "user" = "agent"
   private lastActivityMs: number
-  clickInFlight = false
   notes: string[] = []
   private carryNotes: string[] = []
   level: Level
@@ -169,7 +248,6 @@ export class HouseLoop {
   private previousUrl = ""
   private recent: AgentAction[] = []
   private recentResults: RecentResult[] = []
-  private beforeControls = ""
   private actionErrors = 0
   private challengeAttempts = 0
   private id = 1
@@ -201,7 +279,7 @@ export class HouseLoop {
   }
 
   /**
-   * Every persistent field, JSON-safe. Guards (`working`, `reviewing`, `clickInFlight`) are left out.
+   * Every persistent field, JSON-safe. Guards (`working`, `reviewing`) are left out.
    * `notes` and `mission.failedDetails` keep only the last SAVED_LIST_CAP entries.
    */
   snapshot(): LoopSnapshot {
@@ -225,7 +303,6 @@ export class HouseLoop {
       previousUrl: this.previousUrl,
       recent: this.recent,
       recentResults: this.recentResults,
-      beforeControls: this.beforeControls,
       actionErrors: this.actionErrors,
       challengeAttempts: this.challengeAttempts,
       id: this.id,
@@ -267,7 +344,6 @@ export class HouseLoop {
     this.previousUrl = s.previousUrl
     this.recent = s.recent
     this.recentResults = s.recentResults
-    this.beforeControls = s.beforeControls
     this.actionErrors = s.actionErrors
     this.challengeAttempts = s.challengeAttempts
     this.id = s.id
@@ -358,7 +434,7 @@ export class HouseLoop {
       step,
     })
     if (check.ok && check.evidence) {
-      await this.apply({ type: "done", evidence: check.evidence }, snap.text, snap.url, snap.controls, snap.id)
+      await this.apply({ type: "done", evidence: check.evidence }, snap.text, snap.url, snap.id)
       return
     }
     if (this.mission.status === "running") {
@@ -627,11 +703,6 @@ export class HouseLoop {
     this.deps.computer.setDriver(driver)
   }
 
-  setBrain(planner: Planner, executor: Executor): void {
-    this.deps.planner = planner
-    this.deps.executor = executor
-  }
-
   async resume(): Promise<void> {
     if (this.mission?.status !== "running" || this.driver !== "agent") return
     try {
@@ -652,7 +723,6 @@ export class HouseLoop {
     this.previousUrl = ""
     this.recent = []
     this.recentResults = []
-    this.beforeControls = ""
     this.actionErrors = 0
     this.challengeAttempts = 0
     this.notes = this.carryNotes
@@ -860,8 +930,6 @@ export class HouseLoop {
     this.lastHeadings = snap.headings
     const pageText = pageReading(snap)
     const url = snap.url
-    const controls = snap.controls
-    const controlSig = controlSignature(controls)
 
     if (pauseBlocks(this.mission)) {
       this.ask(PAUSE_QUESTION, "fact")
@@ -872,18 +940,23 @@ export class HouseLoop {
     const bootTarget = step ? toHttpUrl(step.site) : null
     if (isBlankUrl(url) && bootTarget) {
       this.think(`${OPENING_PREFIX}${bootTarget}`)
-      this.noteStatus("browsing", `${OPENING_PREFIX}${bootTarget}`, false, "goto")
+      this.noteStatus("browsing", `${OPENING_PREFIX}${bootTarget}`, false, "stagehand_act")
       this.deps.emit({ type: "message", role: "agent", text: `${OPENING_PREFIX}${bootTarget}` })
-      const stopped = await this.apply({ type: "goto", url: bootTarget }, pageText, url, controls, snap.id)
+      const stopped = await this.apply(
+        { type: "stagehand_act", instruction: `Go to ${bootTarget}` },
+        pageText,
+        url,
+        snap.id,
+      )
       if (stopped) return "stop"
       return "again"
     }
 
-    if (!isBlankUrl(url) && pageText.trim().length === 0 && controls.length === 0) {
+    if (!isBlankUrl(url) && pageText.trim().length === 0) {
       this.emptyPageWaits += 1
       if (this.emptyPageWaits <= EMPTY_PAGE_WAITS) {
         this.notes.push(EMPTY_PAGE_NOTE)
-        await this.apply({ type: "wait", ms: EMPTY_PAGE_WAIT_MS }, pageText, url, controls, snap.id)
+        await new Promise((resolve) => setTimeout(resolve, EMPTY_PAGE_WAIT_MS))
         return "again"
       }
       this.emptyPageWaits = 0
@@ -908,7 +981,7 @@ export class HouseLoop {
         step,
       })
       if (check.ok && check.evidence) {
-        const stopped = await this.apply({ type: "done", evidence: check.evidence }, pageText, url, controls, snap.id)
+        const stopped = await this.apply({ type: "done", evidence: check.evidence }, pageText, url, snap.id)
         if (stopped) return "stop"
         return "again"
       }
@@ -935,8 +1008,7 @@ export class HouseLoop {
       return "again"
     }
 
-    const needPicture =
-      onChallenge || (controls.length < SPARSE_CONTROLS && pageText.trim().length < SPARSE_PAGE_TEXT)
+    const needPicture = onChallenge || pageText.trim().length < SPARSE_PAGE_TEXT
     const secrets = this.deps.vault.values()
     const screenshot = needPicture
       ? await this.deps.computer.screenshotForModel(secrets)
@@ -948,18 +1020,12 @@ export class HouseLoop {
       url,
       title: snap.title,
       headings: snap.headings,
-      controls,
       screenshot,
       notes: this.notes,
       snapshotId: snap.id,
     })
     this.bumpModelCalls()
     void this.trace("action", { action, url })
-
-    if (action.type === "goto") {
-      const normalized = toHttpUrl(action.url) ?? action.url
-      action = { ...action, url: normalized }
-    }
 
     if (action.type === "ask" && action.question === UNREAD_ACTION) {
       this.notes.push(UNREAD_ACTION_NOTE)
@@ -991,20 +1057,12 @@ export class HouseLoop {
           this.ask(UNKNOWN_COMMIT_AFTER_DONE, "verify")
           return "stop"
         }
-        if (this.nudgeUngroundedDone(controls.length > 0)) return "again"
+        if (this.nudgeUngroundedDone()) return "again"
         this.ask(VERIFY_END_QUESTION, "verify")
         return "stop"
       }
       this.badQuotes = 0
       action = { type: "done", evidence: check.evidence }
-    }
-
-    if (action.type === "pointer_click" || action.type === "request_review") {
-      if (!screenshot.length) {
-        const shot = await this.deps.computer.screenshotForModel(secrets)
-        action = action.type === "request_review" ? action : action
-        void shot
-      }
     }
 
     const mustReview =
@@ -1017,6 +1075,7 @@ export class HouseLoop {
         stagnantActions: this.mission.stagnantActions,
         pageText,
         step,
+        openSteps: this.mission.steps.filter((item) => item.status !== "done").length,
       })
     if (mustReview) {
       const reviewed = await this.runPlannerReview(action, pageText, url, undefined)
@@ -1041,8 +1100,7 @@ export class HouseLoop {
       return "stop"
     }
 
-    const controlName = controlNameFor(action, controls)
-    const decision = decidePolicy({ mission: this.mission, action, url, controlName, pageText })
+    const decision = decidePolicy({ mission: this.mission, action, url, controlName: "", pageText })
     void this.trace("gate", { decision, action })
     if (decision.kind === "ask_pause") {
       this.ask(PAUSE_QUESTION, "fact")
@@ -1076,7 +1134,7 @@ export class HouseLoop {
     this.markStepRunning()
     this.noteStatus("browsing", STATUS_CHOOSING_ACTION, false, action.type)
     const stepsDoneBefore = doneAfter
-    const stopped = await this.apply(action, pageText, url, controls, snap.id)
+    const stopped = await this.apply(action, pageText, url, snap.id)
     if (stopped) return "stop"
 
     const afterSnap = await this.deps.computer.snapshot()
@@ -1084,13 +1142,12 @@ export class HouseLoop {
       beforeUrl: url,
       afterUrl: afterSnap.url,
       stepBecameDone: afterSnap.text !== pageText && this.mission.steps.filter((s) => s.status === "done").length > stepsDoneBefore,
-      beforeControls: this.beforeControls || controlSig,
-      afterControls: controlSignature(afterSnap.controls),
+      beforeControls: "",
+      afterControls: "",
     })
-    this.beforeControls = controlSignature(afterSnap.controls)
     if (progress) {
       this.mission = { ...this.mission, stagnantActions: 0 }
-    } else if (action.type !== "wait" && action.type !== "ask" && action.type !== "done") {
+    } else if (action.type !== "ask" && action.type !== "done" && action.type !== "stagehand_observe") {
       this.mission = { ...this.mission, stagnantActions: this.mission.stagnantActions + 1 }
     }
     const siteError = !progress && isSiteErrorPage(afterSnap.text)
@@ -1123,7 +1180,7 @@ export class HouseLoop {
     rescue: ReturnType<typeof buildRescuePacket> | undefined,
   ): Promise<AgentAction | "stop" | "retry"> {
     if (!this.mission) return "stop"
-    this.think(THINKING_REVIEWING)
+    this.think(action.type === "done" ? THINKING_CHECKING_ANSWER : THINKING_REVIEWING)
     let verdict
     try {
       verdict = await this.deps.planner.review({
@@ -1134,6 +1191,8 @@ export class HouseLoop {
         title: this.lastTitle,
         headings: this.lastHeadings,
         stepText: this.mission.steps.find((item) => item.status !== "done")?.text ?? "",
+        planText: planOutline(this.mission.steps),
+        url,
         screenshot: rescue?.screenshot,
         rescue,
       })
@@ -1235,7 +1294,7 @@ export class HouseLoop {
       siteError: isSiteErrorPage(pageText),
     })
     const reviewed = await this.runPlannerReview(
-      this.previousAction ?? { type: "wait", ms: 1000 },
+      this.previousAction ?? { type: "stagehand_observe" },
       pageText,
       url,
       packet,
@@ -1247,7 +1306,7 @@ export class HouseLoop {
     this.rescuing = true
     let stopped: boolean
     try {
-      stopped = await this.apply(reviewed, pageText, url, [], this.lastSnapshotId)
+      stopped = await this.apply(reviewed, pageText, url, this.lastSnapshotId)
     } finally {
       this.rescuing = false
     }
@@ -1255,12 +1314,8 @@ export class HouseLoop {
   }
 
   /** Returns true when the actor should retry; false when the user must be asked. */
-  private nudgeUngroundedDone(hasControls: boolean): boolean {
+  private nudgeUngroundedDone(): boolean {
     this.badQuotes += 1
-    if (this.badQuotes === 1 && hasControls) {
-      this.notes.push(UNGROUNDED_DONE_BROWSE)
-      return true
-    }
     if (this.badQuotes <= 2) {
       this.notes.push(UNGROUNDED_DONE_COPY)
       return true
@@ -1272,182 +1327,142 @@ export class HouseLoop {
     action: AgentAction,
     pageText: string,
     url: string,
-    controls: import("../domain/types.js").PageControl[],
     snapshotId: string,
   ): Promise<boolean> {
     if (!this.mission) return true
     if (this.driver === "user") return true
-    if (action.type === "request_review") return false
 
-    if ((action.type === "click" || action.type === "type") && typeof action.ref === "number") {
-      if (!controls.some((control) => control.ref === action.ref)) {
-        this.notes.push(STALE_REF_NOTE(action.ref))
-        this.recentResults = [...this.recentResults, { action, result: "stale_ref" }].slice(-RECENT_RESULTS)
-        return false
-      }
-    }
-
-    this.clickInFlight = true
-    const controlName = controlNameFor(action, controls)
-    const fingerprint = JSON.stringify({ type: action.type, url, controlName, snapshotId })
     let startedCommit = false
-    try {
-      if (action.type === "goto") {
-        try {
-          await this.deps.computer.goto(action.url)
-          this.recordResult(action, "ok")
-        } catch (error) {
-          this.recordResult(action, "goto_failed")
-          const message = COULD_NOT_OPEN(action.url, error instanceof Error ? error.message : NAVIGATION_FAILED)
-          this.noteStatus("browsing", message, false, "goto", { failedOpen: true })
-          const rescued = await this.runRescue("goto_failed", url, pageText, message)
-          if (rescued === "stop") return true
-          return false
-        }
-      }
-      if (action.type === "click") {
-        const commit = decidePolicy({
-          mission: this.mission,
-          action,
-          url,
-          controlName,
-          pageText,
-        }).kind === "run" && (action.commit || /pay|submit|buy|delete|send|sign in|log in|checkout/i.test(controlName))
-        if (commit || action.commit) {
-          const fp =
-            this.mission.approval?.fingerprint ??
-            JSON.stringify({ type: "click", url, ref: action.ref, controlName })
-          this.mission = markCommitStarted(consumeApproval(this.mission, fp), fp)
-          startedCommit = true
-        }
-        try {
-          await this.deps.computer.clickRef(action.ref)
-          if (startedCommit) this.mission = markCommitApplied(this.mission)
-          this.recordResult(action, "ok")
-        } catch (error) {
-          if (startedCommit) this.mission = markCommitUnknown(this.mission)
-          this.notes.push(error instanceof Error ? error.message : `Control ${action.ref} failed.`)
-          this.actionErrors += 1
-          this.recordResult(action, "error")
-          return false
-        }
-      }
-      if (action.type === "pointer_click") {
-        if (action.commit) {
-          const fp = this.mission.approval?.fingerprint ?? fingerprint
-          this.mission = markCommitStarted(consumeApproval(this.mission, fp), fp)
-          startedCommit = true
-        }
-        try {
-          await this.deps.computer.click(action.x, action.y)
-          if (startedCommit) this.mission = markCommitApplied(this.mission)
-          this.recordResult(action, "ok")
-        } catch (error) {
-          if (startedCommit) this.mission = markCommitUnknown(this.mission)
-          this.notes.push(error instanceof Error ? error.message : POINTER_CLICK_FAILED)
-          this.recordResult(action, "error")
-          return false
-        }
-      }
-      if (action.type === "type") {
-        if (action.commit) {
-          const fp = this.mission.approval?.fingerprint ?? fingerprint
-          this.mission = markCommitStarted(consumeApproval(this.mission, fp), fp)
-          startedCommit = true
-        }
-        try {
-          await this.deps.computer.typeRef(action.ref, action.text)
-          if (startedCommit) this.mission = markCommitApplied(this.mission)
-          this.recordResult(action, "ok")
-        } catch (error) {
-          if (startedCommit) this.mission = markCommitUnknown(this.mission)
-          this.notes.push(error instanceof Error ? error.message : `Control ${action.ref} failed.`)
-          this.recordResult(action, "error")
-          return false
-        }
-      }
-      if (action.type === "press") {
-        await this.deps.computer.press(action.key)
-        this.recordResult(action, "ok")
-      }
-      if (action.type === "scroll") {
-        await this.deps.computer.scroll(action.direction)
-        this.recordResult(action, "ok")
-      }
-      if (action.type === "wait") {
-        await new Promise((resolve) => setTimeout(resolve, Math.min(action.ms ?? ACTION_WAIT_DEFAULT_MS, ACTION_WAIT_MAX_MS)))
-        this.recordResult(action, "ok")
-      }
-      if (action.type === "fill_detail") {
-        const status = this.deps.vault.fillDetail(action.description, url)
-        this.deps.emit({
-          type: "message",
-          role: "agent",
-          text: transcript([`${action.description}: ${status.status}`], this.deps.vault.values()),
-        })
-        if (status.status === "missing") {
-          this.requestCredentials(
-            `${MISSING_DETAIL_PREFIX}${action.description}.`,
-            credentialForMissing(action.description, url, this.currentStepText() || this.mission.request),
-          )
-          return true
-        }
-        const value = this.deps.vault.readValue(action.description, url)
-        if (value) {
-          if (typeof action.ref === "number") {
-            try {
-              await this.deps.computer.typeRef(action.ref, value)
-            } catch {
-              await this.deps.computer.type(value)
-            }
-          } else {
-            await this.deps.computer.type(value)
+    switch (action.type) {
+        case "stagehand_act": {
+          const step = this.mission.steps.find((item) => item.status !== "done")
+          const isCommit = consequential(action, "", this.mission.outcome, step)
+          if (isCommit) {
+            const fp = this.mission.approval?.fingerprint ?? actionFingerprint(url, action, "")
+            this.mission = markCommitStarted(consumeApproval(this.mission, fp), fp)
+            startedCommit = true
           }
+          try {
+            await this.deps.computer.act(action.instruction)
+            if (startedCommit) this.mission = markCommitApplied(this.mission)
+            this.recordResult(action, "ok")
+          } catch (error) {
+            if (startedCommit) this.mission = markCommitUnknown(this.mission)
+            const detail = error instanceof Error ? error.message : NAVIGATION_FAILED
+            this.notes.push(detail)
+            this.actionErrors += 1
+            const opening = action.instruction.startsWith("Go to ")
+            this.recordResult(action, opening ? "goto_failed" : "error")
+            if (opening) {
+              const target = action.instruction.slice("Go to ".length)
+              const message = COULD_NOT_OPEN(target, detail)
+              this.noteStatus("browsing", message, false, "stagehand_act", { failedOpen: true })
+              const rescued = await this.runRescue("goto_failed", url, pageText, message)
+              if (rescued === "stop") return true
+            }
+            return false
+          }
+          break
         }
-        this.recordResult(action, "filled")
-      }
-      if (action.type === "ask") {
-        this.ask(action.question, action.reason)
-        return true
-      }
-      if (action.type === "done") {
-        const quoted = groundedEvidence(pageText, action.evidence, this.mission.request)
-        const check = checkCompletion({
-          mission: this.mission,
-          pageText,
-          url,
-          evidence: action.evidence,
-          step: this.mission.steps.find((item) => item.status !== "done"),
-        })
-        const evidence = check.ok ? check.evidence : quoted
-        if (!evidence) {
-          if (this.nudgeUngroundedDone(controls.length > 0)) return false
-          this.ask(VERIFY_END_QUESTION, "verify")
+        case "stagehand_extract": {
+          try {
+            const text = await this.deps.computer.extract(action.instruction)
+            this.notes.push(text)
+            this.recordResult(action, "ok")
+          } catch (error) {
+            this.notes.push(error instanceof Error ? error.message : EXTRACT_FAILED)
+            this.actionErrors += 1
+            this.recordResult(action, "error")
+            return false
+          }
+          break
+        }
+        case "stagehand_observe": {
+          try {
+            const text = await this.deps.computer.observe(action.instruction)
+            this.notes.push(text)
+            this.recordResult(action, "ok")
+          } catch (error) {
+            this.notes.push(error instanceof Error ? error.message : OBSERVE_FAILED)
+            this.actionErrors += 1
+            this.recordResult(action, "error")
+            return false
+          }
+          break
+        }
+        case "fill_detail": {
+          const status = this.deps.vault.fillDetail(action.description, url)
+          this.deps.emit({
+            type: "message",
+            role: "agent",
+            text: transcript([`${action.description}: ${status.status}`], this.deps.vault.values()),
+          })
+          if (status.status === "missing") {
+            this.requestCredentials(
+              `${MISSING_DETAIL_PREFIX}${action.description}.`,
+              credentialForMissing(action.description, url, this.currentStepText() || this.mission.request),
+            )
+            return true
+          }
+          const value = this.deps.vault.readValue(action.description, url)
+          if (value) {
+            try {
+              await this.deps.computer.fillSecret(action.description, value)
+            } catch (error) {
+              this.notes.push(error instanceof Error ? error.message : FILL_FAILED)
+              this.actionErrors += 1
+              this.recordResult(action, "error")
+              return false
+            }
+          }
+          this.recordResult(action, "filled")
+          break
+        }
+        case "request_review":
+          return false
+        case "ask":
+          this.ask(action.question, action.reason)
+          return true
+        case "done": {
+          const quoted = groundedEvidence(pageText, action.evidence, this.mission.request)
+          const check = checkCompletion({
+            mission: this.mission,
+            pageText,
+            url,
+            evidence: action.evidence,
+            step: this.mission.steps.find((item) => item.status !== "done"),
+          })
+          const evidence = check.ok ? check.evidence : quoted
+          if (!evidence) {
+            if (this.nudgeUngroundedDone()) return false
+            this.ask(VERIFY_END_QUESTION, "verify")
+            return true
+          }
+          this.badQuotes = 0
+          this.mission = {
+            ...this.mission,
+            status: "done",
+            question: null,
+            questionReason: null,
+            steps: this.mission.steps.map((item) => ({ ...item, status: "done" as const })),
+          }
+          this.deps.emit({ type: "message", role: "agent", text: evidence })
+          this.deps.emit({ type: "status", status: "done" })
+          this.deps.emit({ type: "plan", mission: this.mission })
+          this.noteStatus("done", STATUS_MISSION_FINISHED, false, "done")
+          void this.trace("completion", { evidence, snapshotId })
           return true
         }
-        this.badQuotes = 0
-        this.mission = {
-          ...this.mission,
-          status: "done",
-          question: null,
-          questionReason: null,
-          steps: this.mission.steps.map((item) => ({ ...item, status: "done" as const })),
+        default: {
+          const _exhaustive: never = action
+          return _exhaustive
         }
-        this.deps.emit({ type: "message", role: "agent", text: evidence })
-        this.deps.emit({ type: "status", status: "done" })
-        this.deps.emit({ type: "plan", mission: this.mission })
-        this.noteStatus("done", STATUS_MISSION_FINISHED, false, "done")
-        void this.trace("completion", { evidence })
-        return true
       }
       this.previousAction = action
       this.previousUrl = url
       this.recent = [...this.recent, action].slice(-RECENT_ACTIONS)
-      void this.trace("apply", { action })
+      void this.trace("apply", { action, snapshotId })
       return false
-    } finally {
-      this.clickInFlight = false
-    }
   }
 
   private markStepIfDone(pageText: string): void {
@@ -1640,13 +1655,6 @@ export class HouseLoop {
   }
 }
 
-function controlNameFor(action: AgentAction, controls: import("../domain/types.js").PageControl[]): string {
-  if (action.type === "click" || action.type === "type") {
-    return controls.find((control) => control.ref === action.ref)?.name ?? ""
-  }
-  return ""
-}
-
 function questionFor(reason: AskReason): string {
   if (reason === "secret") return NEED_VAULT_DETAIL
   if (reason === "code") return NEED_CODE_OR_PHONE
@@ -1663,5 +1671,3 @@ function evidenceLooksLikeAnswer(evidence: string, end: string): boolean {
   if (e === goal && (goal.includes("chat") || goal.includes("headline") || goal.includes("contain"))) return false
   return true
 }
-
-export type { Step }

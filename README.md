@@ -17,17 +17,9 @@ npm run dev:page
 
 Open [http://127.0.0.1:8788](http://127.0.0.1:8788). The house socket and health JSON stay on [http://127.0.0.1:8787](http://127.0.0.1:8787). Message types and field shapes live in [frontend/socket-contract.json](frontend/socket-contract.json). [frontend/CONTRACT.md](frontend/CONTRACT.md) explains the boundary. `npm run lanes` fails a diff that mixes the page and the house, or that edits the contract inside a feature change.
 
-Live mode needs `XAI_API_KEY` in the environment (or an existing `data/xai.key` on this machine).
+Live mode needs `XAI_API_KEY` in the environment (or an existing `data/xai.key` on this machine). `MODEL=fake` is rejected at boot.
 
 Optional: create a gitignored `.env.local` with `XAI_API_KEY` and `BROWSERBASE_API_KEY` (and optionally `BROWSERBASE_PROJECT_ID`).
-
-### Demo without Grok or Chrome
-
-```bash
-MODEL=fake npm run dev
-```
-
-Still start the page with `npm run dev:page` and open 8788.
 
 ### Tests
 
@@ -48,7 +40,7 @@ Runs the house suite, then the frontend suite (`npm test --prefix frontend`).
 | `OPERO_ACTOR_MODEL` | Default `grok-4.7` |
 | `OPERO_VAULT_KEY` | Auto-generated into `data/vault.key` when unset |
 | `PORT` | House bind port. Default `8787` (health + WebSocket) |
-| `MODEL` | `live` (default) or `fake` |
+| `MODEL` | Leave unset. `fake` is rejected at boot |
 
 ## Notes
 

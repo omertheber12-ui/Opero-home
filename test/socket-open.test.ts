@@ -12,11 +12,11 @@ describe("house socket stays open", () => {
   it("accepts an unknown type and a frame that is not JSON", async () => {
     const dir = await mkdtemp(join(tmpdir(), "opero-house-"))
     const port = await freePort()
-    const child = spawn("node", ["node_modules/tsx/dist/cli.mjs", "src/chat/server.ts"], {
+    const child = spawn("node", ["node_modules/tsx/dist/cli.mjs", "src/server.ts"], {
       cwd: fileURLToPath(new URL("..", import.meta.url)),
       env: {
         ...process.env,
-        MODEL: "fake",
+        MODEL: "live",
         PORT: String(port),
         OPERO_DATA_DIR: dir,
         OPERO_VAULT_KEY: Buffer.alloc(32, 7).toString("base64"),

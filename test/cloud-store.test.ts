@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
 import { Redis } from "@upstash/redis"
-import { EVENT_KEEP, memoryStore, redisStore, type CloudStore } from "../src/cloud/store.js"
+import { EVENT_KEEP, memoryStore, redisStore, type CloudStore } from "../src/cloud-house.js"
 
 function suite(name: string, make: () => CloudStore) {
   describe(name, () => {

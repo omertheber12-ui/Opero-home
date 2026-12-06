@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { credentialForMissing, parseCredentialDraft } from "../src/vault/credential-request.js"
+import { credentialForMissing, parseCredentialDraft } from "../src/vault.js"
 
 describe("credential request", () => {
   it("reads the planner's draft and defaults to username and password", () => {
