@@ -2,7 +2,6 @@ import { createConnection } from "@playwright/mcp"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { chromium } from "playwright-core"
-import { loadBrowserbaseKey, loadXaiKey } from "../boot/secrets.js"
 import {
   AGENT_LOG_MESSAGE_LIMIT,
   AGENT_RUN_MS,
@@ -263,7 +262,7 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
     async run(instruction, variables, onStep) {
       freeze()
       if (!mcp || !context) throw new Error(BROWSER_PAGE_NOT_OPEN)
-      const key = deps.xaiKey !== undefined ? deps.xaiKey.trim() : ((await loadXaiKey(dataDir)) ?? "")
+      const key = deps.xaiKey !== undefined ? deps.xaiKey.trim() : (process.env.XAI_API_KEY?.trim() ?? "")
       if (!key) {
         logCloud({ level: "warn", where: "model.chat", message: "xAI key missing" })
         throw new Error(MISSING_GROK_KEY_SHORT)
@@ -368,7 +367,7 @@ export async function openPlaywrightMcp(dataDir: string, deps: PlaywrightMcpDeps
 }
 
 async function openLocalSession(dataDir: string, apiKey: string | undefined, projectId: string | undefined): Promise<PlaywrightSession> {
-  const key = apiKey ?? (await loadBrowserbaseKey(dataDir)) ?? ""
+  const key = apiKey ?? process.env.BROWSERBASE_API_KEY?.trim() ?? ""
   if (!key) throw new Error(MISSING_BROWSERBASE_KEY)
   const session = await openCloudSession(dataDir, browserbaseApi(key), projectId)
   return { connectUrl: session.connectUrl, liveView: session.liveView, release: session.release }
