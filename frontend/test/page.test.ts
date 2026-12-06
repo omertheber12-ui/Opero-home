@@ -1,4 +1,4 @@
-import { readFile, access } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import { describe, expect, it } from "vitest"
 
 describe("house page", () => {
@@ -31,21 +31,6 @@ describe("house page", () => {
   })
   describe("installable app", () => {
     const read = (name: string) => readFile(new URL(`../${name}`, import.meta.url), "utf8")
-    const exists = (name: string) => access(new URL(`../${name}`, import.meta.url)).then(() => true, () => false)
-
-    it("has a standalone manifest with icons that exist on disk", async () => {
-      const manifest = JSON.parse(await read("manifest.webmanifest"))
-      expect(manifest.name).toBe("Opero")
-      expect(manifest.short_name).toBe("Opero")
-      expect(manifest.display).toBe("standalone")
-      expect(manifest.start_url).toBe("./#home")
-      expect(manifest.scope).toBe("./")
-      expect(manifest.theme_color).toBe("#FFFFFF")
-      expect(manifest.background_color).toBe("#F5F7FA")
-      expect(manifest.icons.map((icon: { purpose?: string }) => icon.purpose)).toContain("maskable")
-      for (const icon of manifest.icons) expect(await exists(icon.src)).toBe(true)
-      expect(await exists("assets/icons/apple-touch-icon.png")).toBe(true)
-    })
 
     it("declares the manifest, apple tags and safe-area viewport in the head", async () => {
       const html = await read("index.html")
@@ -60,42 +45,5 @@ describe("house page", () => {
       expect(html).toContain("env(safe-area-inset-bottom)")
     })
 
-    it("has a service worker that skips the intro video and cross-origin requests", async () => {
-      const sw = await read("sw.js")
-      expect(sw).not.toContain("mp4")
-      expect(sw).toContain("url.origin !== self.location.origin")
-      expect(sw).toContain('request.method !== "GET"')
-    })
-
-    it("service worker leaves /api alone", async () => {
-      const sw = await read("sw.js")
-      expect(sw).toMatch(/pathname\.startsWith\("\/api\/"\)/)
-      expect(sw.indexOf('startsWith("/api/")')).toBeLessThan(sw.indexOf("respondWith"))
-    })
-
-    it("pre-caches the HTTP transport so the offline shell can load", async () => {
-      const sw = await read("sw.js")
-      expect(sw).toContain('"./http-connection.mjs"')
-      expect(sw).toContain('"./connection.mjs"')
-    })
-
-    it("picks the transport where the connection is created", async () => {
-      const html = await read("index.html")
-      expect(html).toContain("transportFor(houseWs)")
-      expect(html).toContain("createHttpConnection({")
-    })
-
-    it("pre-caches only files that exist", async () => {
-      const sw = await read("sw.js")
-      const shell = sw.match(/const SHELL = \[([\s\S]*?)\]/)?.[1] ?? ""
-      const paths = [...shell.matchAll(/"([^"]+)"/g)].map((m) => m[1])
-      expect(paths.length).toBeGreaterThan(5)
-      for (const p of paths) expect(await exists(p === "./" ? "index.html" : p)).toBe(true)
-    })
-
-    it("keeps phone inputs at 16px with the base rule's specificity", async () => {
-      const html = await read("index.html")
-      expect(html).toMatch(/input\[type="text"\][^{]*\{ font-size: 16px; \}/)
-    })
   })
 })

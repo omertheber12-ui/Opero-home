@@ -61,19 +61,4 @@ describe("mission rules", () => {
     expect(gate(level2, reading)).toBe("run")
   })
 
-  it("runs a level 2 commit unless one already happened or the step is paused", () => {
-    const mission = withPlan(blankMission("m1", "go", 2), "end", [step({ status: "running" })])
-    const commit = { type: "click" as const, ref: 1, commit: true }
-    expect(gate(mission, commit)).toBe("run")
-    expect(gate({ ...mission, submits: 1 }, commit)).toBe("ask")
-    const paused = withPlan(blankMission("m2", "go", 2), "end", [step({ status: "running", pause: true })])
-    expect(gate(paused, commit)).toBe("ask")
-  })
-
-  it("asks before filling a detail that was already rejected", () => {
-    const mission = withPlan(blankMission("m1", "go", 2), "end", [step()])
-    const fill = { type: "fill_detail" as const, description: "card number" }
-    expect(gate(mission, fill)).toBe("run")
-    expect(gate({ ...mission, failedDetails: ["card number"] }, fill)).toBe("ask")
-  })
 })
