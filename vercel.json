@@ -8,16 +8,19 @@
   ],
   "functions": {
     "api/send.ts": {
-      "maxDuration": 300
+      "maxDuration": 300,
+      "includeFiles": "node_modules/{playwright-core,@playwright/mcp/node_modules/playwright-core}/browsers.json"
     },
     "api/events.ts": {
-      "maxDuration": 10
+      "maxDuration": 10,
+      "includeFiles": "node_modules/{playwright-core,@playwright/mcp/node_modules/playwright-core}/browsers.json"
     },
     "api/health.ts": {
       "maxDuration": 5
     },
     "api/step.ts": {
       "maxDuration": 300,
+      "includeFiles": "node_modules/{playwright-core,@playwright/mcp/node_modules/playwright-core}/browsers.json",
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
