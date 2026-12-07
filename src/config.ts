@@ -2,7 +2,7 @@ export const BIND_HOST = process.env.HOST?.trim() || "127.0.0.1"
 export const DEFAULT_PORT = 8787
 export const HOUSE_HEALTH = { service: "opero-home", ok: true } as const
 /** One `run()` makes at most this many Playwright browser tool calls. */
-export const OBSERVE_ACT_LIMIT = 8
+export const OBSERVE_ACT_LIMIT = 100
 /** A model request, browser connection, or browser tool call gets at most this long. */
 export const AGENT_TOOL_TIMEOUT_MS = 30_000
 /** One `run()` returns continue after this long. */
@@ -32,8 +32,6 @@ export const AGENT_INSTRUCTION = (request: string, notes: string[], variables: s
 export const AGENT_ANSWER_NOTE = (question: string, answer: string) =>
   `You asked: ${question}. The person answered: ${answer}`
 export const AGENT_ADDED_NOTE = (text: string) => `The person added: ${text}`
-/** `continues` counts continue rounds in a row before the loop asks the person instead. */
-export const AGENT_MAX_CONTINUES = 3
 export const AGENT_CONTINUE_NOTE = "The last look at the page was not finished; continue from the current page."
 
 export const BLANK_URL = "about:blank"
@@ -68,23 +66,12 @@ Call browse with a task when the answer needs the browser. Call finish when the 
 A question is your own message. Do not call finish when you are waiting for the person.
 Never ask for or repeat a password, a cookie, or a vault value.
 A blocked report is a wall, and the message is the sentence on the page.
-blocker country: one browse may set country to the ISO code for the place the person named. The task must name the site again.
-blocker captcha or bot: tell the person and wait.
-blocker sign_in: one browse may use a saved placeholder, or ask the person.
-blocker other, or a continue whose look ended: send a different task, or tell the person.
-Do not send the same task again on the same browser exit.`
+blocker country: you may set country to the ISO code for the place the person named. The task must name the site again.
+A blocked page or a look that ended early is a report. Call browse again to keep going, or tell the person.`
 /** A round ended before any page was read. */
 export const ROUND_NO_PAGE = "No page was read."
 /** A round ended without a report. An excerpt of the last page text may follow. */
 export const ROUND_UNFINISHED = "The look ended before a report."
-/** The house refused a second run of the same task on the same exit. */
-export const SAME_TASK_REFUSED = "That task already ran on this exit. Change the task, change the country, or tell the person."
-/** The house refused a second browser exit in one mission. */
-export const EXIT_ALREADY_CHANGED = "This mission already changed the browser exit. Tell the person and wait."
-/** The house refused another browse while a captcha, bot wall, or used sign-in is waiting on the person. */
-export const WALL_NEEDS_PERSON = "This page needs the person. Tell them and wait."
-/** Returned to the chat Grok when this mission has already browsed enough. */
-export const BROWSE_CAP = "This mission has browsed enough. Tell the person and wait."
 /** Told to the chat model when it answers from old thread text before any browse on this line. */
 export const LOOK_FIRST_NOTICE = "The person just wrote. Earlier messages are not a browser result for this line. If the latest line needs a page, call browse now. Say a check failed only after a browser report on this turn."
 export const PERSON_TOOK_SCREEN = "The person took the screen."

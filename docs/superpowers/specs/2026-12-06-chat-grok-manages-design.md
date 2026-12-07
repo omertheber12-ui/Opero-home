@@ -29,7 +29,7 @@ Inside `browse`:
 - The JPEG every second goes to the Computer panel while the mission is running or waiting. Neither Grok receives it.
 - One browse runs at a time. A person line during it is added to the thread before the next decision.
 - Taking the screen freezes the browser Grok. Hand-back is a notice on the next decision.
-- The fourth browse in a mission returns `BROWSE_CAP` and does not run. The chat Grok tells the person.
+- The house does not cap how many times the chat Grok may browse. One browser run stops after 100 Playwright calls or 240 seconds, then the chat decides again.
 
 The loop writes "The model request failed." only when the chat call itself throws. A wake failure or a thrown browser is a failed browse result.
 

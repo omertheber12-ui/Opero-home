@@ -3,14 +3,10 @@ import type { ChatDecision, ConsultInput } from "../src/agent/chat-turn.js"
 import { HouseLoop, type LoopEvent } from "../src/agent/loop.js"
 import { AgentFrozen } from "../src/computer/computer.js"
 import {
-  AGENT_MAX_CONTINUES,
-  BROWSE_CAP,
   LOOK_FIRST_NOTICE,
-  EXIT_ALREADY_CHANGED,
   HAND_BACK_NOTICE,
   MODEL_REQUEST_FAILED,
   PERSON_TOOK_SCREEN,
-  SAME_TASK_REFUSED,
 } from "../src/config.js"
 import { fakeDeps, fixedClock } from "./helpers/loop-fakes.js"
 
@@ -180,26 +176,25 @@ describe("chat grok", () => {
     expect(made.computer.runs[1]!.instruction).toContain("Task: Also check the price")
   })
 
-  it("does not run a fourth browse and the chat tells the person", async () => {
+  it("keeps browsing when the chat asks again", async () => {
     const events: LoopEvent[] = []
     let browses = 0
     const made = deps({
       events,
-      agentOutcomes: Array.from({ length: 10 }, () => ({ timedOut: true, message: "" })),
+      agentOutcomes: Array.from({ length: 4 }, () => ({ timedOut: true, message: "" })),
       chat: async (input): Promise<ChatDecision> => {
-        if (input.report?.message === BROWSE_CAP) return { action: "speak", text: "I need you to take it from here.", finish: false }
         if (!input.report || input.report.status === "continue") {
           browses += 1
-          return { action: "browse", task: "Read the heading", text: "" }
+          if (browses <= 4) return { action: "browse", task: "Read the heading", text: "" }
         }
-        return { action: "speak", text: input.report.message, finish: true }
+        return { action: "speak", text: "still going", finish: false }
       },
     })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Read the heading")
-    expect(made.computer.runs).toHaveLength(AGENT_MAX_CONTINUES)
-    expect(browses).toBe(AGENT_MAX_CONTINUES + 1)
-    expect(agentMessages(events)).toEqual(["I need you to take it from here."])
+    expect(made.computer.runs).toHaveLength(4)
+    expect(browses).toBe(5)
+    expect(agentMessages(events)).toEqual(["still going"])
     expect(loop.mission?.status).toBe("waiting_on_user")
   })
 
@@ -277,7 +272,7 @@ describe("chat grok", () => {
     expect(loop.mission?.status).toBe("done")
   })
 
-  it("does not repeat a country wall on the same exit", async () => {
+  it("runs the same task again after a country wall", async () => {
     const events: LoopEvent[] = []
     const made = deps({
       events,
@@ -290,9 +285,9 @@ describe("chat grok", () => {
     })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Check Shufersal")
-    expect(made.computer.runs).toHaveLength(1)
+    expect(made.computer.runs).toHaveLength(2)
     expect(made.computer.calls).not.toContain("close")
-    expect(agentMessages(events)).toEqual([SAME_TASK_REFUSED])
+    expect(agentMessages(events)).toEqual(["heading visible"])
   })
 
   it("reopens once through a new country and ignores a second country", async () => {
@@ -306,20 +301,21 @@ describe("chat grok", () => {
       chat: async (input) => {
         if (!input.report) return { action: "browse", task: "Check Shufersal", text: "" }
         if (input.report.status === "blocked") return { action: "browse", task: "Check Shufersal", text: "", country: "IL" }
-        if (input.report.status === "done") return { action: "browse", task: "Check Shufersal", text: "", country: "US" }
-        return { action: "speak", text: input.report.message, finish: false }
+        if (input.report.message === "delivery is 20") return { action: "browse", task: "Check Shufersal", text: "", country: "US" }
+        return { action: "speak", text: input.report?.message ?? "", finish: false }
       },
     })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Which supermarkets deliver")
-    expect(made.computer.runs).toHaveLength(2)
+    expect(made.computer.runs).toHaveLength(3)
     expect(made.computer.calls.filter((call) => call === "close")).toEqual(["close"])
     expect(made.computer.calls).toContain("exit:IL")
-    expect(agentMessages(events)).toEqual([EXIT_ALREADY_CHANGED])
+    expect(made.computer.calls).not.toContain("exit:US")
+    expect(agentMessages(events)).toEqual(["heading visible"])
     expect(loop.mission?.status).toBe("waiting_on_user")
   })
 
-  it("after a cut-off round, a different task may run and the same task may not", async () => {
+  it("runs the same task again after a cut-off look", async () => {
     const made = deps({
       agentOutcomes: [
         { status: "continue", ended: "budget", message: "partial" },
@@ -328,14 +324,13 @@ describe("chat grok", () => {
       chat: async (input) => {
         if (!input.report) return { action: "browse", task: "Check Shufersal", text: "" }
         if (input.report.status === "continue" && input.report.ended) return { action: "browse", task: "Check Shufersal", text: "" }
-        if (input.report.message === SAME_TASK_REFUSED) return { action: "browse", task: "Check Rami Levy", text: "" }
         return { action: "speak", text: input.report.message, finish: true }
       },
     })
     const loop = new HouseLoop(made)
     await loop.acceptMission("Check delivery fees")
     expect(made.computer.runs).toHaveLength(2)
-    expect(made.computer.runs[1]!.instruction).toContain("Task: Check Rami Levy")
+    expect(made.computer.runs[1]!.instruction).toContain("Task: Check Shufersal")
     expect(loop.mission?.status).toBe("done")
   })
 

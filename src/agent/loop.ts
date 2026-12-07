@@ -10,13 +10,10 @@ import { emptyLoopSnapshot, type LoopSnapshot } from "./loop-state.js"
 import type { StatusBoard, WorkPhase } from "./work-status.js"
 import {
   AGENT_INSTRUCTION,
-  AGENT_MAX_CONTINUES,
   AGENT_NOTES_CAP,
   AGENT_STEP_THINKING,
   AGENT_THINKING_LIMIT,
-  BROWSE_CAP,
   LOOK_FIRST_NOTICE,
-  EXIT_ALREADY_CHANGED,
   COMPUTER_DID_NOT_WAKE,
   HAND_BACK_NOTICE,
   MISSION_ABORT_MS,
@@ -26,10 +23,8 @@ import {
   PERSON_IS_DRIVING,
   PERSON_TOOK_SCREEN,
   RESTART_QUESTION,
-  SAME_TASK_REFUSED,
   STATUS_MISSION_FINISHED,
   THINKING_PROGRESS,
-  WALL_NEEDS_PERSON,
 } from "../config.js"
 import { blankMission, canStart, isLiveMission, withAborted } from "../domain/mission.js"
 import type { TraceEvent, TraceWriter } from "../domain/trace.js"
@@ -266,33 +261,10 @@ export class HouseLoop {
         }
         case "browse": {
           if (decision.text.trim()) this.say(decision.text)
-          const refusal = this.refusal(decision)
-          if (refusal) {
-            if (this.repeatRefused) {
-              this.noteReport({ status: "error", message: BROWSE_CAP })
-              continue
-            }
-            this.repeatRefused = true
-            this.noteReport({ status: "error", message: refusal })
-            continue
-          }
-          this.repeatRefused = false
           if (browsed && defer) {
             this.pendingTask = decision.task
             this.pendingCountry = decision.country ?? null
             return "again"
-          }
-          if (this.continues >= AGENT_MAX_CONTINUES) {
-            if (this.report?.message === BROWSE_CAP) {
-              this.speak(BROWSE_CAP, false)
-              return "stop"
-            }
-            this.noteReport({ status: "error", message: BROWSE_CAP })
-            continue
-          }
-          if (this.signInBrowse) {
-            this.signInBrowse = false
-            this.usedSignIn = true
           }
           await this.openExit(decision.country)
           await this.executeBrowse(decision.task)
@@ -381,17 +353,6 @@ export class HouseLoop {
       ...(read.blocker ? { blocker: read.blocker } : {}),
       ...(read.ended ? { ended: read.ended } : {}),
     })
-  }
-  private refusal(decision: { task: string; country?: string }): string | null {
-    if (decision.country && this.exitChanged) return EXIT_ALREADY_CHANGED
-    if (decision.country && this.report?.blocker === "country") return null
-    if (this.holdForPerson) return WALL_NEEDS_PERSON
-    const blocker = this.report?.status === "blocked" ? this.report.blocker : undefined
-    if (blocker === "captcha" || blocker === "bot") return WALL_NEEDS_PERSON
-    if (blocker === "sign_in") return this.signInBrowse ? null : WALL_NEEDS_PERSON
-    const sameExit = blocker === "country" || blocker === "other" || Boolean(this.report?.ended)
-    if (sameExit && decision.task === this.lastTask) return SAME_TASK_REFUSED
-    return null
   }
   private async openExit(country?: string): Promise<void> {
     if (!country || this.exitChanged || this.report?.blocker !== "country") return
