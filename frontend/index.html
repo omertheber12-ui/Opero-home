@@ -2627,7 +2627,10 @@
         } else if (missionStatus === "waiting_on_user" && pending) line = labels.oneNeedsOk
         else if (missionLive) {
           line = labels.statusWorking
-          task = (work && (work.detail || work.stepHint)) || labels.statusWorking
+          // A waiting reply stays in the chat. The computer line is a short status.
+          task = work && work.phase === "waiting"
+            ? labels.statusWaiting
+            : (work && (work.detail || work.stepHint)) || labels.statusWorking
         } else if (missionStatus) line = statusWord(missionStatus)
         $("#panel-status").textContent = line
         $("#computer-status").textContent = task || line

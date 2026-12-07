@@ -99,3 +99,5 @@ export const AGENT_STEP_THINKING = (tool: string) => `Using ${tool}…`
 export const AGENT_STUCK_QUESTION = "I could not finish this. Tell me how to continue."
 export const AGENT_FAILED_PREFIX = "The browser agent stopped: "
 export const STATUS_MISSION_FINISHED = "Mission finished"
+/** Shown beside the computer while the chat is waiting on the person. Never the reply itself. */
+export const STATUS_WAITING = "Waiting for you"

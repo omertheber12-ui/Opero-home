@@ -24,6 +24,7 @@ import {
   PERSON_TOOK_SCREEN,
   RESTART_QUESTION,
   STATUS_MISSION_FINISHED,
+  STATUS_WAITING,
   THINKING_PROGRESS,
 } from "../config.js"
 import { blankMission, canStart, isLiveMission, withAborted } from "../domain/mission.js"
@@ -298,7 +299,7 @@ export class HouseLoop {
     this.mission = { ...this.mission, status: "waiting_on_user", question: null, questionReason: null }
     this.deps.emit({ type: "status", status: "waiting_on_user" })
     this.deps.emit({ type: "plan", mission: this.mission })
-    this.noteStatus("waiting", text)
+    this.noteStatus("waiting", STATUS_WAITING)
   }
   private finish(): void {
     if (!this.mission) return

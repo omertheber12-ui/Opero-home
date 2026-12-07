@@ -7,7 +7,9 @@ import {
   HAND_BACK_NOTICE,
   MODEL_REQUEST_FAILED,
   PERSON_TOOK_SCREEN,
+  STATUS_WAITING,
 } from "../src/config.js"
+import { createStatusBoard } from "../src/agent/work-status.js"
 import { fakeDeps, fixedClock } from "./helpers/loop-fakes.js"
 
 const cleanups: Array<() => void> = []
@@ -106,6 +108,25 @@ describe("chat grok", () => {
     expect(loop.mission?.question).toBeNull()
     expect(agentMessages(events)).toEqual(["I need the one-time code from your phone."])
     expect(questions(events)).toHaveLength(0)
+  })
+
+  it("keeps the spoken reply out of the computer status", async () => {
+    const events: LoopEvent[] = []
+    const status = createStatusBoard()
+    const reply = "האתר של רמי לוי עצמו נחסם, אז המחירים הם מ־pricez.co.il"
+    const made = deps({
+      events,
+      status,
+      agentOutcomes: [{ message: "partial prices" }],
+      chat: async (input) => input.report
+        ? { action: "speak", text: reply, finish: false }
+        : { action: "browse", task: "Compare the basket", text: "" },
+    })
+    const loop = new HouseLoop(made)
+    await loop.acceptMission("Compare prices")
+    expect(agentMessages(events)).toContain(reply)
+    expect(status.get()).toMatchObject({ phase: "waiting", detail: STATUS_WAITING })
+    expect(status.get()?.detail).not.toBe(reply)
   })
 
   it("a thrown browser comes back as a report and the chat speaks", async () => {
